@@ -1,0 +1,53 @@
+import { emptySave, type SaveData } from './save';
+import { LEVELS, type AreaId } from '../levels/areas';
+import { COUNTED_LOGS } from '../story/voice';
+
+/** What the debug menu (`?debug` in the URL) can set. */
+export interface DebugOptions {
+  upgrades: SaveData['upgrades'];
+  salvageCount: number;
+  sharedDrone: boolean;
+  damFixed: boolean;
+  tookRadio: boolean;
+  allLogs: boolean;
+}
+
+export const debugDefaults = (): DebugOptions => ({
+  upgrades: { thruster: true, solar: true, scanner: true, heatCoil: true, syncLink: true },
+  salvageCount: 0,
+  sharedDrone: true,
+  damFixed: true,
+  tookRadio: false,
+  allLogs: false,
+});
+
+/** A save at the start of `area`. `choice` is the radio room with the generator running. */
+export function debugSave(old: SaveData, target: AreaId | 'choice', options: DebugOptions): SaveData {
+  const area = target === 'choice' ? 'station' : target;
+  const level = LEVELS.get(area)!;
+  const { upgrades, salvageCount, sharedDrone, damFixed, tookRadio, allLogs } = options;
+  const met = target === 'choice' || area.startsWith('hall');
+  const at = target === 'choice' ? level.markers.filter((m) => m.char === 'C').at(-1)! : level.spawn;
+  const capacity = upgrades.solar ? 125 : 100;
+  return {
+    ...emptySave(),
+    endingsSeen: old.endingsSeen,
+    endlessBest: old.endlessBest,
+    settings: old.settings,
+    area,
+    furthest: 'station',
+    checkpoint: { area, x: at.x },
+    charge: capacity,
+    capacity,
+    upgrades: { ...upgrades },
+    task: level.task,
+    flags: {
+      salvageCount,
+      sharedDrone,
+      damFixed,
+      tookRadio,
+      logsHeard: allLogs ? [...COUNTED_LOGS] : [],
+      resolved: [...(met ? ['station.Y1'] : []), ...(target === 'choice' ? ['station.power'] : [])],
+    },
+  };
+}

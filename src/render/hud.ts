@@ -15,7 +15,7 @@ export function drawHUD(v: View, game: Game): void {
   else if (talk) drawBars(ctx, Math.min(1, talk.t * 2));
   else drawStatus(v, game);
   drawPrompt(v, game);
-  drawMessages(v, game);
+  if (game.mode !== 'choice') drawMessages(v, game); // the question is on the menu itself
   if (fade > 0) {
     ctx.fillStyle = 'rgba(11,12,16,' + fade + ')';
     ctx.fillRect(0, 0, W, H);
@@ -23,7 +23,7 @@ export function drawHUD(v: View, game: Game): void {
 }
 
 /** Black bars above and below while a scene plays. */
-function drawBars(ctx: Ctx, shown: number): void {
+export function drawBars(ctx: Ctx, shown: number): void {
   const h = 64 * shown;
   ctx.fillStyle = '#0b0c10';
   ctx.fillRect(0, 0, W, h);
@@ -149,7 +149,7 @@ const UPGRADE_ICONS: readonly (readonly [Upgrade, DrawIcon])[] = [
 ];
 
 /** Story subtitles come first, then the game's own messages. System subtitles only fill an empty box. */
-function drawMessages(v: View, game: Game): void {
+export function drawMessages(v: View, game: Game): void {
   const { msg, voice } = game;
   if (voice.showsStoryLine) drawMessage(v, subtitle(voice.line!), 1);
   else if (msg.t > 0 && msg.text) drawMessage(v, msg.text, Math.min(1, msg.t * 2));

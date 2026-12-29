@@ -10,8 +10,13 @@ const FLOOR = STORY.floorRow * TS;
 
 /** Frosted glass domes with snow against them, or the bare steel of the generator hall. */
 export function drawStation(v: View, world: World): void {
+  if (world.cold) return drawHall(v);
+  drawDomes(v);
+}
+
+/** `snowing` 0 to 1. */
+export function drawDomes(v: View, snowing = 1): void {
   const { ctx } = v;
-  if (world.dark || world.name === 'Generator hall') return drawHall(v);
   ctx.fillStyle = '#a9b8c2';
   ctx.fillRect(0, 0, W, H);
   const span = 13;
@@ -49,7 +54,7 @@ export function drawStation(v: View, world: World): void {
   // The blizzard outside the glass
   ctx.fillStyle = 'rgba(255,255,255,.6)';
   const time = v.calm ? 0 : v.time;
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 70 * snowing; i++) {
     const depth = 0.4 + (i % 7) / 10;
     const fx = i * 173 - time * 420 * depth - v.cam * TS * 0.5;
     const fy = i * 97 + time * 80 * depth;
@@ -111,36 +116,51 @@ export function drawBeds(ctx: Ctx, x: number, g: number): void {
   }
 }
 
-export function drawGreenhouse(ctx: Ctx, x: number, g: number, alive = 0): void {
-  for (let i = 0; i < 4; i++) {
-    const left = x + (i * 2.7 - 4.8) * TS;
-    rr(ctx, left, g - 0.95 * TS, 2.3 * TS, 0.45 * TS, 4, '#8a6a46', P.out, 3);
-    ctx.fillStyle = '#4b3a2c';
-    ctx.fillRect(left + 5, g - 0.92 * TS, 2.3 * TS - 10, 8);
-    ctx.fillStyle = '#596771';
-    ctx.fillRect(left + 12, g - 0.5 * TS, 7, 0.5 * TS);
-    ctx.fillRect(left + 2.3 * TS - 19, g - 0.5 * TS, 7, 0.5 * TS);
-    for (let p = 0; p < 4; p++) {
-      const px = left + 20 + p * 32;
-      const top = g - 0.95 * TS;
-      const tall = 20 + ((i * 5 + p * 7) % 4) * 7;
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = alive > 0 ? '#4f8a48' : '#7d6a4e';
+export function drawGreenhouse(ctx: Ctx, x: number, g: number): void {
+  for (let i = 0; i < 4; i++) drawPlanter(ctx, x + (i * 2.7 - 4.8) * TS, g, i, 0);
+}
+
+/** A raised bed. `alive` is 0 for dead stems, up to 1 for fully grown plants. */
+export function drawPlanter(ctx: Ctx, left: number, g: number, seed: number, alive: number, count = 4): void {
+  rr(ctx, left, g - 0.95 * TS, 2.3 * TS, 0.45 * TS, 4, '#8a6a46', P.out, 3);
+  ctx.fillStyle = '#4b3a2c';
+  ctx.fillRect(left + 5, g - 0.92 * TS, 2.3 * TS - 10, 8);
+  ctx.fillStyle = '#596771';
+  ctx.fillRect(left + 12, g - 0.5 * TS, 7, 0.5 * TS);
+  ctx.fillRect(left + 2.3 * TS - 19, g - 0.5 * TS, 7, 0.5 * TS);
+  const top = g - 0.95 * TS;
+  for (let p = 0; p < count; p++) {
+    const px = left + (count === 1 ? 1.15 * TS : 20 + p * 32);
+    const tall = 20 + ((seed * 5 + p * 7) % 4) * 7;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = alive > 0 ? '#4f8a48' : '#7d6a4e';
+    ctx.fillStyle = alive > 0 ? '#6fb35e' : '#8f7a58';
+    if (alive <= 0) {
+      // Dead stems hang over.
       ctx.beginPath();
       ctx.moveTo(px, top);
-      // Dead stems hang over; living ones stand up.
-      if (alive > 0) ctx.lineTo(px, top - tall * (0.5 + alive));
-      else ctx.quadraticCurveTo(px + 2, top - tall, px + 15, top - tall * 0.45);
+      ctx.quadraticCurveTo(px + 2, top - tall, px + 15, top - tall * 0.45);
       ctx.stroke();
-      ctx.fillStyle = alive > 0 ? '#6fb35e' : '#8f7a58';
       ctx.beginPath();
-      if (alive > 0) {
-        for (let l = 0; l < 3; l++) {
-          const ly = top - tall * (0.5 + alive) * (0.45 + l * 0.27);
-          ctx.ellipse(px + (l % 2 ? 9 : -9), ly, 10 * alive + 2, 5 * alive + 1, l % 2 ? -0.5 : 0.5, 0, 7);
-        }
-      } else ctx.ellipse(px + 15, top - tall * 0.4, 7, 3.5, 1, 0, 7);
+      ctx.ellipse(px + 15, top - tall * 0.4, 7, 3.5, 1, 0, 7);
       ctx.fill();
+      continue;
+    }
+    const height = tall * 2.2 * alive;
+    ctx.beginPath();
+    ctx.moveTo(px, top);
+    ctx.lineTo(px, top - height);
+    ctx.stroke();
+    // Two leaves at first, then more pairs up the stem.
+    const pairs = alive > 0.6 ? 3 : alive > 0.3 ? 2 : 1;
+    for (let l = 0; l < pairs; l++) {
+      const ly = top - height * (1 - l * 0.3);
+      const size = Math.min(1, 0.25 + alive);
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(px + side * 9 * size, ly, 10 * size, 5 * size, side * -0.5, 0, 7);
+        ctx.fill();
+      }
     }
   }
 }

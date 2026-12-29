@@ -1,0 +1,179 @@
+import { describe, expect, it } from 'vitest';
+import { debugDefaults, debugSave, type DebugOptions } from '../src/core/debug';
+import { Controls, type Action } from '../src/core/input';
+import { emptySave, parseSave } from '../src/core/save';
+import { FINALE, LOOP } from '../src/core/tuning';
+import { Game, type Ending } from '../src/game';
+import { LEVELS } from '../src/levels/areas';
+import { canSwap } from '../src/modes/finale';
+import { choicesSummary } from '../src/story/dialogue';
+import { availableEndings, ENDING_ORDER, type EndingId } from '../src/story/endings';
+
+/** Starts in the radio room with the generator running, like the debug menu does. */
+function atChoice(options: Partial<DebugOptions> = {}, syncLink = false) {
+  const defaults = debugDefaults();
+  const upgrades = { ...defaults.upgrades, syncLink };
+  const save = debugSave(emptySave(), 'choice', { ...defaults, ...options, upgrades });
+  const controls = new Controls();
+  const lines: string[] = [];
+  const asked: (readonly EndingId[])[] = [];
+  let ending: Ending | null = null;
+  const game = new Game(controls, { ended: (e) => (ending = e), choice: (o) => asked.push(o) }, save);
+  const say = game.voice.say.bind(game.voice);
+  game.voice.say = (id) => {
+    lines.push(id);
+    say(id);
+  };
+  game.continueStory();
+  const step = () => game.update(LOOP.step);
+  const tap = (action: Action) => {
+    controls.press(action);
+    step();
+    controls.release(action);
+  };
+  /** Plays an ending to the credits. With the Sync link it acts like a player who follows the marker. */
+  const playOut = (id: EndingId) => {
+    game.chooseEnding(id);
+    const stages = new Set<string>();
+    let steps = 0;
+    for (; !ending && steps < 200 / LOOP.step; steps++) {
+      const f = game.finale!;
+      stages.add(f.stage);
+      if (f.playable && !f.card) {
+        const body = f.who === 'kip' ? f.kip : f.vesper;
+        const tending = f.steps[f.step].tend;
+        const goal = f.goal ?? (tending ? 21 : f.stage === 'road' ? -Infinity : null);
+        const ahead = goal === null ? 0 : goal - (body.x + body.w / 2);
+        controls.releaseAll();
+        if (f.prompt && steps % 8 === 0) controls.press('act');
+        else if (ahead > 0.3) controls.press('right');
+        else if (ahead < -0.3) controls.press('left');
+      }
+      step();
+    }
+    return { ending, stages: [...stages], seconds: steps * LOOP.step };
+  };
+  return { game, controls, lines, asked, step, tap, playOut };
+}
+
+describe('the last question', () => {
+  it('offers the hidden ending only with the dam running and at most one robot stripped', () => {
+    const offered = (options: Partial<DebugOptions>) => availableEndings(atChoice(options).game.save);
+    expect(offered({ damFixed: true, salvageCount: 1 })).toEqual([...ENDING_ORDER]);
+    expect(offered({ damFixed: true, salvageCount: 2 })).not.toContain('both');
+    expect(offered({ damFixed: false, salvageCount: 0 })).toEqual(['calling', 'garden', 'walk']);
+  });
+  it.each([
+    [true, 'VO_VESPER_CHOICE_TWO'],
+    [false, 'VO_VESPER_CHOICE'],
+  ])('is asked when Kip answers Vesper (dam %s), and can wait', (damFixed, line) => {
+    const { game, asked, lines, step, tap } = atChoice({ damFixed });
+    game.kip.x = LEVELS.get('station')!.markers.find((m) => m.name === 'Y1')!.x - 1;
+    step();
+    expect(game.kip.prompt).toBe('decide');
+    tap('act');
+    expect(game.mode).toBe('choice');
+    expect(asked).toHaveLength(1);
+    expect(lines).toContain(line);
+    game.leaveChoice();
+    step();
+    expect(game.mode).toBe('story');
+    expect(game.save.endingsSeen).toEqual([]);
+  });
+  it('refuses an ending that is not available', () => {
+    const { game } = atChoice({ damFixed: false });
+    game.chooseEnding('both');
+    expect(game.finale).toBeNull();
+  });
+});
+
+describe('endings', () => {
+  const cards = { calling: 'CALLING', garden: 'GARDEN', walk: 'WALK', both: 'BOTH' };
+  const cases = ENDING_ORDER.flatMap((id) => [false, true].map((sync) => [id, sync] as const));
+  it.each(cases)('plays "%s" to the credits (sync link %s)', (id, sync) => {
+    const { game, lines, playOut } = atChoice({}, sync);
+    const r = playOut(id);
+    expect(r.ending?.kind).toBe('finale');
+    expect(r.seconds).toBeLessThan(110);
+    expect(lines).toContain(`VO_VESPER_END_${cards[id]}`);
+    expect(lines.indexOf(`N_END_${cards[id]}`)).toBeGreaterThan(lines.indexOf(`VO_VESPER_END_${cards[id]}`));
+    expect(r.stages.includes('road')).toBe(id === 'walk' || id === 'both');
+    expect(game.save.endingsSeen).toEqual([id]);
+    expect(parseSave(JSON.stringify(game.save)).endingsSeen).toEqual([id]);
+    game.continueStory(); // and the other endings are still there
+    expect(game.finale).toBeNull();
+    expect(game.save.area).toBe('station');
+  });
+  it('brings Spark along only if it was saved', () => {
+    const line = 'N_END_WALK_SPARK';
+    const saved = atChoice({ sharedDrone: true });
+    saved.playOut('walk');
+    expect(saved.lines).toContain(line);
+    expect(saved.lines.at(-1)).toBe('SYS_TASK_SOMEONE');
+    const left = atChoice({ sharedDrone: false });
+    left.playOut('walk');
+    expect(left.lines).not.toContain(line);
+  });
+  it('lets the radio walker call on only if Kip left it its radio', () => {
+    for (const tookRadio of [true, false]) {
+      const { lines, playOut } = atChoice({ tookRadio });
+      playOut('calling');
+      expect(lines.includes('VO_SIGNAL_02')).toBe(!tookRadio);
+    }
+  });
+  it('says every line once', () => {
+    for (const id of ENDING_ORDER) {
+      const { lines, playOut } = atChoice();
+      playOut(id);
+      expect(new Set(lines).size).toBe(lines.length);
+    }
+  });
+  it('ends the garden by itself if the player does nothing', () => {
+    const { game, step } = atChoice({}, true);
+    game.chooseEnding('garden');
+    for (let t = 0; t < FINALE.tend + 4; t += LOOP.step) step();
+    expect(game.finale!.steps[game.finale!.step].tend).toBeUndefined();
+  });
+  it('switches robots only where both can act', () => {
+    const { game, step, tap } = atChoice({}, true);
+    game.chooseEnding('garden');
+    for (let t = 0; t < 2.2; t += LOOP.step) step();
+    expect(canSwap(game.finale!)).toBe(true);
+    expect(game.finale!.who).toBe('kip');
+    tap('swap');
+    expect(game.finale!.who).toBe('vesper');
+    game.chooseEnding('calling');
+    expect(canSwap(game.finale!)).toBe(false);
+  });
+  it('can be skipped to the card, which still counts', () => {
+    const { game } = atChoice();
+    game.chooseEnding('garden');
+    game.skipFinale();
+    expect(game.finale!.card).toBe(true);
+    expect(game.save.endingsSeen).toEqual(['garden']);
+    game.skipFinale();
+    expect(game.mode).toBe('ended');
+  });
+});
+
+it('sums up the choices', () => {
+  const flags = {
+    ...emptySave().flags,
+    salvageCount: 2,
+    damFixed: true,
+    logsHeard: ['a', 'b', 'c', 'd', 'e'],
+  };
+  const text = choicesSummary(flags, 7);
+  expect(text).toContain('You stripped 2 robots. You heard 5 of 7 voice logs. You fixed the dam.');
+});
+
+it('the debug menu can start at every area', () => {
+  for (const id of LEVELS.keys()) {
+    const save = debugSave(emptySave(), id as Parameters<typeof debugSave>[1], debugDefaults());
+    const game = new Game(new Controls(), {}, save);
+    game.continueStory();
+    game.update(LOOP.step);
+    expect(game.save.area).toBe(id);
+    expect(game.mode).toBe('story');
+  }
+});

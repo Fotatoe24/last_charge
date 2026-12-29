@@ -97,3 +97,9 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **With the Sync link:** `|` is a blast door that is open while Vesper stands at it, `:` is the far door (lever or radio) and `-` is the lift. Kip's battery feeds both robots, and Vesper's walking costs the same as Kip's.
 - **Vesper cannot get stuck:** it climbs steps of one tile, never walks into a gap, and waits near Kip after a reboot. The swing only works once the two fuses on the near side are taken, because there is no way back.
 - **The two dam-powered chargers** stand in the hall either way, but stay dark if the dam was not fixed.
+- **The last question** opens when Kip answers Vesper with E, and "Not yet" closes it again.
+- **"Both wake"** is a fourth answer, "Share the power". It only appears when it is possible.
+- **An ending is a list of steps on a small stage.** With the Sync link the player does the steps; without it the robots do the same things by themselves. Esc skips to the card, and that still counts.
+- **After the credits** the player can go back to the radio room and try another answer. The save stays where it was.
+- **The title** shows every ending not found yet as "???", not only the hidden one, so nothing is given away.
+- **`?debug`** adds a Debug button to the title. Nothing is saved while it is on, so it cannot damage a real save.

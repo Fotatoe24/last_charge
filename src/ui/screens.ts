@@ -2,7 +2,19 @@ import { bindTouchButton, type Action, type Controls } from '../core/input';
 import type { Clip, VoiceBackend } from '../core/voice';
 import type { Ending, Game } from '../game';
 import { AREA_ORDER, hasNewlyReachable, isUnlocked, mapArea } from '../levels/areas';
-import { AREA_NAMES, CONTROLS_HELP, HUD, SCREENS, TASKS, TOUCH_LABELS } from '../story/dialogue';
+import {
+  AREA_NAMES,
+  CONTROLS_HELP,
+  CREDITS,
+  ENDINGS,
+  HUD,
+  SCREENS,
+  subtitle,
+  TASKS,
+  TOUCH_LABELS,
+} from '../story/dialogue';
+import { ENDING_ORDER, type EndingId } from '../story/endings';
+import { debugDefaults, debugSave } from '../core/debug';
 import type { VoiceLine } from '../story/voice';
 import { collectLogs, type LogEntry } from '../systems/logs';
 
@@ -19,11 +31,14 @@ export interface Screens {
   /** Esc or Start: pauses, resumes, or goes back one screen. */
   back(): void;
   showEnding(ending: Ending): void;
+  /** The last question of the story. */
+  showChoice(options: readonly EndingId[]): void;
   /** Moves through and presses menu buttons with a gamepad. */
   navigate(actions: Action[]): void;
 }
 
 export interface ScreenLinks {
+  debugging: boolean; // `?debug` in the URL
   voices: VoiceBackend; // for replaying logs while the game is paused
   settingsChanged(): void;
 }
@@ -93,9 +108,102 @@ export function createScreens(
         button(SCREENS.newStory, saved ? confirmNewStory : startStory, saved),
         button(SCREENS.endless, endless, true),
         button(SCREENS.settings, () => showSettings(showMenu), true),
+        ...(links.debugging ? [button(SCREENS.debug, showDebug, true)] : []),
       ),
+      ...(game.save.endingsSeen.length ? [endingsList()] : []),
       ...(best ? [el('p', 'stat', SCREENS.best(best))] : []),
       el('div', 'keys', ...help),
+    );
+  };
+
+  /** The endings found so far. The others stay a secret. */
+  const endingsList = () => {
+    const seen = ENDING_ORDER.filter((id) => game.save.endingsSeen.includes(id));
+    const names = ENDING_ORDER.map((id) =>
+      seen.includes(id) ? el('li', 'found', ENDINGS[id].title) : el('li', '', SCREENS.endingUnknown),
+    );
+    return el(
+      'div',
+      'endings',
+      el('p', 'stat', SCREENS.endingsFound(seen.length, ENDING_ORDER.length)),
+      el('ul', '', ...names),
+    );
+  };
+
+  const showChoice = (options: readonly EndingId[]) => {
+    goBack = play(() => game.leaveChoice());
+    const cards = options.map((id) => {
+      const card = button(
+        '',
+        play(() => game.chooseEnding(id)),
+      );
+      card.className = 'stop answer';
+      card.append(el('strong', '', ENDINGS[id].choice), el('span', '', ENDINGS[id].detail));
+      return card;
+    });
+    show(
+      SCREENS.choiceTitle,
+      'h2',
+      ...(game.voice.line ? [el('p', '', subtitle(game.voice.line))] : []),
+      el('div', 'answers', ...cards),
+      el('div', 'row', button(SCREENS.choiceLater, goBack, true)),
+    );
+  };
+
+  const debug = debugDefaults();
+  const showDebug = () => {
+    goBack = showMenu;
+    const toggle = (text: string, value: boolean, set: (on: boolean) => void) => {
+      const box = el('input');
+      box.type = 'checkbox';
+      box.checked = value;
+      box.addEventListener('change', () => set(box.checked));
+      return el('label', 'setting', el('span', '', text), box);
+    };
+    const salvage = el('input');
+    salvage.type = 'number';
+    salvage.min = '0';
+    salvage.max = '4';
+    salvage.value = String(debug.salvageCount);
+    salvage.addEventListener('change', () => (debug.salvageCount = Number(salvage.value)));
+    const upgrades = Object.keys(debug.upgrades) as (keyof typeof debug.upgrades)[];
+    const start = (target: Parameters<typeof debugSave>[1], name: string) =>
+      button(
+        name,
+        play(() => {
+          game.save = debugSave(game.save, target, debug);
+          game.continueStory();
+        }),
+        true,
+      );
+    const hall = debug.upgrades.syncLink ? 'hall_duo' : 'hall';
+    const flags = ['sharedDrone', 'damFixed', 'tookRadio'] as const;
+    show(
+      SCREENS.debug,
+      'h2',
+      el('p', '', SCREENS.debugText),
+      el(
+        'div',
+        'settings debug',
+        ...upgrades.map((u) =>
+          toggle(u, debug.upgrades[u], (on) => {
+            debug.upgrades[u] = on;
+            if (u === 'syncLink') showDebug(); // the hall depends on it
+          }),
+        ),
+        ...flags.map((f) => toggle(f, debug[f], (on) => (debug[f] = on))),
+        toggle(SCREENS.debugLogs, debug.allLogs, (on) => (debug.allLogs = on)),
+        el('label', 'setting', el('span', '', SCREENS.debugSalvage), salvage),
+      ),
+      el('h3', '', SCREENS.debugJump),
+      el(
+        'div',
+        'row',
+        ...AREA_ORDER.map((id) => start(id, AREA_NAMES[id])),
+        start(hall, AREA_NAMES[hall]),
+        start('choice', SCREENS.debugChoice),
+      ),
+      el('div', 'row', button(SCREENS.back, showMenu, true)),
     );
   };
 
@@ -263,7 +371,11 @@ export function createScreens(
   const showEnding = ({ kind, title, text }: Ending) => {
     goBack = showMenu;
     const next = {
-      act: () => button(SCREENS.playEndless, endless),
+      finale: () =>
+        button(
+          SCREENS.otherEnding,
+          play(() => game.continueStory()),
+        ),
       run: () => button(SCREENS.retry, endless),
       shutdown: () =>
         button(
@@ -271,7 +383,14 @@ export function createScreens(
           play(() => game.reboot()),
         ),
     }[kind]();
-    show(title, 'h2', el('p', '', text), el('div', 'row', next, button(SCREENS.menu, showMenu, true)));
+    const credits = CREDITS.flatMap(([what, who]) => [el('dt', '', what), el('dd', '', who)]);
+    show(
+      title,
+      'h2',
+      el('p', '', text),
+      ...(kind === 'finale' ? [el('dl', 'credits', ...credits), endingsList()] : []),
+      el('div', 'row', next, button(SCREENS.menu, showMenu, true)),
+    );
   };
 
   const navigate = (actions: Action[]) => {
@@ -290,10 +409,11 @@ export function createScreens(
 
   const back = () => {
     if (game.mode === 'intro') game.skipIntro();
+    else if (game.mode === 'finale') game.skipFinale();
     else if (game.playing) showPause();
     else goBack();
   };
-  return { back, showMenu, showEnding, navigate };
+  return { back, showMenu, showChoice, showEnding, navigate };
 }
 
 function createTouchButtons(controls: Controls): HTMLElement {

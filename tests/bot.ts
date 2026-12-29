@@ -102,7 +102,7 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
   let hopT = 0;
   let steps = 0;
   let duo: Generator<void> | null = null;
-  for (; !ending && steps * LOOP.step < limit; steps++) {
+  for (; !ending && game.mode !== 'choice' && steps * LOOP.step < limit; steps++) {
     const k = game.kip;
     const { area } = game.save;
     if (result.areas.at(-1) !== area) {
@@ -130,7 +130,8 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
       (o) => o.kind === 'upgrade' && !o.done && Math.abs(k.x - o.x) < 1 && Math.abs(k.y + k.h - o.floor) < 1,
     );
     const turning = k.prompt === 'gate' && choice === 'act';
-    const needed = !!upgrade || k.prompt === 'insertFuses' || k.prompt === 'callVesper';
+    const needed =
+      !!upgrade || k.prompt === 'insertFuses' || k.prompt === 'callVesper' || k.prompt === 'decide';
     const { scene, talk } = game.visit;
     const wait = charging || cleaning || turning || needed || !!scene || !!talk;
 

@@ -133,6 +133,25 @@ export const VESPER = {
   blackout: 0.6, // how dark the domes get when the generator stops
 } as const;
 
+/** The ending scenes. Times in seconds, places in tiles on the stage. */
+export const FINALE = {
+  stageWidth: 21.3,
+  kipSpeed: 3.4,
+  vesperSpeed: 2.6,
+  reach: 0.9,
+  pause: 0.6, // before a robot acts by itself
+  give: 3.5,
+  fade: 4,
+  last: 7,
+  walk: 11,
+  credits: 18,
+  tend: 34, // how long the power lasts in the garden
+  tendLeast: 0.15,
+  seedling: 0.25,
+  roadStart: 400,
+  cardEnd: 2.2,
+} as const;
+
 export const WATER = {
   surface: 0.2, // the water line sits this far below the top of its tile
   zapEvery: 0.45,

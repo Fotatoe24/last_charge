@@ -92,6 +92,7 @@ export function enterEndless(game: Game, seed: number): void {
   game.objs = [];
   game.spark = null;
   game.vesper = null;
+  game.finale = null;
   game.scanning = false;
   game.wet = false;
   game.visit = newVisit();

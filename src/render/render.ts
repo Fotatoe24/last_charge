@@ -7,6 +7,7 @@ import { drawDarkness } from './darkness';
 import { H, sx, TS, W, type Ctx, type View } from './draw';
 import { drawHUD } from './hud';
 import { drawReflectors } from './highway';
+import { drawFinale } from './finale';
 import { drawIntroCard } from './intro';
 import { drawKip } from './kip';
 import { drawEndlessObjects, drawObjects } from './objects';
@@ -32,6 +33,7 @@ export function render(ctx: Ctx, game: Game, { touch = false, calm = false }: Re
   view.calm = calm;
   ctx.clearRect(0, 0, W, H);
   if (game.mode === 'intro') return drawIntroCard(view, game);
+  if (game.finale) return drawFinale(view, game, game.finale);
 
   const { shake } = game.fx;
   const shaking = shake > 0 && !calm && game.playing;

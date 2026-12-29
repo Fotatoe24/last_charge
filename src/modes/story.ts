@@ -116,6 +116,7 @@ interface Arrival {
 export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   const { save } = game;
   game.voice.stop();
+  game.finale = null;
   const level = LEVELS.get(id)!;
   game.world = {
     name: AREA_NAMES[id],
@@ -483,15 +484,7 @@ function interact(game: Game, o: Obj, dt: number): void {
       }
       const after = LEVELS.get(save.area)?.next;
       const next = after === 'hall' && save.upgrades.syncLink ? 'hall_duo' : after;
-      if (next && isAreaId(next)) {
-        enterArea(game, next, { charge: kip.charge });
-      } else {
-        game.end({
-          kind: 'act',
-          title: SCREENS.actTitle,
-          text: SCREENS.actText(save.flags.resolved, save.flags.logsHeard.length),
-        });
-      }
+      if (next && isAreaId(next)) enterArea(game, next, { charge: kip.charge });
       break;
     }
   }

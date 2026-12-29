@@ -19,16 +19,18 @@ import {
   updateStory,
   type Visit,
 } from './modes/story';
+import { skipFinale, startFinale, updateFinale, type Finale } from './modes/finale';
+import { availableEndings, type EndingId } from './story/endings';
 import type { TaskId } from './story/dialogue';
 import { INTRO_CARDS } from './story/voice';
 import { fraction } from './systems/battery';
 import { Effects } from './systems/effects';
 import type { World } from './world/world';
 
-export type Mode = 'menu' | 'intro' | 'story' | 'endless' | 'paused' | 'ended';
+export type Mode = 'menu' | 'intro' | 'story' | 'endless' | 'paused' | 'ended' | 'choice' | 'finale';
 
 export interface Ending {
-  kind: 'shutdown' | 'act' | 'run';
+  kind: 'shutdown' | 'run' | 'finale';
   title: string;
   text: string;
 }
@@ -36,6 +38,8 @@ export interface Ending {
 /** Side effects the game asks for. The browser supplies them; tests can leave them out. */
 export interface GameHooks {
   ended?(ending: Ending): void;
+  /** Vesper asked the last question: show the possible answers. */
+  choice?(options: readonly EndingId[]): void;
   sound?(sound: Sound, strength: number): void;
   save?(save: SaveData): void;
 }
@@ -72,6 +76,7 @@ export class Game {
   zapT = 0;
   scanning = false;
   vesper: Vesper | null = null; // only while it can be played
+  finale: Finale | null = null; // the ending being shown
   charging = false; // standing at a working charger
   readonly fx = new Effects();
   private beepT = 0;
@@ -159,6 +164,7 @@ export class Game {
     this.intro = null;
     this.spark = null;
     this.vesper = null;
+    this.finale = null;
     this.scanning = false;
     this.wet = false;
     this.fx.clear();
@@ -210,14 +216,44 @@ export class Game {
     this.hooks.ended?.(ending);
   }
 
+  /** Vesper asks who gets the power. */
+  openChoice(): void {
+    const options = availableEndings(this.save);
+    this.persist();
+    this.mode = 'choice';
+    this.voice.stop();
+    this.voice.say(options.includes('both') ? 'VO_VESPER_CHOICE_TWO' : 'VO_VESPER_CHOICE');
+    this.hooks.choice?.(options);
+  }
+  /** Back to the radio room without an answer. */
+  leaveChoice(): void {
+    if (this.mode !== 'choice') return;
+    this.controls.endStep();
+    this.voice.stop();
+    this.mode = 'story';
+  }
+  chooseEnding(id: EndingId): void {
+    this.controls.endStep();
+    startFinale(this, id);
+  }
+  skipFinale(): void {
+    if (this.mode === 'finale') skipFinale(this, this.finale!);
+  }
+
   update(dt: number): void {
     if (this.mode === 'paused') return this.controls.endStep();
     this.time += dt;
     this.voice.update(dt);
     if (this.mode === 'intro') return this.updateIntro(dt);
+    if (this.mode === 'choice') return this.controls.endStep();
     // A message that arrives while a story line is on screen waits for its turn.
     if (this.msg.t > 0 && !this.voice.showsStoryLine) this.msg.t -= dt;
     this.fade = Math.max(0, this.fade - dt * FADE_RATE);
+
+    if (this.mode === 'finale') {
+      updateFinale(this, this.finale!, dt);
+      return this.controls.endStep();
+    }
 
     this.fx.update(dt);
     this.charging = false;

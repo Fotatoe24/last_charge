@@ -4,7 +4,7 @@ import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { LEVELS } from '../levels/areas';
 import { enterArea, near, resolve, showPrompt } from '../modes/story';
-import { fuseFound, SCREENS, TEXT } from '../story/dialogue';
+import { fuseFound, TEXT } from '../story/dialogue';
 import { COUNTED_LOGS, type VoiceId } from '../story/voice';
 import { drain } from './battery';
 import { DOOR_OPENED, sayOnce, startSwing } from './duo';
@@ -113,8 +113,10 @@ export function interactStation(game: Game, o: Obj): void {
   switch (o.kind) {
     case 'vesper':
       if (vesper || !near(game, o, REACH.vesper)) break; // in the hall it is no longer an object
-      if (isPowered(save)) finish(game);
-      else if (!o.done) startTalk(game, o);
+      if (isPowered(save)) {
+        showPrompt(game, o, 'decide');
+        if (act) game.openChoice();
+      } else if (!o.done) startTalk(game, o);
       break;
 
     case 'charger':
@@ -149,7 +151,7 @@ export function interactStation(game: Game, o: Obj): void {
       if (!act) break;
       o.done = true;
       save.flags.resolved.push(POWERED);
-      game.world.dark = game.world.cold = false;
+      game.world.dark = false;
       game.emit('gates');
       game.fx.bump(EFFECTS.shakeLand);
       game.voice.stop();
@@ -223,13 +225,4 @@ function returnToRadioRoom(game: Game): void {
     .markers.filter((m) => m.char === 'C')
     .at(-1)!;
   enterArea(game, 'station', { charge: game.kip.charge, at: beside.x, greeting: () => TEXT.hall_done });
-}
-
-function finish(game: Game): void {
-  const { flags } = game.save;
-  game.end({
-    kind: 'act',
-    title: SCREENS.actTitle,
-    text: SCREENS.actText(flags.resolved, flags.logsHeard.length),
-  });
 }

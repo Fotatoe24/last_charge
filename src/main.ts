@@ -5,6 +5,7 @@ import { startLoop } from './core/loop';
 import { loadSave, writeSave } from './core/save';
 import { RecordedVoice } from './core/voice';
 import { Game, type GameHooks } from './game';
+import { canSwap } from './modes/finale';
 import { render } from './render/render';
 import { fraction } from './systems/battery';
 import { rampAt } from './world/world';
@@ -20,10 +21,12 @@ const audio = new GameAudio();
 for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => audio.unlock());
 
 const controls = new Controls();
+const debugging = new URLSearchParams(location.search).has('debug');
 const hooks: GameHooks = {
   ended: (ending) => screens.showEnding(ending),
+  choice: (options) => screens.showChoice(options),
   sound: (sound, strength) => audio.play(sound, strength),
-  save: writeSave,
+  save: debugging ? () => {} : writeSave,
 };
 const recordings = new RecordedVoice(audio);
 const game = new Game(controls, hooks, loadSave(), recordings);
@@ -32,11 +35,12 @@ audio.setVoiceVolume(game.save.settings.voiceVolume);
 const root = document.querySelector<HTMLElement>('#screen')!;
 const screens = createScreens(root, game, controls, {
   voices: recordings,
+  debugging,
   settingsChanged: () => audio.setVoiceVolume(game.save.settings.voiceVolume),
 });
 screens.showMenu();
 
-bindKeyboard(controls, () => game.playing || game.mode === 'intro');
+bindKeyboard(controls, () => game.playing || game.mode === 'intro' || game.mode === 'finale');
 const pollGamepad = createGamepadPoller(controls);
 
 startLoop(
@@ -48,7 +52,7 @@ startLoop(
   (dt) => game.update(dt),
   () => {
     root.classList.toggle('scanner', game.save.upgrades.scanner);
-    root.classList.toggle('duo', game.vesper !== null);
+    root.classList.toggle('duo', game.vesper !== null || (!!game.finale && canSwap(game.finale)));
     render(ctx, game, { touch: coarse.matches, calm: reducedMotion.matches });
     audio.setLoops({
       charging: game.playing && game.charging,

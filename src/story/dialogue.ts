@@ -25,6 +25,7 @@ export const TASKS = {
   cleanPanel: 'Clean panel 14',
   findSource: 'FIND SOURCE',
   dontStop: 'DON’T LET IT STOP',
+  findSomeone: 'FIND SOMEONE',
   endless: 'Go as far as you can',
 } as const;
 export type TaskId = keyof typeof TASKS;
@@ -172,6 +173,7 @@ export const PROMPTS = {
       { key: 'Q', text: 'leave it calling' },
     ],
   },
+  decide: { options: [{ key: 'E', text: 'answer Vesper' }] },
   insertFuses: { options: [{ key: 'E', text: 'put the fuses in' }] },
   powerLift: { options: [{ key: 'E', text: 'power the lift (−5%)' }] },
   pullLever: { options: [{ key: 'E', text: 'pull the lever' }] },
@@ -271,6 +273,79 @@ export function subtitle(line: VoiceLine): string {
   const speaker = speakerOf(line);
   return speaker ? `${speaker}: ${line.text}` : line.text;
 }
+type EndingName = 'calling' | 'garden' | 'walk' | 'both';
+export const ENDINGS: Record<EndingName, { title: string; choice: string; detail: string }> = {
+  calling: {
+    title: 'Keep calling',
+    choice: 'Give your battery to Vesper',
+    detail: 'The signal goes on. Kip does not.',
+  },
+  garden: {
+    title: 'The garden',
+    choice: 'Power the greenhouse',
+    detail: 'Warmth for the seeds, and one last evening for two robots.',
+  },
+  walk: {
+    title: 'Walk on',
+    choice: 'Keep your battery',
+    detail: 'Vesper’s light goes out. Kip takes the seeds south.',
+  },
+  both: {
+    title: 'Both wake',
+    choice: 'Share the power',
+    detail: 'The dam still holds. It might be enough for two.',
+  },
+};
+
+export type FinaleAction = 'carryKip' | 'setDown' | 'plantSeed' | 'giveSeeds' | 'tend';
+export const FINALE_TEXT: {
+  start: Record<EndingName, string>;
+  actions: Record<FinaleAction, string>;
+} = {
+  start: {
+    calling: 'Kip’s battery is yours now. You are Vesper.',
+    garden: 'Plant what you can before the power fades. Tab switches between Kip and Vesper.',
+    walk: 'You are Vesper. A few steps are left.',
+    both: 'Enough for two. Plant the seeds together.',
+  },
+  actions: {
+    carryKip: 'carry Kip',
+    setDown: 'set Kip down by the window',
+    plantSeed: 'plant a seed',
+    giveSeeds: 'give Kip the seeds',
+    tend: 'plant and water',
+  },
+};
+
+/** [what, who] */
+export const CREDITS: readonly (readonly [string, string])[] = [
+  ['A game about', 'one battery'],
+  ['With', 'Kip and Vesper'],
+  ['On the radio', 'Dr. Lina Arceo'],
+  ['At the dam', 'Tomas and Mae'],
+  ['Scouting ahead', 'Spark'],
+  ['Still walking', 'everyone who went north'],
+  ['Thank you for playing', 'Last Charge'],
+];
+
+interface SummaryFlags {
+  salvageCount: number;
+  logsHeard: readonly string[];
+  damFixed: boolean;
+  sharedDrone: boolean;
+  tookRadio: boolean;
+}
+export function choicesSummary(f: SummaryFlags, logs: number): string {
+  const robots = f.salvageCount === 1 ? '1 robot' : `${f.salvageCount} robots`;
+  return [
+    f.salvageCount ? `You stripped ${robots}.` : 'You stripped no one.',
+    `You heard ${f.logsHeard.length} of ${logs} voice logs.`,
+    f.damFixed ? 'You fixed the dam.' : 'You left the dam as it was.',
+    f.sharedDrone ? 'You shared your charge with Spark.' : 'You left Spark behind.',
+    f.tookRadio ? 'You took the walker’s radio.' : 'You left the radio walker calling.',
+  ].join(' ');
+}
+
 export const SKIP_INTRO = 'E · skip';
 
 /** Headings in the Logs viewer. */
@@ -302,7 +377,6 @@ export const SCREENS = {
   best: (m: number) => `Endless best: ${m} m`,
   retry: 'Try again',
   menu: 'Menu',
-  playEndless: 'Play Endless',
 
   confirmTitle: 'Start over?',
   confirmText: 'This erases your current story. Endings found and your Endless best are kept.',
@@ -335,17 +409,19 @@ export const SCREENS = {
   runText: (m: number, best: number, isBest: boolean) =>
     `Kip made it ${m} m across the rooftops.` + (isBest ? ' New best!' : ` Best: ${best} m.`),
 
-  // Shown where the finished part of the story ends, until the next area is built.
-  actTitle: 'To be continued',
-  actText: (resolved: readonly string[], logs: number) => {
-    const list = resolved.flatMap((id) => CHOICE_SUMMARY[id] ?? []);
-    const made = [list.slice(0, -1).join(', '), ...list.slice(-1)].filter(Boolean).join(' and ');
-    return (
-      'The generator is running again. Vesper is waiting for an answer. ' +
-      (made ? `You ${made}. ` : '') +
-      `Voice logs heard: ${logs}.`
-    );
-  },
+  choiceTitle: 'Who gets the power?',
+  choiceLater: 'Not yet',
+  endingsFound: (n: number, all: number) => `Endings found: ${n} of ${all}`,
+  endingUnknown: '???',
+  credits: 'Credits',
+  otherEnding: 'Back to the radio room',
+
+  debug: 'Debug',
+  debugText: 'Nothing done here is saved.',
+  debugSalvage: 'Robots stripped',
+  debugLogs: 'All voice logs heard',
+  debugJump: 'Start at',
+  debugChoice: 'Final choice',
 } as const;
 
 /** Controls shown on the title screen: [keys, what they do]. */
