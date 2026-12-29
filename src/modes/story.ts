@@ -190,7 +190,9 @@ export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
     game.visit.hint = AREA_META[id]?.hint ?? null;
   }
   game.task = save.task as TaskId;
-  game.say(arrival.greeting ? arrival.greeting(percent(game)) : TEXT[level.intro as TextId], 5.5);
+  game.msg.t = game.note.t = 0;
+  if (arrival.greeting) game.toast(arrival.greeting(percent(game)), 4, 'charge');
+  else game.say(TEXT[level.intro as TextId], 5.5);
   game.spark = save.flags.sharedDrone ? createSpark(game.kip) : null;
   game.cam = 0;
   game.fx.clear();
@@ -264,8 +266,8 @@ export function updateStory(game: Game, dt: number): void {
     kip.y = visit.ledge.y;
     kip.vx = kip.vy = 0;
     const hint = AREA_META[game.save.area as AreaId]?.fallHint;
-    if (hint && !game.save.upgrades[hint.without]) game.say(TEXT[hint.text], 5);
-    else game.say(game.world.outdoor ? TEXT.fell_outside : TEXT.fell, 3);
+    if (hint && !game.save.upgrades[hint.without]) game.toast(TEXT[hint.text], 5, 'warn');
+    else game.toast(game.world.outdoor ? TEXT.fell_outside : TEXT.fell, 3, 'warn');
     game.emit('fall');
     game.fx.bump(EFFECTS.shakeFall);
   }
@@ -328,14 +330,14 @@ function interact(game: Game, o: Obj, dt: number): void {
   switch (o.kind) {
     case 'charger':
       if (o.unpowered) {
-        if (!o.wasNear && near(game, o, REACH.charger)) game.say(TEXT.no_power, 3);
+        if (!o.wasNear && near(game, o, REACH.charger)) game.toast(TEXT.no_power, 3, 'warn');
         o.wasNear = near(game, o, REACH.charger);
         break;
       }
       if (o.wet) {
         if (!o.wasNear && near(game, o, REACH.charger)) {
           o.wasNear = true;
-          game.say(TEXT.charger_wet, 4);
+          game.toast(TEXT.charger_wet, 4, 'warn');
         }
         break;
       }
@@ -346,7 +348,7 @@ function interact(game: Game, o: Obj, dt: number): void {
           o.done = true;
           game.emit('charger');
           charge(kip, BATTERY.chargerBonus);
-          game.say(TEXT.charger, 4);
+          game.toast(TEXT.charger, 4, 'charge');
           if (game.task === 'reachCharger') setTask(game, 'climbStairs');
         }
         game.charging = kip.charge < kip.cap - BATTERY.fullMargin;
@@ -361,7 +363,7 @@ function interact(game: Game, o: Obj, dt: number): void {
       } else if (o.wasNear) {
         o.wasNear = false;
         game.persist(); // keep the charge gained here
-        if (fraction(kip) < BATTERY.leaveWarning) game.say(leaveWarning(percent(game)), 4.5);
+        if (fraction(kip) < BATTERY.leaveWarning) game.toast(leaveWarning(percent(game)), 4.5, 'warn');
       }
       break;
 
@@ -545,20 +547,20 @@ function interact(game: Game, o: Obj, dt: number): void {
       const edge = o.x + REACH.exit;
       if (kip.x + kip.w <= edge) break;
       if (game.objs.some((p) => p.kind === 'panel' && !p.done)) {
-        if (game.msg.t <= 0) game.say(TEXT.panel_dirty, 2.5);
+        if (game.note.t <= 0) game.toast(TEXT.panel_dirty, 2.5);
         kip.x = edge - kip.w;
         kip.vx = 0;
         break;
       }
       const needs = AREA_META[save.area as AreaId]?.exitNeeds;
       if (needs && !save.upgrades[needs.upgrade]) {
-        if (game.msg.t <= 0) game.say(TEXT[needs.text], 4);
+        if (game.note.t <= 0) game.toast(TEXT[needs.text], 4);
         kip.x = edge - kip.w;
         kip.vx = 0;
         break;
       }
       if (o.style === 'hall' && !canEnterHall(save)) {
-        if (game.msg.t <= 0) game.say(isPowered(save) ? TEXT.hall_done : TEXT.hall_locked, 2.5);
+        if (game.note.t <= 0) game.toast(isPowered(save) ? TEXT.hall_done : TEXT.hall_locked, 2.5);
         kip.x = edge - kip.w;
         kip.vx = 0;
         break;
@@ -642,7 +644,7 @@ export function holdJob(game: Game, o: Obj, dt: number, { seconds, cost, poor }:
   game.visit.holdTime = seconds;
   if (controls.held('act')) {
     if (kip.charge <= (seconds - o.progress) * rate) {
-      if (controls.pressed('act')) game.say(TEXT[poor], 4);
+      if (controls.pressed('act')) game.toast(TEXT[poor], 4, 'warn');
     } else {
       const turns = Math.floor(o.progress * 2);
       o.progress += dt;
@@ -718,7 +720,7 @@ function sparkChoice(game: Game, o: Obj): void {
   const { kip, save, controls } = game;
   showPrompt(game, o, 'spark');
   if (controls.pressed('act')) {
-    if (kip.charge <= DRAIN.shareSpark) return game.say(TEXT.spark_poor, 4);
+    if (kip.charge <= DRAIN.shareSpark) return game.toast(TEXT.spark_poor, 4, 'warn');
     o.done = true;
     drain(kip, DRAIN.shareSpark);
     save.flags.sharedDrone = true;

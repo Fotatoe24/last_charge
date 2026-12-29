@@ -65,7 +65,7 @@ export function updateCableCar(game: Game, o: Obj): void {
   if (!kip.ground || !near(game, o, REACH.robot)) return;
   showPrompt(game, o, 'cableCar');
   if (!game.controls.pressed('act')) return;
-  if (kip.charge <= DRAIN.cableCar) return game.say(TEXT.cable_poor, 4);
+  if (kip.charge <= DRAIN.cableCar) return game.toast(TEXT.cable_poor, 4, 'warn');
   drain(kip, DRAIN.cableCar);
   kip.x = o.x;
   kip.face = 1;

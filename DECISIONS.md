@@ -174,3 +174,8 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **Nell's last message** plays near the end of every ending if Pip came along, always before the narrator's card.
 - **The epilogue** starts when the player leaves the credits (either button), so nobody has to wait for it. The line "The radio is still on." hints at it. Esc skips it. Seeing it adds "Someone answers" to the endings list, without counting as one of the five.
 - **The voice that answers** has no name in the subtitles and gets the heavy radio static.
+
+## After M14: toasts
+
+- **Practical notices are a small toast in the top middle:** chargers, battery warnings, not enough charge, falls, hazards and things that are locked or missing. Those about the battery show it at its current charge.
+- **The message box at the bottom is only for the story:** narration, subtitles, notes, choices and tutorials. It has not changed. A toast can show at the same time, so a battery warning never waits for a voice line.

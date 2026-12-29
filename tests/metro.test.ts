@@ -114,7 +114,7 @@ describe('Rook', () => {
     run(0.1);
     controls.press('act');
     run(1);
-    expect(game.msg.text).toContain('Not enough charge');
+    expect(game.note.text).toContain('Not enough charge');
     expect(game.kip.charge).toBeGreaterThan(19);
     expect(game.kip.prompt).toBe('rook');
   });
@@ -158,7 +158,7 @@ describe('magnet grip', () => {
     place(128, 3);
     run(6);
     expect(game.save.area).toBe('metro');
-    expect(game.msg.text).toContain('two arms');
+    expect(game.note.text).toContain('two arms');
   });
 });
 

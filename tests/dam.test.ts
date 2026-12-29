@@ -149,7 +149,7 @@ describe('gate choice', () => {
     run(0.1);
     controls.press('act');
     run(1);
-    expect(game.msg.text).toContain('Not enough charge');
+    expect(game.note.text).toContain('Not enough charge');
     expect(game.kip.charge).toBeGreaterThan(24);
   });
   it('can be left alone for good', () => {

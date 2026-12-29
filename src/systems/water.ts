@@ -18,7 +18,7 @@ export function updateWater(game: Game, dt: number): void {
     game.fx.puff(kip.x + kip.w / 2, Math.floor(kip.y + kip.h) + WATER.surface, 1);
     if (!game.visit.toldWater) {
       game.visit.toldWater = true;
-      game.say(TEXT.water, 5);
+      game.toast(TEXT.water, 5, 'warn');
     }
   }
   game.zapT -= dt;

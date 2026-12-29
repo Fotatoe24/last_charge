@@ -56,7 +56,7 @@ function startTalk(game: Game, vesper: Obj): void {
     'VO_VESPER_STORM',
   ];
   game.voice.stop();
-  game.msg.t = 0;
+  game.msg.t = game.note.t = 0;
   game.kip.face = vesper.x > game.kip.x ? 1 : -1;
   for (const id of lines) game.voice.preload(id);
   game.visit.talk = { t: 0, lineT: 0, next: 0, lines, vesper };
@@ -121,7 +121,7 @@ export function interactStation(game: Game, o: Obj): void {
   const once = (key: string, text: string, seconds: number) => {
     if (visit.told.has(key)) return;
     visit.told.add(key);
-    game.say(text, seconds);
+    game.toast(text, seconds);
   };
 
   switch (o.kind) {
@@ -145,7 +145,7 @@ export function interactStation(game: Game, o: Obj): void {
       if (o.done || Math.abs(dx) >= REACH.cell.x || Math.abs(dy) >= REACH.cell.y) break;
       o.done = true;
       game.emit('cell');
-      game.say(fuseFound(countFuses(game)), 3.5);
+      game.toast(fuseFound(countFuses(game)), 3.5);
       resolve(game, o);
       break;
     }
@@ -180,7 +180,7 @@ export function interactStation(game: Game, o: Obj): void {
       o.done = true;
       drain(kip, VESPER.liftCost);
       game.emit('open');
-      game.say(TEXT.lift_on, 5);
+      game.toast(TEXT.lift_on, 5);
       resolve(game, o);
       break;
 
@@ -191,7 +191,7 @@ export function interactStation(game: Game, o: Obj): void {
         if (!act) break;
         o.done = true;
         sayOnce(game, 'VO_VESPER_LEVER');
-        game.say(TEXT.door_open, 4);
+        game.toast(TEXT.door_open, 4);
         openFarDoor(game);
         resolve(game, o);
       } else if (kipNear(REACH.use)) once('lever', TEXT.lever_high, 4);

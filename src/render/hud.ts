@@ -1,6 +1,6 @@
 import type { Obj } from '../entities/objects';
 import type { Upgrade } from '../levels/areas';
-import type { Game } from '../game';
+import type { Game, ToastTone } from '../game';
 import { isGlowing } from '../systems/glow';
 import { inDanger } from '../systems/lightning';
 import { drawMagnet } from './metro';
@@ -212,19 +212,74 @@ const UPGRADE_ICONS: readonly (readonly [Upgrade, DrawIcon])[] = [
   ['syncLink', drawSyncIcon],
 ];
 
-/** Story subtitles come first, then the game's own messages. System subtitles only fill an empty box. */
+/** Story subtitles come first, then the game's own messages. Practical notices are a toast of their own. */
 export function drawMessages(v: View, game: Game): void {
-  const { msg, voice } = game;
-  if (voice.showsStoryLine) drawMessage(v, subtitle(voice.line!), 1);
-  else if (msg.t > 0 && msg.text) drawMessage(v, msg.text, Math.min(1, msg.t * 2));
-  else if (voice.showsSystemLine) drawMessage(v, subtitle(voice.line!), 1);
+  const { msg, note, voice } = game;
+  let bottom = 0;
+  if (voice.showsStoryLine) bottom = drawMessage(v, subtitle(voice.line!), 1);
+  else if (msg.t > 0 && msg.text) bottom = drawMessage(v, msg.text, Math.min(1, msg.t * 2));
+
+  // On touch screens the message box is at the top as well, so the toast hangs below it.
+  // High up it would cover Kip, so there it moves to the lower half.
+  const high = game.playing && game.kip.y < 4;
+  const top = high ? 480 : v.touch ? Math.max(134, bottom + 12) : 100;
+  if (note.t > 0) {
+    const shown = v.calm ? 1 : Math.min(1, note.age * 6);
+    drawToast(v, game, note.text, note.tone, top - 14 * (1 - shown), Math.min(shown, note.t * 3));
+  } else if (voice.showsSystemLine) {
+    const tone = SYSTEM_TONES[voice.line!.id] ?? 'info';
+    // Other system lines repeat what the message box already says.
+    if (tone !== 'info' || !bottom) drawToast(v, game, subtitle(voice.line!), tone, top, 1);
+  }
+}
+const SYSTEM_TONES: Partial<Record<string, ToastTone>> = {
+  SYS_CHARGER: 'charge',
+  SYS_FULL: 'charge',
+  SYS_LOW: 'warn',
+  SYS_CRITICAL: 'warn',
+};
+
+/** A small notice in the top middle, only as wide as its text. About the battery, it shows the battery. */
+function drawToast(v: View, game: Game, text: string, tone: ToastTone, top: number, opacity: number): void {
+  const { ctx } = v;
+  const s = v.touch ? 1.5 : 1;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, opacity);
+  ctx.font = `600 ${16 * s}px Inter, sans-serif`;
+  const lines = wrapCached(ctx, text, 370 * s);
+  let textW = 0;
+  for (const line of lines) textW = Math.max(textW, ctx.measureText(line).width);
+  const w = textW + 72 * s;
+  const h = (lines.length * 21 + 19) * s;
+  const x = (W - w) / 2;
+  const middle = top + h / 2;
+  const color = tone === 'charge' ? P.teal : tone === 'warn' ? P.amber : '#a7adba';
+  rr(ctx, x, top, w, h, 12 * s, 'rgba(14,15,20,.9)', color, 2);
+
+  const ix = x + 14 * s;
+  if (tone === 'info') {
+    rr(ctx, ix + 4 * s, middle - 10 * s, 20 * s, 20 * s, 10 * s, color);
+    ctx.fillStyle = '#14151a';
+    ctx.fillRect(ix + 12.5 * s, middle - 6 * s, 3 * s, 7 * s);
+    ctx.fillRect(ix + 12.5 * s, middle + 3 * s, 3 * s, 3 * s);
+  } else {
+    const pct = fraction(game.kip);
+    rr(ctx, ix, middle - 8 * s, 26 * s, 16 * s, 4 * s, '#20232a', '#a7adba', 2);
+    rr(ctx, ix + 27 * s, middle - 4 * s, 3 * s, 8 * s, 1, '#a7adba');
+    rr(ctx, ix + 3 * s, middle - 5 * s, Math.max(3, 20 * s * pct), 10 * s, 2, LEVEL_COLOR[level(pct)]);
+  }
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#eef0f3';
+  for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], x + 54 * s, top + (25 + i * 21) * s);
+  ctx.restore();
 }
 
 /**
  * The message box sits at the bottom. On touch screens it moves under the HUD with larger text,
  * because the buttons cover the bottom corners and the whole game is drawn smaller.
+ * Returns where it ends.
  */
-function drawMessage(v: View, text: string, opacity: number): void {
+function drawMessage(v: View, text: string, opacity: number): number {
   const { ctx } = v;
   const [size, line, width] = v.touch ? [30, 40, 1080] : [21, 30, 960];
   ctx.save();
@@ -238,6 +293,7 @@ function drawMessage(v: View, text: string, opacity: number): void {
   ctx.fillStyle = '#eef0f3';
   for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], W / 2, top + 6 + line * (i + 1));
   ctx.restore();
+  return top + h;
 }
 
 const BUBBLE = 'rgba(14,15,20,.9)';

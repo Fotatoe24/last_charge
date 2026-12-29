@@ -161,7 +161,7 @@ export function updateEndless(game: Game, dt: number): void {
       charge(k, T.chargerCharge);
       game.emit('charger');
       game.voice.say('SYS_CHARGER');
-      game.say(TEXT.endless_charger, 2);
+      game.toast(TEXT.endless_charger, 2, 'charge');
     }
   }
 

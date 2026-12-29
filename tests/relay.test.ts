@@ -85,7 +85,7 @@ describe('lightning', () => {
     const { game, sounds, struckAt } = setup();
     expect(struckAt(38, 10)).toBeGreaterThan(DRAIN.surge - 1);
     expect(game.kip.ground).toBe(false);
-    expect(game.msg.text).toContain('off the metal');
+    expect(game.note.text).toContain('off the metal');
     expect(sounds).toContain('zap');
   });
   it('hums before every strike', () => {
@@ -192,7 +192,7 @@ describe('the relay', () => {
     run(0.1);
     controls.press('act');
     run(1);
-    expect(game.msg.text).toContain('Not enough charge');
+    expect(game.note.text).toContain('Not enough charge');
     expect(game.kip.charge).toBeGreaterThan(34);
   });
 });

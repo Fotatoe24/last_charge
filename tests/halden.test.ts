@@ -147,7 +147,7 @@ describe('the cable car', () => {
     game.kip.charge = 4;
     tap('act');
     expect(game.visit.ride).toBeNull();
-    expect(game.msg.text).toContain('Not enough charge');
+    expect(game.note.text).toContain('Not enough charge');
     game.kip.charge = 50;
     tap('act');
     run(1);

@@ -226,7 +226,7 @@ export function startFinale(game: Game, id: EndingId): void {
   kip.ground = true;
   kip.face = garden ? 1 : -1;
   game.voice.stop();
-  game.msg.t = 0;
+  game.msg.t = game.note.t = 0;
   game.fade = 1;
   game.mode = 'finale';
   game.finale = {

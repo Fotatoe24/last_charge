@@ -127,7 +127,7 @@ describe('shutdown', () => {
     run(1);
     expect(endings[0]).toMatchObject({ kind: 'shutdown', text: expect.stringContaining('F1 · Offices') });
     game.reboot();
-    expect(game.msg.text).toBe('SYSTEM REBOOT. Battery 30%.');
+    expect(game.note.text).toBe('SYSTEM REBOOT. Battery 30%.');
     expect(game.kip.charge).toBe(BATTERY.rebootCharge);
   });
 });

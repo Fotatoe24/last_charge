@@ -36,7 +36,7 @@ export function updateRoof(game: Game, o: Obj, dt: number): void {
     drain(kip, Math.min(ROOF.hit, Math.max(0, kip.charge - 1)));
     kip.vx = off < 0 ? -KNOCK : KNOCK;
     game.emit('zap');
-    game.say(TEXT.roof_hit, 3);
+    game.toast(TEXT.roof_hit, 3, 'warn');
   }
 }
 const KNOCK = 5;

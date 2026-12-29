@@ -72,6 +72,15 @@ const HANDS_OFF = new Controls(); // used while a scene plays
 const NO_DRAIN = { idle: 0, walk: 0 };
 
 /** The whole game state. Has no DOM or canvas access, so it also runs in Node. */
+/** `charge` is good news about the battery, `warn` is trouble, `info` is anything else. */
+export type ToastTone = 'charge' | 'warn' | 'info';
+export interface Toast {
+  text: string;
+  t: number;
+  age: number;
+  tone: ToastTone;
+}
+
 export class Game {
   mode: Mode = 'menu';
   private pausedMode: Mode = 'menu';
@@ -84,7 +93,8 @@ export class Game {
   time = 0;
   fade = 0;
   task: TaskId = 'reachCharger';
-  msg = { text: '', t: 0 };
+  msg = { text: '', t: 0 }; // story and tutorials, in the message box
+  note: Toast = { text: '', t: 0, age: 0, tone: 'info' }; // what Kip needs right now, in a small toast
   intro: Intro | null = null;
   readonly voice: VoicePlayer;
   private lastPct = 1;
@@ -130,6 +140,15 @@ export class Game {
   say(text: string, seconds: number): void {
     this.msg.text = withKeys(text, this.keyName);
     this.msg.t = seconds;
+  }
+
+  /** A short practical notice. It never waits for the story, and never covers it. */
+  toast(text: string, seconds: number, tone: ToastTone = 'info'): void {
+    const { note } = this;
+    note.text = withKeys(text, this.keyName);
+    note.t = seconds;
+    note.age = 0;
+    note.tone = tone;
   }
 
   readonly keyName = (action: RemapAction): string =>
@@ -314,6 +333,10 @@ export class Game {
     if (this.mode === 'choice') return this.controls.endStep();
     // A message that arrives while a story line is on screen waits for its turn.
     if (this.msg.t > 0 && !this.voice.showsStoryLine) this.msg.t -= dt;
+    if (this.note.t > 0) {
+      this.note.t -= dt;
+      this.note.age += dt;
+    }
     this.fade = Math.max(0, this.fade - dt * FADE_RATE);
 
     if (this.mode === 'finale') {

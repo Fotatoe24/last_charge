@@ -67,7 +67,7 @@ export function updateLightning(game: Game, dt: number): void {
   kip.vx = -kip.face * LIGHTNING.throwBack;
   game.emit('zap');
   game.fx.bump(EFFECTS.shakeFall);
-  if (!visit.told.has('surge')) game.say(TEXT.surge, 5);
+  if (!visit.told.has('surge')) game.toast(TEXT.surge, 5, 'warn');
   visit.told.add('surge');
 }
 

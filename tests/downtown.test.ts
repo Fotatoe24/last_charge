@@ -61,7 +61,7 @@ describe('bot playthrough of Flooded downtown', () => {
     run(0.6);
     controls.release('right');
     run(1.5);
-    expect(game.msg.text).toContain('Too wide to hop');
+    expect(game.note.text).toContain('Too wide to hop');
     expect(game.kip.x).toBeLessThan(125);
   });
 });
@@ -74,7 +74,7 @@ describe('water', () => {
     run(1);
     expect(before - game.kip.charge).toBeCloseTo(DRAIN.water + DRAIN.story.idle, 0);
     expect(sounds).toContain('splash');
-    expect(game.msg.text).toContain('drains 10%');
+    expect(game.note.text).toContain('drains 10%');
     place(18, 10);
     const dry = game.kip.charge;
     run(1);
@@ -89,7 +89,7 @@ describe('water', () => {
     run(0.5);
     expect(game.kip.charge).toBeLessThan(before);
     expect(game.save.checkpoint.x).toBe(3);
-    expect(game.msg.text).toContain('Shorted out');
+    expect(game.note.text).toContain('Shorted out');
   });
   it('always leaves a way out without the thruster', () => {
     const { grid } = LEVELS.get('downtown')!;
@@ -124,7 +124,7 @@ describe('Spark', () => {
     run(0.1);
     tap('act');
     expect(game.save.flags.sharedDrone).toBe(false);
-    expect(game.msg.text).toContain('Not enough charge');
+    expect(game.note.text).toContain('Not enough charge');
     run(0.1);
     expect(game.kip.prompt).toBe('spark');
     tap('alt');

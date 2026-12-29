@@ -69,7 +69,7 @@ describe('continuing a story', () => {
     expect(b.game.kip.charge).toBeGreaterThan(95);
     expect(b.game.task).toBe('climbStairs');
     b.run(0.5);
-    expect(b.game.msg.text).toMatch(/^Back online/);
+    expect(b.game.note.text).toMatch(/^Back online/);
   });
   it('keeps a choice made after the last charger, even through a shutdown', () => {
     const a = boot(JSON.stringify(reached('f1_offices')));
@@ -103,7 +103,7 @@ describe('falling', () => {
     game.continueStory();
     controls.press('right');
     let before = 0;
-    while (!game.msg.text.startsWith('Kip fell')) {
+    while (!game.note.text.startsWith('Kip fell')) {
       before = game.kip.charge;
       game.update(LOOP.step);
     }

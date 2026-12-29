@@ -126,7 +126,7 @@ describe('nightfall', () => {
     const gas = find('C2').x;
     const { game } = setup(start(true, { checkpoint: { area: 'highway', x: gas } }));
     expect(game.kip.x).toBe(gas);
-    expect(game.msg.text).toContain('Back online');
+    expect(game.note.text).toContain('Back online');
   });
   it('has no sunlight, and exactly one charger, once it is dark', () => {
     for (const row of level.grid) expect(row.slice(level.night!.from)).not.toContain('s');

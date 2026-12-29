@@ -124,7 +124,7 @@ function blastDoorNotes(game: Game): void {
   const ahead = Math.floor(kip.x + kip.w + 0.2);
   if (world.get(ahead, row) === '|' && kip.y + kip.h > row && !visit.told.has('heavy')) {
     visit.told.add('heavy');
-    game.say(TEXT.too_heavy, 4);
+    game.toast(TEXT.too_heavy, 4);
   }
   if (visit.doorX >= 0 && isDoorOpen(game, '|', visit.doorX, row)) sayOnce(game, 'VO_VESPER_DOOR');
 }

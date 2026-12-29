@@ -160,7 +160,7 @@ describe('the generator hall', () => {
     place(at('hall', 'G1'));
     run(0.1);
     expect(game.kip.prompt).toBeNull();
-    expect(game.msg.text).toContain('three fuses');
+    expect(game.note.text).toContain('three fuses');
   });
   it('counts as the station on the map', () => {
     expect(mapArea('hall')).toBe('station');
@@ -220,6 +220,6 @@ describe('two robots', () => {
     place(81);
     run(0.1);
     expect(game.kip.prompt).toBeNull();
-    expect(game.msg.text).toContain('still a fuse');
+    expect(game.note.text).toContain('still a fuse');
   });
 });
