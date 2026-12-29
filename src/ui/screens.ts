@@ -1,7 +1,7 @@
 import { bindTouchButton, type Action, type Controls } from '../core/input';
 import type { Clip, VoiceBackend } from '../core/voice';
 import type { Ending, Game } from '../game';
-import { AREA_ORDER, hasNewlyReachable, isUnlocked } from '../levels/areas';
+import { AREA_ORDER, hasNewlyReachable, isUnlocked, mapArea } from '../levels/areas';
 import { AREA_NAMES, CONTROLS_HELP, HUD, SCREENS, TASKS, TOUCH_LABELS } from '../story/dialogue';
 import type { VoiceLine } from '../story/voice';
 import { collectLogs, type LogEntry } from '../systems/logs';
@@ -238,7 +238,7 @@ export function createScreens(
     const { save } = game;
     const stops = AREA_ORDER.map((id) => {
       const open = isUnlocked(save, id);
-      const here = save.area === id;
+      const here = mapArea(save.area) === id;
       const fresh = hasNewlyReachable(save, id);
       const status = !open ? SCREENS.mapLocked : fresh ? SCREENS.mapNew : here ? SCREENS.mapHere : '';
       const stop = button(
@@ -310,6 +310,6 @@ function createTouchButtons(controls: Controls): HTMLElement {
     'touch',
     make('pause'),
     el('div', '', make('left'), make('right')),
-    el('div', '', make('scan'), make('act'), make('alt'), make('jump')),
+    el('div', '', make('swap'), make('scan'), make('act'), make('alt'), make('jump')),
   );
 }

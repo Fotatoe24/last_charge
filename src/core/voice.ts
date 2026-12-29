@@ -93,6 +93,12 @@ export class VoicePlayer {
     this.current = line ? { line, clip: this.backend.start(line), t: 0 } : null;
   }
 
+  /** Ends the current line early. */
+  skip(): void {
+    this.current?.clip.stop();
+    this.next();
+  }
+
   pause(): void {
     this.current?.clip.pause();
   }

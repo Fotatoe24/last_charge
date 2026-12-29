@@ -13,6 +13,8 @@ export const AREA_NAMES = {
   dam: 'Hydro dam',
   pass: 'Frozen pass',
   station: 'Research station',
+  hall: 'Generator hall',
+  hall_duo: 'Generator hall',
 } as const;
 
 export const TASKS = {
@@ -40,6 +42,8 @@ export const TEXT = {
   highway_intro: 'The highway. Every car points north. None of them got there.',
   dam_intro: 'The hydro dam. The lights are on. Something here is still running.',
   pass_intro: 'The frozen pass. The cold doubles every drain. Look for warm vents, and keep moving.',
+  station_intro: 'The research station. Snow up to the windows. Inside, one light is still on.',
+  hall_intro: 'The generator hall. Dark and freezing. Find three fuses and bring the power back.',
 
   // Notes and logs
   f1_note: 'A cold coffee and a note: “Back Monday.” The date on it is years old.',
@@ -63,6 +67,10 @@ export const TEXT = {
   walker_5: 'Last task: “Answer the signal. Say: we are coming.”',
   walker_6: 'Last task: “Almost there.”',
 
+  station_beds: 'Rows of beds, neatly made. A list of names on the wall, all crossed out but one: L. Arceo.',
+  station_greenhouse: 'Everything here is dead. The labels still say tomato, basil, sunflower.',
+  station_log: 'STATION LOG: “Day 3214. Signal sent. No answer. Will try again in one hour.” V-SPR',
+
   // Choices
   walker_strip: '+15% charge. It was walking to the same light as you.',
   walker_leave: 'You brush the snow off its face and walk on.',
@@ -80,6 +88,21 @@ export const TEXT = {
   gate_fix: 'The gates grind open. Far to the north, something just got brighter. −30% charge.',
   gate_leave: 'You leave the wheel. The needle on the gauge keeps sinking.',
   gate_poor: 'Not enough charge. The gates would take 30%. Find a charger first.',
+
+  // Station
+  hall_locked: 'The generator hall. Someone is in the next room. Talk to them first.',
+  hall_done: 'The generator is running. Vesper is waiting in the radio room.',
+  sync_start: 'Tab switches between Kip and Vesper. They share one battery.',
+  no_power: 'No power. This charger was fed from the south.',
+  fuses_missing: 'The generator needs three fuses.',
+  fuse_behind: 'Vesper can only swing Kip across once. There is still a fuse on this side.',
+  door_sealed: 'Sealed from the control room. No way to call anyone. There is a ledge above it.',
+  door_sealed_duo: 'Sealed. There was a lever on the other side of the gap.',
+  door_open: 'Far away, something heavy slides open.',
+  lift_on: 'Kip feeds the lift 5% charge. It will carry Vesper up now.',
+  too_heavy: 'Too heavy for Kip. Vesper could hold it open.',
+  lever_high: 'A lever, far too high for Kip.',
+  need_vesper: 'Too wide for the thruster. Vesper’s arm is long enough to swing Kip across.',
 
   // Events
   heatcoil_got: 'Insulated shell and heat coil. The cold no longer drains extra charge.',
@@ -118,6 +141,8 @@ export const resumed = (pct: number) => `Back online. Battery ${pct}%.`;
 
 export const rebooted = (pct: number) => `SYSTEM REBOOT. Battery ${pct}%.`;
 
+export const fuseFound = (n: number) => `A fuse. ${n} of 3.`;
+
 export const leaveWarning = (pct: number) =>
   `Battery only ${pct}%. The next charger may be far. Going back to top up is safer.`;
 
@@ -147,6 +172,11 @@ export const PROMPTS = {
       { key: 'Q', text: 'leave it calling' },
     ],
   },
+  insertFuses: { options: [{ key: 'E', text: 'put the fuses in' }] },
+  powerLift: { options: [{ key: 'E', text: 'power the lift (−5%)' }] },
+  pullLever: { options: [{ key: 'E', text: 'pull the lever' }] },
+  swing: { options: [{ key: 'E', text: 'swing Kip across' }] },
+  callVesper: { options: [{ key: 'E', text: 'call on the radio' }] },
   takeScanner: { options: [{ key: 'E', text: 'take its scanner' }] },
   takeSync: { options: [{ key: 'E', text: 'take the Sync link' }] },
   sendSpark: { options: [{ key: 'E', text: 'send Spark in' }] },
@@ -190,6 +220,8 @@ export const LABELS = {
   damRoad: 'Hydro dam',
   passRoad: 'Mountain pass',
   stationRoad: 'Research station',
+  hall: 'Generator hall',
+  noPower: 'No power',
   gas: 'FUEL',
   wet: 'Shorted out',
   hospital: 'HOSPITAL',
@@ -309,7 +341,7 @@ export const SCREENS = {
     const list = resolved.flatMap((id) => CHOICE_SUMMARY[id] ?? []);
     const made = [list.slice(0, -1).join(', '), ...list.slice(-1)].filter(Boolean).join(' and ');
     return (
-      'Kip walks down toward the light. The signal has never been this loud. ' +
+      'The generator is running again. Vesper is waiting for an answer. ' +
       (made ? `You ${made}. ` : '') +
       `Voice logs heard: ${logs}.`
     );
@@ -331,6 +363,7 @@ export const TOUCH_LABELS = {
   act: ['E', 'Use'],
   alt: ['Q', 'Leave it'],
   scan: ['◎', 'Scanner'],
+  swap: ['⇄', 'Switch robot'],
   jump: ['⤒', 'Jump'],
   pause: ['II', 'Pause'],
 } as const;

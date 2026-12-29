@@ -2,10 +2,10 @@ import { VIEW } from '../core/tuning';
 import { THEMES, type Ramp, type Theme } from './world';
 
 /** Characters that stay in the tile grid. */
-export const TILES = '#=bdc%~^._sw';
+export const TILES = '#=bdc%~^._sw|:-';
 /** Characters that become objects and are removed from the grid. */
-export const OBJECTS = 'SCXHENTLRKPZU+DGVWOYF';
-const EXITS = 'XHE';
+export const OBJECTS = 'SCXHENTLRKPZU+DGVWOYFJIAQ';
+const EXITS = 'XHEG'; // a level can also end at a generator
 const FLOATING = '+'; // everything else has to stand on a solid tile
 const SOLID = '#=bdc^';
 

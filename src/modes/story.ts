@@ -33,6 +33,8 @@ import { nightness, updateDaylight } from '../systems/daylight';
 import { repeatPing, startSignalScene, updateSignalScene, type SignalScene } from '../systems/signal';
 import { updateScanner, type HiddenRoom } from '../systems/scanner';
 import { updateWater } from '../systems/water';
+import { isDoorOpen, placeVesper, updateDuo } from '../systems/duo';
+import { canEnterHall, interactStation, isPowered, updateTalk, type Talk } from '../systems/station';
 import { makeDeco } from '../world/deco';
 import { isSolid, OUTDOOR, rampAt } from '../world/world';
 
@@ -49,6 +51,12 @@ export interface Visit {
   fetching: Obj | null; // the vent Spark is in
   turning: boolean; // the signal was just decoded: the task changes when it ends
   holdTime: number; // how long E has to be held for the current prompt
+  talk: Talk | null; // the conversation in the radio room
+  asVesper: boolean; // the player controls Vesper
+  liftY: number;
+  doorX: number; // column of the blast door at floor level, or -1
+  swing: { t: number; from: { x: number; y: number } } | null; // Kip is in the air on Vesper's arm
+  told: Set<string>; // things that are only said once per visit
   target: Obj | null; // the object the prompt is about
   ledge: { x: number; y: number }; // where Kip returns after a fall
 }
@@ -64,6 +72,12 @@ export const newVisit = (): Visit => ({
   fetching: null,
   turning: false,
   holdTime: STORY.panelHold,
+  talk: null,
+  asVesper: false,
+  liftY: STORY.floorRow,
+  doorX: -1,
+  swing: null,
+  told: new Set(),
   target: null,
   ledge: { x: 0, y: 0 },
 });
@@ -99,7 +113,7 @@ interface Arrival {
   greeting?: (percent: number) => string; // replaces the area's intro
 }
 
-function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
+export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   const { save } = game;
   game.voice.stop();
   const level = LEVELS.get(id)!;
@@ -113,9 +127,12 @@ function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
     cold: level.cold,
     outdoor: OUTDOOR.has(level.theme),
     deco: makeDeco(level.theme, level.width, 7 + areaIndex(id)),
-    get: (x, y) => level.grid[y]?.[x] ?? '#',
+    get: (x, y) => {
+      const c = level.grid[y]?.[x] ?? '#';
+      return (c === '|' || c === ':') && isDoorOpen(game, c, x, y) ? '.' : c;
+    },
   };
-  game.objs = spawnObjects(level, save.flags.resolved);
+  game.objs = spawnObjects(level, save.flags.resolved, save.flags.damFixed);
 
   const charger = game.objs.find((o) => o.kind === 'charger' && o.x === arrival.at);
   if (charger) charger.done = true; // Kip starts here, so it needs no introduction
@@ -125,6 +142,9 @@ function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   game.visit.toldNight = nightness(game.world, x) > 0.5;
   game.visit.toldStorm = rampAt(game.world.storm, x) >= 1;
   updateCold(game);
+  save.area = id;
+  game.vesper = placeVesper(game, x);
+  game.visit.doorX = level.grid[STORY.floorRow - 1].indexOf('|');
   game.wet = false;
   game.scanning = false;
   game.visit.ledge = { x, y: game.kip.y };
@@ -157,7 +177,7 @@ function setTask(game: Game, task: TaskId): void {
 }
 
 /** Records that an object was used, and the answer if it was a choice. Saved at once: choices are permanent. */
-function resolve(game: Game, o: Obj, answer?: 'strip' | 'leave' | 'share' | 'fix' | 'take'): void {
+export function resolve(game: Game, o: Obj, answer?: 'strip' | 'leave' | 'share' | 'fix' | 'take'): void {
   const entry = answer ? `${o.id}#${answer}` : o.id;
   const { resolved } = game.save.flags;
   if (!resolved.includes(entry)) resolved.push(entry);
@@ -171,6 +191,9 @@ export function updateStory(game: Game, dt: number): void {
   visit.target = null;
   kip.cleaning = false;
   if (visit.scene) return updateSignalScene(game, visit.scene, game.controls, dt);
+  if (visit.talk) return updateTalk(game, visit.talk, dt);
+  updateDuo(game, dt);
+  if (visit.swing) return;
 
   visit.time += dt;
   if (visit.hint && visit.time >= STORY.hintDelay) {
@@ -205,9 +228,11 @@ export function updateStory(game: Game, dt: number): void {
   }
 
   for (const o of game.objs) {
-    interact(game, o, dt);
+    if (!visit.asVesper || o.kind === 'charger') interact(game, o, dt);
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
-    if (visit.scene) return;
+    interactStation(game, o);
+    if (game.kip !== kip || game.mode !== 'story') return; // left the area
+    if (visit.scene || visit.talk || visit.swing) return;
   }
 
   if (game.spark) updateSpark(game, game.spark, dt);
@@ -238,14 +263,14 @@ function isSafeLedge({ kip, world }: Game): boolean {
   return true;
 }
 
-function near({ kip }: Game, o: Obj, reach: number): boolean {
+export function near({ kip }: Game, o: Obj, reach: number): boolean {
   return (
     Math.abs(kip.x + kip.w / 2 - (o.x + 0.5)) < reach &&
     (o.kind === 'sealed' || Math.abs(kip.y + kip.h - o.floor) < REACH.height)
   );
 }
 
-function showPrompt(game: Game, o: Obj, id: PromptId): void {
+export function showPrompt(game: Game, o: Obj, id: PromptId): void {
   game.kip.prompt = id;
   game.visit.target = o;
 }
@@ -256,6 +281,11 @@ function interact(game: Game, o: Obj, dt: number): void {
 
   switch (o.kind) {
     case 'charger':
+      if (o.unpowered) {
+        if (!o.wasNear && near(game, o, REACH.charger)) game.say(TEXT.no_power, 3);
+        o.wasNear = near(game, o, REACH.charger);
+        break;
+      }
       if (o.wet) {
         if (!o.wasNear && near(game, o, REACH.charger)) {
           o.wasNear = true;
@@ -445,7 +475,14 @@ function interact(game: Game, o: Obj, dt: number): void {
         kip.vx = 0;
         break;
       }
-      const next = LEVELS.get(save.area)?.next;
+      if (o.style === 'hall' && !canEnterHall(save)) {
+        if (game.msg.t <= 0) game.say(isPowered(save) ? TEXT.hall_done : TEXT.hall_locked, 2.5);
+        kip.x = edge - kip.w;
+        kip.vx = 0;
+        break;
+      }
+      const after = LEVELS.get(save.area)?.next;
+      const next = after === 'hall' && save.upgrades.syncLink ? 'hall_duo' : after;
       if (next && isAreaId(next)) {
         enterArea(game, next, { charge: kip.charge });
       } else {

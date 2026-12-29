@@ -311,9 +311,11 @@ kbd {
   min-width: 2em;
   text-align: right;
 }
+.touch .t-swap,
 .touch .t-scan {
   display: none;
 }
+.duo .touch .t-swap,
 .scanner .touch .t-scan {
   display: block;
 }

@@ -1,5 +1,6 @@
 import { SKYLINE_WIDTH, skyline } from '../world/deco';
 import type { World } from '../world/world';
+import { drawStation } from './station';
 import { drawDamWalls } from './dam';
 import { drawMountains } from './pass';
 import { drawSuburbs } from './highway';
@@ -42,6 +43,7 @@ export function drawBackground(v: View, world: World, night = 0): void {
     }
     return;
   }
+  if (world.theme === 'station') return drawStation(v, world);
   if (world.theme === 'dam') return drawDamWalls(v);
   ctx.fillStyle = th.wall;
   ctx.fillRect(0, 0, W, H);

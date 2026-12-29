@@ -7,6 +7,7 @@ import { drawCell, drawDeliveryShop, drawHospitalDoor, drawRoadSign, drawStuckSp
 import { drawGate, drawInspector, drawTurbine, drawVent } from './dam';
 import { drawGasStation, drawHouse, drawRadioCar, drawUtilityRobot } from './highway';
 import { drawRadio, drawSupplyCrate, drawWalker } from './pass';
+import { drawBeds, drawGreenhouse, drawStationObject } from './station';
 import { drawZaps } from './spark';
 import { H, label, P, rr, sx, TS, W, type Ctx, type View } from './draw';
 
@@ -21,7 +22,8 @@ export function drawObjects(v: View, game: Game): void {
     const g = o.floor * TS;
     if (o.look === 'gasStation') drawGasStation(ctx, x, g);
     if (o.kind === 'charger') {
-      drawCharger(v, o.x, o.floor, !o.wet);
+      drawCharger(v, o.x, o.floor, !o.wet && !o.unpowered);
+      if (o.unpowered) label(ctx, LABELS.noPower, x + 0.5 * TS, g - 2.8 * TS);
       if (o.wet) {
         drawZaps(v, o.x + 0.5, o.floor - 1.7);
         label(ctx, LABELS.wet, x + 0.5 * TS, g - 2.8 * TS);
@@ -36,6 +38,7 @@ export function drawObjects(v: View, game: Game): void {
       else if (o.upgrade === 'solar') drawUtilityRobot(v, o);
       else drawDeliveryShop(v, o);
     }
+    drawStationObject(v, game, o);
     if (o.kind === 'gate') drawGate(v, o);
     if (o.kind === 'walker') drawWalker(ctx, x, g, o.x, o.stripped);
     if (o.kind === 'radioWalker') {
@@ -82,6 +85,8 @@ export function drawObjects(v: View, game: Game): void {
       if (!ROAD_SIGNS.has(o.style)) label(ctx, LABELS[o.style], x + TS, g - 3.6 * TS);
     }
     if (o.kind === 'note' && o.look === 'hospital') drawHospitalDoor(ctx, x, g);
+    else if (o.look === 'beds') drawBeds(ctx, x, g);
+    else if (o.look === 'greenhouse') drawGreenhouse(ctx, x, g);
     else if (o.kind === 'note' && o.look) drawHouse(ctx, x, g, o.look === 'drawing');
     else if (o.kind === 'note') {
       rr(ctx, x, g - 1.15 * TS, TS * 0.9, TS * 0.2, 2, '#8a6a46');

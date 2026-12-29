@@ -18,6 +18,17 @@ export const VOICE_EVENTS = [
   'endingBothWake',
 ] as const;
 
+/** The logs that count for the summary and for Vesper's greeting. */
+export const COUNTED_LOGS = [
+  'VO_ARCEO_01',
+  'VO_ARCEO_02',
+  'VO_TOMAS_01',
+  'VO_MAE_01',
+  'VO_MAE_02',
+  'VO_SIGNAL_01',
+  'VO_ARCEO_03',
+] as const;
+
 export interface VoiceLine {
   id: string;
   voice: Voice;

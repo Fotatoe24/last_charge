@@ -24,6 +24,7 @@ interface Hop {
 const RIGHT_TIMES = [1.7, 1.2, 0.75, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1];
 const BOOST_START = 0.35;
 const MAX_DROP = 2.5; // deeper than this is a shaft, not a step
+const HALL_DROP = 6; // the generator hall has high ledges and no shafts
 const SILENT = { step() {}, hop() {}, land() {} };
 
 function holdFor(hop: Pick<Hop, 'right' | 'boost'>, t: number) {
@@ -40,7 +41,7 @@ function tryOut(game: Game, move: (t: number) => { right: boolean; jump: boolean
   const controls = new Controls();
   const rules = { canBoost: game.save.upgrades.thruster, drain: DRAIN.story };
   const start = kip.x;
-  const deepest = kip.y + MAX_DROP;
+  const deepest = kip.y + (game.save.area === 'hall' ? HALL_DROP : MAX_DROP);
   for (let t = 0; t < 3; t += LOOP.step) {
     const { right, jump } = move(t);
     set(controls, 'right', right);
@@ -53,24 +54,33 @@ function tryOut(game: Game, move: (t: number) => { right: boolean; jump: boolean
     if (wet) return null;
     if (t > minTime && kip.ground && Math.abs(kip.vx) < 6) {
       if (right && t < minTime + 0.2) continue;
-      return { x: kip.x, gain: kip.x - start };
+      return { x: kip.x, gain: kip.x - start, feet: kip.y + kip.h };
     }
   }
   return null;
 }
 
-function planHop(game: Game): Hop | null {
+/** `ledge` is the row to land on, if the bot wants to go up. */
+function planHop(game: Game, ledge?: number): Hop | null {
   let best: (Hop & { score: number }) | null = null;
   for (const boost of game.save.upgrades.thruster ? [0, 0.3, 0.6, 0.9] : [0]) {
     for (const right of RIGHT_TIMES) {
       const end = tryOut(game, (t) => holdFor({ right, boost }, t), 0.15);
       if (!end || end.gain < 0.4) continue;
+      if (ledge !== undefined && Math.abs(end.feet - ledge) > 0.1) continue;
       const score = end.gain - boost * 12;
       if (!best || score > best.score) best = { right, boost, landing: end.x, score };
     }
   }
   return best;
 }
+
+/** A fuse the bot has not reached yet, up on a ledge ahead. */
+const fuseAbove = ({ objs, kip }: Game) =>
+  objs.find(
+    (o) =>
+      o.kind === 'fuse' && !o.done && o.floor < kip.y + kip.h - 1.5 && o.x > kip.x - 1 && o.x < kip.x + 8,
+  );
 
 export interface BotOptions {
   choice: 'act' | 'alt';
@@ -91,6 +101,7 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
   let hop: Hop | null = null;
   let hopT = 0;
   let steps = 0;
+  let duo: Generator<void> | null = null;
   for (; !ending && steps * LOOP.step < limit; steps++) {
     const k = game.kip;
     const { area } = game.save;
@@ -98,21 +109,37 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
       if (stopAfter && result.areas.at(-1) === stopAfter) break;
       result.areas.push(area);
       hop = null;
+      controls.releaseAll();
+      duo = area === 'hall_duo' ? playDuo(game, controls) : null;
     }
     result.minCharge = Math.min(result.minCharge, k.charge);
     if (game.wet) result.wetSeconds += LOOP.step;
     if (k.y > 12.9 && k.vy > 0) result.falls += LOOP.step * 10;
 
+    if (duo) {
+      if (duo.next().done) duo = null;
+      game.update(LOOP.step);
+      continue;
+    }
+
     const charging =
-      game.objs.some((o) => o.kind === 'charger' && !o.wet && o.wasNear) && k.charge < k.cap - 0.5;
+      game.objs.some((o) => o.kind === 'charger' && !o.wet && !o.unpowered && o.wasNear) &&
+      k.charge < k.cap - 0.5;
     const cleaning = game.objs.some((o) => o.kind === 'panel' && !o.done && Math.abs(k.x - o.x) < 1);
     const upgrade = game.objs.find(
       (o) => o.kind === 'upgrade' && !o.done && Math.abs(k.x - o.x) < 1 && Math.abs(k.y + k.h - o.floor) < 1,
     );
     const turning = k.prompt === 'gate' && choice === 'act';
-    const wait = charging || cleaning || turning || !!upgrade || !!game.visit.scene;
+    const needed = !!upgrade || k.prompt === 'insertFuses' || k.prompt === 'callVesper';
+    const { scene, talk } = game.visit;
+    const wait = charging || cleaning || turning || needed || !!scene || !!talk;
 
     if (hop && hopT > 0.2 && k.ground) hop = null;
+    const fuse = fuseAbove(game);
+    if (!hop && k.ground && !wait && fuse) {
+      hop = planHop(game, fuse.floor);
+      hopT = 0;
+    }
     if (!hop && k.ground && !wait) {
       const canWalk = tryOut(game, () => ({ right: true, jump: false }), 0.25);
       if (!canWalk || canWalk.gain < 0.5) {
@@ -131,12 +158,106 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
     }
 
     const tap = steps % 20 === 0;
-    set(controls, 'act', cleaning || turning || (tap && !!k.prompt && (choice === 'act' || !!upgrade)));
+    set(controls, 'act', cleaning || turning || (tap && !!k.prompt && (choice === 'act' || needed)));
     set(controls, 'alt', choice === 'alt' && tap && !!k.prompt);
     game.update(LOOP.step);
   }
   return { ...result, ending, game, seconds: steps * LOOP.step };
 }
 
+/** Plays the generator hall with both robots. Yields once per step. */
+function* playDuo(game: Game, controls: Controls): Generator<void> {
+  const { kip } = game;
+  const vesper = game.vesper!;
+  function* tap(action: Action) {
+    controls.press(action);
+    yield;
+    controls.release(action);
+    yield;
+  }
+  function* until(done: () => boolean) {
+    while (!done()) yield;
+  }
+  function* go(who: 'kip' | 'vesper', x: number) {
+    if (game.visit.asVesper !== (who === 'vesper')) yield* tap('swap');
+    const body = who === 'kip' ? kip : vesper;
+    const dir = x > body.x ? 1 : -1;
+    controls.press(dir > 0 ? 'right' : 'left');
+    yield* until(() => (x - body.x) * dir <= 0);
+    controls.releaseAll();
+    yield* until(() => Math.abs(body.vx) < 0.3 && body.ground);
+  }
+  function* hopTo(x: number, landed: () => boolean) {
+    controls.press('jump');
+    while (!landed()) {
+      const ahead = x - (kip.x + kip.vx * 0.12);
+      set(controls, 'right', ahead > 0.1);
+      set(controls, 'left', ahead < -0.1);
+      yield;
+    }
+    controls.releaseAll();
+    yield* until(() => Math.abs(kip.vx) < 0.3);
+  }
+  function* fill() {
+    yield* until(() => !game.charging);
+  }
+
+  yield* go('kip', 9);
+  yield* fill();
+  // 1. Vesper holds the blast door, Kip slips through and powers the lift.
+  yield* go('vesper', 17.5);
+  yield* go('kip', 36.8);
+  yield* tap('act');
+  // 2. Vesper rides up and over.
+  yield* until(() => game.visit.liftY <= 6);
+  yield* go('vesper', 42);
+  // 3. Kip rides across the water on Vesper's head.
+  yield* go('kip', 38);
+  const headed = () => kip.ground && Math.abs(kip.y + kip.h - vesper.y) < 0.05;
+  yield* hopTo(40, () => kip.ground && kip.y + kip.h < 9.1);
+  yield* hopTo(vesper.x + 0.1, headed);
+  yield* go('vesper', 59);
+  yield* go('kip', 61.5);
+  yield* fill();
+  // 4. The fuse behind the false wall.
+  yield* go('kip', 63);
+  controls.press('jump');
+  yield* until(() => kip.vy > 0);
+  controls.release('jump');
+  yield;
+  controls.press('jump');
+  yield* until(() => kip.y + kip.h < 4.8);
+  controls.press('right');
+  yield* until(() => kip.x > 72.5);
+  controls.releaseAll();
+  yield* until(() => kip.ground);
+  // 5. Vesper pulls the lever, then swings Kip over the gap.
+  yield* go('vesper', 75.8);
+  yield* tap('act');
+  yield* go('vesper', 80.5);
+  yield* go('kip', 81);
+  yield* tap('act');
+  yield* until(() => !game.visit.swing);
+  yield* go('kip', 102);
+  yield* hopTo(104, () => kip.ground && kip.y + kip.h < 9.1);
+}
+
 /** Act 1 only: from waking up to leaving the roof. */
 export const playAct1 = (choice: 'act' | 'alt') => playStory({ choice, stopAfter: 'roof' });
+
+type Flags = Partial<SaveData['flags']>;
+/** A save at the start of the station, or of one of its halls. */
+export const stationSave = (area = 'station', flags: Flags = {}, syncLink = false): SaveData => {
+  const save = emptySave();
+  return {
+    ...save,
+    area,
+    furthest: 'station',
+    checkpoint: { area, x: 3 },
+    charge: 100,
+    capacity: 125,
+    task: 'dontStop',
+    upgrades: { thruster: true, solar: true, scanner: true, heatCoil: true, syncLink },
+    flags: { ...save.flags, ...flags },
+  };
+};

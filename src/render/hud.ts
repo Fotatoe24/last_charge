@@ -10,7 +10,9 @@ export function drawHUD(v: View, game: Game): void {
   const { ctx } = v;
   const { fade } = game;
   const { scene } = game.visit;
+  const { talk } = game.visit;
   if (scene) drawBars(ctx, barsShown(scene));
+  else if (talk) drawBars(ctx, Math.min(1, talk.t * 2));
   else drawStatus(v, game);
   drawPrompt(v, game);
   drawMessages(v, game);
@@ -66,7 +68,7 @@ function drawStatus(v: View, game: Game): void {
   }
   // task + area
   // The snow is nearly as light as the text, so it gets a dark plate.
-  if (world.theme === 'pass') {
+  if (world.theme === 'pass' || world.theme === 'station') {
     ctx.font = '700 24px "Chakra Petch", sans-serif';
     const w = ctx.measureText(HUD.task(TASKS[game.task])).width + 36;
     rr(ctx, W - 12 - w, 18, w, 70, 14, 'rgba(14,15,20,.78)');
@@ -180,7 +182,8 @@ const EDGE = '#4a5060';
 /** A bubble above Kip for a single action, or a card above the object for a choice. */
 function drawPrompt(v: View, game: Game): void {
   const { kip } = game;
-  const { target } = game.visit;
+  const { target, asVesper } = game.visit;
+  const actor = asVesper && game.vesper ? game.vesper : kip;
   if (!kip.prompt || !target || !game.inStory) return;
   const { ctx } = v;
   const prompt: Prompt = PROMPTS[kip.prompt];
@@ -203,8 +206,8 @@ function drawPrompt(v: View, game: Game): void {
   const titleH = title.length ? title.length * 23 * s + 10 * s : 0;
   const h = titleH + row + 8 * s;
 
-  const anchorX = prompt.title ? sx(v, target.x + CARD_OFFSET[target.kind]!) : sx(v, kip.x + 0.5);
-  const tip = prompt.title ? (target.floor - 2.75) * TS : (kip.y - 0.65) * TS;
+  const anchorX = prompt.title ? sx(v, target.x + CARD_OFFSET[target.kind]!) : sx(v, actor.x + actor.w / 2);
+  const tip = prompt.title ? (target.floor - 2.75) * TS : (actor.y - 0.65) * TS;
   const x = Math.max(16, Math.min(W - 16 - w, anchorX - w / 2));
   const top = tip - 12 - h;
 

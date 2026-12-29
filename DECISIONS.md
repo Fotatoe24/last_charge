@@ -86,3 +86,14 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **The blizzard** grows by place, like nightfall, using a `storm: 118-136` header.
 - **"A shortcut opens" (radio walker)** is the remote-controlled far door in the station's generator hall, so it comes with M8. The choice itself is saved now.
 - **Subtitles without a recording** stay up 5 to 10 seconds, by length, instead of the 5 seconds in `VOICE_SCRIPT.md`. The project owner agreed: five seconds is too short for the long logs.
+
+## M8
+
+- **The station is two levels:** the domes with the radio room, and the generator hall. The hall comes in two versions, `hall` (Kip only) and `hall_duo` (with the Sync link). On the map all of them are one stop.
+- **The friend greeting** needs six voice logs, not seven. The seventh, Dr. Arceo's last log, only plays during that same conversation.
+- **The conversation** plays by itself and costs no power beyond the 5% Kip gives. E or jump skips a line.
+- **The hall door** stays shut until Kip has talked to Vesper, and again once the generator runs.
+- **Kip-only hall:** without the radio, the far door stays sealed and Kip takes the icy ledge above it.
+- **With the Sync link:** `|` is a blast door that is open while Vesper stands at it, `:` is the far door (lever or radio) and `-` is the lift. Kip's battery feeds both robots, and Vesper's walking costs the same as Kip's.
+- **Vesper cannot get stuck:** it climbs steps of one tile, never walks into a gap, and waits near Kip after a reboot. The swing only works once the two fuses on the near side are taken, because there is no way back.
+- **The two dam-powered chargers** stand in the hall either way, but stay dark if the dam was not fixed.

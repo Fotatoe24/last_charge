@@ -1,6 +1,7 @@
-import { EFFECTS } from '../core/tuning';
+import { EFFECTS, VESPER } from '../core/tuning';
 import type { Game } from '../game';
 import { nightness } from '../systems/daylight';
+import { isBlackout } from '../systems/station';
 import { drawBackground } from './background';
 import { drawDarkness } from './darkness';
 import { H, sx, TS, W, type Ctx, type View } from './draw';
@@ -9,6 +10,7 @@ import { drawReflectors } from './highway';
 import { drawIntroCard } from './intro';
 import { drawKip } from './kip';
 import { drawEndlessObjects, drawObjects } from './objects';
+import { drawDuoBehind } from './station';
 import { drawSnowfall } from './pass';
 import { drawScan } from './scan';
 import { drawSpark, drawZaps } from './spark';
@@ -19,7 +21,7 @@ export interface RenderOptions {
   calm?: boolean;
 }
 
-const WATER_THEMES: ReadonlySet<string> = new Set(['downtown', 'dam']);
+const WATER_THEMES: ReadonlySet<string> = new Set(['downtown', 'dam', 'station']);
 const view: View = { ctx: null as unknown as Ctx, cam: 0, time: 0, calm: false, touch: false };
 
 export function render(ctx: Ctx, game: Game, { touch = false, calm = false }: RenderOptions = {}): void {
@@ -49,11 +51,12 @@ export function render(ctx: Ctx, game: Game, { touch = false, calm = false }: Re
   else drawObjects(view, game);
   drawFalseWalls(view, game.world, game.visit.room, game.scanning);
   drawDust(view, game);
+  if (game.world.theme === 'station') drawDuoBehind(view, game);
   drawKip(view, game.kip);
   if (game.spark && game.spark.away <= 0) drawSpark(view, game.spark);
   if (WATER_THEMES.has(game.world.theme)) drawWater(view, game.world);
   if (game.wet) drawZaps(view, game.kip.x + 0.5, game.kip.y + 1);
-  const darkness = game.world.dark ? 1 : night;
+  const darkness = game.world.dark ? 1 : isBlackout(game) ? VESPER.blackout : night;
   if (darkness > 0 && game.mode !== 'menu') drawDarkness(view, game, darkness);
   if (night > 0) drawReflectors(view, game.world, night);
   if (game.world.theme === 'pass') drawSnowfall(view, game);

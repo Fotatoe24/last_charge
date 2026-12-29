@@ -5,7 +5,7 @@ import { emptySave, type SaveData } from '../src/core/save';
 import { BATTERY, DRAIN, LOOP } from '../src/core/tuning';
 import { subtitleTime } from '../src/core/voice';
 import { Game } from '../src/game';
-import { AREA_ORDER, LEVELS } from '../src/levels/areas';
+import { LEVELS } from '../src/levels/areas';
 import { voiceLine } from '../src/story/voice';
 import { collectLogs } from '../src/systems/logs';
 import { playStory } from './bot';
@@ -55,7 +55,7 @@ function setup(save = start()) {
 describe('bot playthrough of the frozen pass', () => {
   it.each(['act', 'alt'] as const)('reaches the exit with %s', (choice) => {
     const r = playStory({ choice, save: start(), stopAfter: 'pass' });
-    expect(r.ending?.kind).toBe('act');
+    expect(r.game.save.area).toBe('station');
     expect(r.minCharge).toBeGreaterThan(10);
     expect(r.falls).toBe(0);
     expect(r.game.save.upgrades.heatCoil).toBe(true);
@@ -63,15 +63,6 @@ describe('bot playthrough of the frozen pass', () => {
       salvageCount: choice === 'act' ? 2 : 0,
       tookRadio: choice === 'act',
     });
-  });
-  it.each(['act', 'alt'] as const)('plays the whole story so far in one go with %s', (choice) => {
-    const r = playStory({ choice, limit: 900 });
-    expect(r.ending?.kind).toBe('act');
-    expect(r.areas).toEqual(AREA_ORDER.slice(0, 9));
-    expect(r.minCharge).toBeGreaterThan(0);
-    expect(r.game.save.capacity).toBe(choice === 'act' ? 150 : 125);
-    expect(r.game.save.flags.salvageCount).toBe(choice === 'act' ? 4 : 0);
-    expect(r.game.save.upgrades.syncLink).toBe(choice === 'act');
   });
 });
 

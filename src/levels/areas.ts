@@ -16,12 +16,17 @@ export const AREA_ORDER = [
   'pass',
   'station',
 ] as const;
-export type AreaId = (typeof AREA_ORDER)[number];
+/** Levels that belong to an area on the map without being a stop of their own. */
+const PARTS = { hall: 'station', hall_duo: 'station' } as const;
+export type AreaId = (typeof AREA_ORDER)[number] | keyof typeof PARTS;
+/** The stop on the map a level belongs to. */
+export const mapArea = (id: string): string => (PARTS as Record<string, string>)[id] ?? id;
 export const FIRST_AREA: AreaId = AREA_ORDER[0];
 
 export type Upgrade = keyof SaveData['upgrades'];
 
-export type Look = 'hospital' | 'house' | 'drawing' | 'radio' | 'gasStation' | 'signal';
+export type Look =
+  'hospital' | 'house' | 'drawing' | 'radio' | 'gasStation' | 'signal' | 'beds' | 'greenhouse';
 
 export interface AreaMeta {
   /** Shown a few seconds after the intro on the first visit. */
@@ -36,8 +41,10 @@ export interface AreaMeta {
   looks?: Record<string, Look>;
   /** Walkers that still hold charge, by marker name. */
   charged?: readonly string[];
+  /** Chargers that only work with power from the dam, by marker name. */
+  damPower?: readonly string[];
   /** How the final exit looks. A fire escape if left out. */
-  exit?: 'road' | 'damRoad' | 'passRoad' | 'stationRoad';
+  exit?: 'road' | 'damRoad' | 'passRoad' | 'stationRoad' | 'hall';
   /** Shown instead of the usual message when Kip falls without this upgrade. */
   fallHint?: { without: Upgrade; text: TextId };
   /** Things that need an upgrade from a later area. The map marks them once Kip has it. */
@@ -83,6 +90,13 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
     upgrades: { U1: 'heatCoil' },
     exit: 'stationRoad',
   },
+  station: {
+    texts: { N1: 'station_beds', N2: 'station_greenhouse', L1: 'station_log' },
+    looks: { N1: 'beds', N2: 'greenhouse' },
+    exit: 'hall',
+  },
+  hall: { damPower: ['C2', 'C3'] },
+  hall_duo: { damPower: ['C2', 'C3'] },
 };
 
 const files = import.meta.glob<string>('./*.txt', { query: '?raw', import: 'default', eager: true });
@@ -94,11 +108,11 @@ export const LEVELS: ReadonlyMap<string, Level> = new Map(
 );
 
 export function isAreaId(id: string): id is AreaId {
-  return (AREA_ORDER as readonly string[]).includes(id);
+  return areaIndex(id) >= 0;
 }
 /** Position on the route, or -1 for "nowhere yet". */
 export function areaIndex(id: string): number {
-  return (AREA_ORDER as readonly string[]).indexOf(id);
+  return (AREA_ORDER as readonly string[]).indexOf(mapArea(id));
 }
 export function isUnlocked(save: SaveData, id: AreaId): boolean {
   return LEVELS.has(id) && areaIndex(id) <= areaIndex(save.furthest);

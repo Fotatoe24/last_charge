@@ -6,6 +6,7 @@ import { AUDIO, BATTERY, DRAIN, EFFECTS, FADE_RATE, SIGNAL, STORY, VOICE } from 
 import { SILENT_BACKEND, VoicePlayer, type VoiceBackend } from './core/voice';
 import { createKip, updateKip, type Kip, type KipEvents } from './entities/kip';
 import { createObject, type Obj } from './entities/objects';
+import type { Vesper } from './entities/vesper';
 import type { Spark } from './entities/spark';
 import type { AreaId } from './levels/areas';
 import { enterEndless, recordBest, updateEndless, type EndlessState } from './modes/endless';
@@ -70,6 +71,7 @@ export class Game {
   wet = false; // standing in deep water
   zapT = 0;
   scanning = false;
+  vesper: Vesper | null = null; // only while it can be played
   charging = false; // standing at a working charger
   readonly fx = new Effects();
   private beepT = 0;
@@ -156,6 +158,7 @@ export class Game {
     this.voice.stop();
     this.intro = null;
     this.spark = null;
+    this.vesper = null;
     this.scanning = false;
     this.wet = false;
     this.fx.clear();
@@ -220,12 +223,14 @@ export class Game {
     this.charging = false;
 
     if (this.mode === 'story') {
-      const scene = this.visit.scene !== null;
+      const { visit } = this;
+      const scene = visit.scene !== null || visit.talk !== null || visit.swing !== null;
+      const handsOff = scene || visit.asVesper;
       const rules = {
         canBoost: this.save.upgrades.thruster,
         drain: scene ? NO_DRAIN : DRAIN.story,
       };
-      updateKip(this.kip, scene ? HANDS_OFF : this.controls, this.world, rules, this.kipEvents, dt);
+      updateKip(this.kip, handsOff ? HANDS_OFF : this.controls, this.world, rules, this.kipEvents, dt);
       updateStory(this, dt);
     } else if (this.mode === 'endless') {
       const canBoost = this.endless!.unlocked;
@@ -234,7 +239,13 @@ export class Game {
     }
     if (this.playing) {
       const look = this.visit.scene ? SIGNAL.lookAhead : 0;
-      this.cam = followCamera(this.cam, this.kip.x, this.world.width, dt, look);
+      this.cam = followCamera(
+        this.cam,
+        this.visit.asVesper && this.vesper ? this.vesper.x : this.kip.x,
+        this.world.width,
+        dt,
+        look,
+      );
       this.warnLowBattery(dt);
     }
     this.controls.endStep();

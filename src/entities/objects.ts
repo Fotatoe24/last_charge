@@ -5,11 +5,15 @@ import type { Level, Marker } from '../world/parser';
 
 type Shape =
   | { kind: 'charger' | 'cleaner' | 'crew' | 'panel' | 'cell' | 'spark' | 'gate' | 'vent' | 'radioWalker' }
+  | { kind: 'vesper' | 'fuse' | 'generator' | 'junction' | 'lever' | 'swing' | 'doorPanel' }
   | { kind: 'walker'; text: TextId; charged: boolean }
   | { kind: 'upgrade'; upgrade: Upgrade }
   | { kind: 'note' | 'log' | 'sealed'; text: TextId }
   | { kind: 'terminal'; voice: VoiceId }
-  | { kind: 'exit'; style: 'stairs' | 'hatch' | 'escape' | 'road' | 'damRoad' | 'passRoad' | 'stationRoad' };
+  | {
+      kind: 'exit';
+      style: 'stairs' | 'hatch' | 'escape' | 'road' | 'damRoad' | 'passRoad' | 'stationRoad' | 'hall';
+    };
 
 export type Obj = Shape & {
   id: string; // unique in the whole game, such as "f1_offices.R1"
@@ -22,6 +26,7 @@ export type Obj = Shape & {
   progress: number; // seconds of holding E so far (gate wheel)
   wasNear: boolean;
   wet: boolean; // stands in water: a charger here is shorted out
+  unpowered: boolean; // charger that waits for power from the dam
   full: boolean; // charger: the battery was already full here
   pingT: number | null; // seconds since the signal was first heard (panel 14)
 };
@@ -57,7 +62,19 @@ function shapeOf(level: Level, m: Marker): Shape {
       return { kind: 'walker', text, charged: meta?.charged?.includes(m.name) ?? false };
     }
     case 'G':
-      return { kind: 'gate' };
+      return { kind: level.id.startsWith('hall') ? 'generator' : 'gate' };
+    case 'Y':
+      return { kind: 'vesper' };
+    case 'F':
+      return { kind: 'fuse' };
+    case 'J':
+      return { kind: 'junction' };
+    case 'I':
+      return { kind: 'lever' };
+    case 'A':
+      return { kind: 'swing' };
+    case 'Q':
+      return { kind: 'doorPanel' };
     case 'V':
       return { kind: 'vent' };
     case 'U': {
@@ -94,16 +111,18 @@ export function createObject(id: string, shape: Shape, x: number, floor: number)
     progress: 0,
     wasNear: false,
     wet: false,
+    unpowered: false,
     full: false,
     pingT: null,
   };
 }
 
 /** Creates a level's objects. Ones the player already used come back used. */
-export function spawnObjects(level: Level, resolved: readonly string[]): Obj[] {
+export function spawnObjects(level: Level, resolved: readonly string[], damFixed = false): Obj[] {
   return level.markers.map((m) => {
     const o = createObject(`${level.id}.${m.name}`, shapeOf(level, m), m.x, m.y + 1);
     o.look = AREA_META[level.id as AreaId]?.looks?.[m.name];
+    o.unpowered = !damFixed && !!AREA_META[level.id as AreaId]?.damPower?.includes(m.name);
     o.wet = level.grid[m.y][m.x] === '~';
     o.stripped = resolved.includes(`${o.id}#strip`);
     o.left = resolved.includes(`${o.id}#leave`);

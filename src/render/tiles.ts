@@ -97,6 +97,8 @@ export function drawTiles(v: View, world: World, room: HiddenRoom): void {
           ctx.fillStyle = 'rgba(255,226,160,.5)';
           ctx.fillRect(left, py + TS - 4, Math.floor(px + TS) - left, 4);
         }
+      } else if (c === '|' || c === ':') {
+        drawDoorTile(ctx, px, py, c === ':');
       } else if (c === '^') {
         drawIce(ctx, px, py);
       } else if (c === 'w') {
@@ -146,6 +148,17 @@ export function drawFalseWalls(v: View, world: World, room: HiddenRoom, scanning
     }
   }
   ctx.restore();
+}
+
+function drawDoorTile(ctx: Ctx, px: number, py: number, remote: boolean): void {
+  ctx.fillStyle = remote ? '#5c6f86' : '#7c828c';
+  ctx.fillRect(px + 6, py, TS - 12, TS + 1);
+  ctx.fillStyle = remote ? P.teal : '#d2a546';
+  ctx.fillRect(px + 14, py + 8, TS - 28, 8);
+  ctx.fillStyle = P.out;
+  ctx.fillRect(px + 4, py, 4, TS + 1);
+  ctx.fillRect(px + TS - 8, py, 4, TS + 1);
+  ctx.fillRect(px + 6, py + TS - 3, TS - 12, 3);
 }
 
 function drawIce(ctx: Ctx, px: number, py: number): void {
@@ -233,7 +246,7 @@ export function drawWater(v: View, world: World): void {
       const surface = !isWater(world, x, y - 1);
       const px = Math.floor(sx(v, x));
       const py = y * TS + (surface ? drop : 0);
-      ctx.fillStyle = world.theme === 'dam' ? 'rgba(72,112,136,.5)' : 'rgba(60,80,96,.78)';
+      ctx.fillStyle = world.theme !== 'downtown' ? 'rgba(72,112,136,.5)' : 'rgba(60,80,96,.78)';
       ctx.fillRect(px, py, TS + 1, (y + 1) * TS - py);
       if (!surface) continue;
       ctx.fillStyle = 'rgba(150,180,184,.75)';

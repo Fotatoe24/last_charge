@@ -69,6 +69,8 @@ export const REACH = {
   charger: 1.2,
   sealed: 2.5,
   robot: 1.8,
+  vesper: 2.6,
+  swing: 3,
   radio: 14, // how far the radio walker's ping carries
   panel: 1.5,
   exit: 0.3,
@@ -109,6 +111,26 @@ export const SIGNAL = {
   beeps: [0, 0.5, 1],
   ringLife: 1.6,
   repeatEvery: 7,
+} as const;
+
+/** The old caretaker robot, playable with the Sync link. */
+export const VESPER = {
+  width: 1.2,
+  height: 3,
+  speed: 3,
+  accel: 14,
+  climb: 5, // how fast it steps up onto a ledge one tile high
+  doorReach: 1.7, // how close it has to stand to hold a blast door
+  share: 5, // charge Kip gives when they meet
+  liftSpeed: 2.2,
+  liftTop: 6,
+  liftCost: 5,
+  swingTime: 1.3,
+  swingHeight: 3.5,
+  swingTo: 99,
+  edge: 81, // Vesper cannot get past the collapsed walkway
+  light: 2.6,
+  blackout: 0.6, // how dark the domes get when the generator stops
 } as const;
 
 export const WATER = {
@@ -166,6 +188,7 @@ export const VOICE = {
   duck: 0.4, // ambience volume while someone speaks
   static: 0.012,
   heavyStatic: 0.05,
+  skipAfter: 0.3, // a line cannot be skipped sooner than this
   cardGap: 1.5, // silence between the opening title cards
 } as const;
 

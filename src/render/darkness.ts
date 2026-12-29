@@ -1,4 +1,4 @@
-import { LIGHT } from '../core/tuning';
+import { LIGHT, VESPER } from '../core/tuning';
 import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { fraction } from '../systems/battery';
@@ -10,6 +10,11 @@ const GLOWS: Partial<Record<Obj['kind'], [up: number, radius: number, strength: 
   exit: [1.7, 2.2, 0.6],
   log: [2.8, 1.5, 0.65],
   terminal: [2.8, 1.5, 0.65],
+  fuse: [0.5, 1.1, 0.7],
+  generator: [1.5, 2.4, 0.6],
+  junction: [1, 1.2, 0.6],
+  lever: [3, 1.2, 0.6],
+  doorPanel: [1.4, 1, 0.6],
 };
 const SCALE = 0.5; // the overlay is blurry anyway, so half size is enough
 const SPOT = 256;
@@ -66,8 +71,10 @@ export function drawDarkness(v: View, game: Game, amount: number): void {
     (LIGHT.base + LIGHT.perCharge * fraction(kip) + (game.spark ? LIGHT.spark : 0)) * LIGHT.softEdge;
   shine(v, kip.x + 0.5, kip.y + 0.6, radius * (1 - 0.6 * kip.slump), 1);
   if (game.spark && game.spark.away <= 0) shine(v, game.spark.x, game.spark.y, 1.6, 0.9);
+  const { vesper } = game;
+  if (vesper) shine(v, vesper.x + vesper.w / 2, vesper.y + 1.3, VESPER.light, 1);
   for (const o of game.objs) {
-    if (o.wet) continue;
+    if (o.wet || o.unpowered) continue;
     if (o.kind === 'cell' && !o.done) shine(v, o.x + 0.5, o.floor - 0.5, 1.4, 0.9);
     const glow = GLOWS[o.kind];
     if (glow) shine(v, o.x + (o.kind === 'exit' ? 1 : 0.5), o.floor - glow[0], glow[1], glow[2]);

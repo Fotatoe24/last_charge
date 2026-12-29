@@ -48,12 +48,12 @@ startLoop(
   (dt) => game.update(dt),
   () => {
     root.classList.toggle('scanner', game.save.upgrades.scanner);
+    root.classList.toggle('duo', game.vesper !== null);
     render(ctx, game, { touch: coarse.matches, calm: reducedMotion.matches });
     audio.setLoops({
       charging: game.playing && game.charging,
       charge: fraction(game.kip),
-      wind:
-        game.playing && game.world.theme === 'pass' ? 0.4 + 0.6 * rampAt(game.world.storm, game.kip.x) : 0,
+      wind: !game.playing || !game.world.cold ? 0 : 0.4 + 0.6 * rampAt(game.world.storm, game.kip.x),
       machines: game.playing && game.world.theme === 'dam',
       boosting: game.playing && game.kip.boosting,
       speaking: game.voice.speaking,

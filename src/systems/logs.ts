@@ -24,7 +24,10 @@ export function collectLogs(save: SaveData): LogEntry[] {
     for (const [marker, text] of Object.entries(meta?.texts ?? {})) {
       if (resolved.includes(`${area}.${marker}`)) add(KIND_OF[marker[0]], TEXT[text]);
     }
-    for (const id of Object.values(meta?.voices ?? {})) {
+    for (const id of [
+      ...Object.values(meta?.voices ?? {}),
+      ...(area === 'station' ? (['VO_ARCEO_03'] as const) : []),
+    ]) {
       if (!save.flags.logsHeard.includes(id)) continue;
       const line = voiceLine(id);
       const title = `${LOG_KINDS.voice} · ${speakerOf(line)} · ${place}`;

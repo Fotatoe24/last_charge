@@ -11,6 +11,7 @@ export const THEMES = [
   'highway',
   'dam',
   'pass',
+  'station',
   'endless',
 ] as const;
 export type Theme = (typeof THEMES)[number];
@@ -37,7 +38,7 @@ export interface World {
 /** Areas under the open sky. */
 export const OUTDOOR: ReadonlySet<Theme> = new Set<Theme>(['roof', 'downtown', 'highway', 'pass', 'endless']);
 
-const SOLID = new Set(['#', '=', 'b', 'd', 'c', '^']);
+const SOLID = new Set(['#', '=', 'b', 'd', 'c', '^', '|', ':']);
 
 /** 0 before the ramp, 1 after it. */
 export function rampAt(ramp: Ramp | null | undefined, x: number): number {
