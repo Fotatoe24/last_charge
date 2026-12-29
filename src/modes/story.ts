@@ -9,6 +9,8 @@ import {
   areaIndex,
   FIRST_AREA,
   isAreaId,
+  gaveThruster,
+  hasClosedGaps,
   isUnlocked,
   LEVELS,
   type AreaId,
@@ -67,14 +69,9 @@ import { updateLock, updateTuning, type Tuning } from '../systems/tuner';
 import { updateScanner, type HiddenRoom } from '../systems/scanner';
 import { updateWater } from '../systems/water';
 import { isDoorOpen, placeVesper, updateDuo } from '../systems/duo';
-import {
-  canEnterHall,
-  interactStation,
-  STATION_KINDS,
-  isPowered,
-  updateTalk,
-  type Talk,
-} from '../systems/station';
+import { canEnterHall, interactStation, STATION_KINDS, isPowered } from '../systems/station';
+import { breakStorm, updateLastLight, updateTalk, type Talk } from '../systems/talk';
+import { isLockdownOver, newScan, updateDock, updateWarden, type Scan } from '../systems/warden';
 import { makeDeco } from '../world/deco';
 import { isSolid, OUTDOOR, rampAt } from '../world/world';
 
@@ -92,6 +89,9 @@ export interface Visit {
   lightning: Lightning;
   ride: Ride | null; // in the cable car
   search: Search; // Rook's searchlight
+  scan: Scan; // the Warden's
+  lastLight: number; // 0 to 1: only Vesper's visor is left
+  pingT: number; // seconds until the next clear ping
   tuning: Tuning | null; // turning the dial at a frequency lock
   lift: Lift | null; // hanging from a magnet crane
   room: HiddenRoom;
@@ -120,6 +120,9 @@ export const newVisit = (): Visit => ({
   lightning: newLightning(),
   ride: null,
   search: newSearch(),
+  scan: newScan(),
+  lastLight: 0,
+  pingT: 0,
   tuning: null,
   lift: null,
   room: { from: 0, to: 0, shown: 0 },
@@ -267,7 +270,10 @@ export function resolve(
     | 'side'
     | 'ahead'
     | 'package'
-    | 'answer',
+    | 'answer'
+    | 'sneak'
+    | 'trick'
+    | 'thruster',
 ): void {
   const entry = answer ? `${o.id}#${answer}` : o.id;
   const { resolved } = game.save.flags;
@@ -281,6 +287,8 @@ export function updateStory(game: Game, dt: number): void {
   kip.prompt = null;
   visit.target = null;
   kip.cleaning = false;
+  kip.symbol = null;
+  updateLastLight(game, dt);
   if (visit.scene) return updateSignalScene(game, visit.scene, game.controls, dt);
   if (visit.memory) return updateMemory(game, visit.memory, dt);
   if (visit.talk) return updateTalk(game, visit.talk, dt);
@@ -328,7 +336,8 @@ export function updateStory(game: Game, dt: number): void {
     kip.y = visit.ledge.y;
     kip.vx = kip.vy = 0;
     const hint = AREA_META[game.save.area as AreaId]?.fallHint;
-    if (hint && !game.save.upgrades[hint.without]) game.toast(TEXT[hint.text], 5, 'warn');
+    if (hasClosedGaps(game.save, game.save.area)) game.toast(TEXT.gap_given, 5, 'warn');
+    else if (hint && !game.save.upgrades[hint.without]) game.toast(TEXT[hint.text], 5, 'warn');
     else game.toast(game.world.outdoor ? TEXT.fell_outside : TEXT.fell, 3, 'warn');
     game.emit('fall');
     game.fx.bump(EFFECTS.shakeFall);
@@ -378,8 +387,9 @@ export function near({ kip }: Game, o: Obj, reach: number): boolean {
   );
 }
 
-/** Too faint for Kip to notice without the signal booster. */
-export const isHidden = ({ save }: Game, o: Obj): boolean => o.hidden && !save.upgrades.booster;
+/** Too faint to notice without the signal booster, or sealed until the Warden lifts the lockdown. */
+export const isHidden = ({ save }: Game, o: Obj): boolean =>
+  o.hidden && !save.upgrades.booster && !isLockdownOver({ save });
 
 export function showPrompt(game: Game, o: Obj, id: PromptId): void {
   game.kip.prompt = id;
@@ -471,6 +481,11 @@ function interact(game: Game, o: Obj, dt: number): void {
 
     case 'sealed':
       if (!save.upgrades.thruster) {
+        if (gaveThruster(save) && !o.done) {
+          if (!o.wasNear && near(game, o, REACH.sealed)) game.toast(TEXT.gap_given, 5, 'warn');
+          o.wasNear = near(game, o, REACH.sealed);
+          break;
+        }
         if (!o.wasNear && near(game, o, REACH.sealed)) {
           o.wasNear = true;
           game.say(TEXT.f3_sealed, 5);
@@ -550,6 +565,14 @@ function interact(game: Game, o: Obj, dt: number): void {
 
     case 'lure':
       updateLure(game, o, dt);
+      break;
+
+    case 'warden':
+      updateWarden(game, o, dt);
+      break;
+
+    case 'dock':
+      updateDock(game, o, dt);
       break;
 
     case 'recorder':
@@ -658,9 +681,10 @@ function interact(game: Game, o: Obj, dt: number): void {
         break;
       }
       if (o.style === 'hall' && !canEnterHall(save)) {
-        if (game.note.t <= 0) game.toast(isPowered(save) ? TEXT.hall_done : TEXT.hall_locked, 2.5);
         kip.x = edge - kip.w;
         kip.vx = 0;
+        if (!breakStorm(game) && game.note.t <= 0)
+          game.toast(isPowered(save) ? TEXT.hall_done : TEXT.hall_locked, 2.5);
         break;
       }
       const after = LEVELS.get(save.area)?.next;

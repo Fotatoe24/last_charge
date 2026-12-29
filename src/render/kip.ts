@@ -2,6 +2,7 @@ import { drawMagnet } from './metro';
 import { BATTERY } from '../core/tuning';
 import { isWalking, type Kip } from '../entities/kip';
 import { blinkedOff, fraction, level, type Level } from '../systems/battery';
+import { drawReply } from './reply';
 import { LEVEL_COLOR, P, rr, sx, TS, type Ctx, type View } from './draw';
 
 export function drawKip(v: View, k: Kip): void {
@@ -107,13 +108,18 @@ export function drawKip(v: View, k: Kip): void {
   ctx.globalAlpha = br * awake;
   ctx.shadowColor = P.eye;
   ctx.shadowBlur = 10;
-  ctx.fillStyle = P.eye;
-  ctx.beginPath();
-  ctx.ellipse(0.62 * t, 0.48 * t, 0.05 * t, eh * t, 0, 0, 7);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(0.82 * t, 0.48 * t, 0.05 * t, eh * t, 0, 0, 7);
-  ctx.fill();
+  ctx.fillStyle = ctx.strokeStyle = P.eye;
+  if (k.symbol) {
+    ctx.translate(0.72 * t, 0.49 * t);
+    ctx.scale(k.face, 1); // readable whichever way he faces
+    drawReply(ctx, k.symbol, 0, 0, 0.14 * t);
+  } else {
+    for (const x of [0.62, 0.82]) {
+      ctx.beginPath();
+      ctx.ellipse(x * t, 0.48 * t, 0.05 * t, eh * t, 0, 0, 7);
+      ctx.fill();
+    }
+  }
   ctx.restore();
   // side camera
   ctx.fillStyle = P.kip;

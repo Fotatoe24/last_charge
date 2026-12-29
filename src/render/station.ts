@@ -7,6 +7,9 @@ import { STORY } from '../core/tuning';
 import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { isPowered } from '../systems/station';
+import { hasWarmth, lineNow } from '../systems/talk';
+import { findWarden } from '../systems/warden';
+import { drawDock, drawWarden } from './warden';
 import type { World } from '../world/world';
 import { H, P, rr, sx, TS, W, type Ctx, type View } from './draw';
 import { drawVesper } from './vesper';
@@ -218,14 +221,14 @@ export function drawStationObject(v: View, game: Game, o: Obj): void {
       const on = isPowered(game.save);
       const { talk } = game.visit;
       drawTransmitter(v, x, g, true);
-      const line = talk ? talk.lines[talk.next - 1] : null;
-      const awake = o.done || (talk !== null && talk.next > 1);
+      const line = lineNow(talk);
+      const awake = o.done || game.save.flags.resolved.includes(o.id) || (talk !== null && hasWarmth(talk));
       const face = game.kip.x > o.x ? 1 : -1;
       const flicker = v.calm || v.time % 3 > 0.2 ? 0.16 : 0.05;
       drawVesper(v, x + 0.5 * TS, g, {
         face,
         walkT: 0,
-        power: on ? 0.7 : awake ? 0.45 : flicker,
+        power: on ? 0.7 : awake ? 0.45 : flicker + 0.5 * game.visit.lastLight,
         chestOpen: line === 'VO_VESPER_SEEDS' || (line === 'VO_VESPER_STORM' && talk!.lineT < 2),
       });
       drawWires(ctx, x, g);
@@ -239,6 +242,12 @@ export function drawStationObject(v: View, game: Game, o: Obj): void {
       }
       break;
     }
+    case 'warden':
+      drawWarden(v, game, o);
+      break;
+    case 'dock':
+      drawDock(ctx, x, g, o.done || game.save.flags.wardenMethod === 'thruster', !findWarden(game)?.done);
+      break;
     case 'roof':
       drawRoof(v, o, isHeld(game));
       break;

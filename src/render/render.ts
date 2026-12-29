@@ -1,4 +1,4 @@
-import { EFFECTS, SUNSET, VESPER } from '../core/tuning';
+import { EFFECTS, LAST_LIGHT, SUNSET, VESPER } from '../core/tuning';
 import type { Game } from '../game';
 import { nightness } from '../systems/daylight';
 import { memoryGlow } from '../systems/memory';
@@ -20,6 +20,7 @@ import { drawScan } from './scan';
 import { drawYardFront } from './scrapyard';
 import { drawSearchlight } from './searchlight';
 import { drawSpark, drawZaps } from './spark';
+import { drawWardenLight } from './warden';
 import { drawTitle } from './title';
 import { drawFalseWalls, drawTiles, drawWater } from './tiles';
 
@@ -83,15 +84,19 @@ export function render(
   drawDust(view, game);
   if (game.world.theme === 'station') drawDuoBehind(view, game);
   drawKip(view, game.kip);
+  if (game.world.theme === 'station') drawWardenLight(view, game);
   if (game.spark && game.spark.away <= 0) drawSpark(view, game.spark);
   if (WATER_THEMES.has(game.world.theme)) drawWater(view, game.world);
   if (game.wet) drawZaps(view, game.kip.x + 0.5, game.kip.y + 1);
   const { sunset, memory } = game.visit;
+  const { lastLight } = game.visit;
   const darkness = game.world.dark
     ? 1
-    : isBlackout(game)
-      ? VESPER.blackout
-      : (sunset?.gloom ?? 0) * SUNSET.dark || night;
+    : lastLight > 0
+      ? lastLight * LAST_LIGHT.dark
+      : isBlackout(game)
+        ? VESPER.blackout
+        : (sunset?.gloom ?? 0) * SUNSET.dark || night;
   if (darkness > 0) drawDarkness(view, game, darkness);
   if (game.world.theme === 'metro') drawSearchlight(view, game);
   if (game.world.theme === 'scrapyard') drawYardFront(view, game);

@@ -3,7 +3,7 @@ import { assignKey, defaultKeys, keyLabel, mainKey, REMAPPABLE, withKeys, type K
 import { TOUCH_SIZES } from '../core/save';
 import type { Clip, VoiceBackend } from '../core/voice';
 import type { Ending, Game } from '../game';
-import { AREA_ORDER, hasNewlyReachable, isUnlocked, mapArea } from '../levels/areas';
+import { AREA_ORDER, hasNewlyReachable, hasClosedGaps, isUnlocked, mapArea } from '../levels/areas';
 import {
   ACTION_NAMES,
   AREA_NAMES,
@@ -522,7 +522,16 @@ export function createScreens(
       const open = isUnlocked(save, id);
       const here = mapArea(save.area) === id;
       const fresh = hasNewlyReachable(save, id);
-      const status = !open ? SCREENS.mapLocked : fresh ? SCREENS.mapNew : here ? SCREENS.mapHere : '';
+      const closed = hasClosedGaps(save, id);
+      const status = !open
+        ? SCREENS.mapLocked
+        : closed
+          ? SCREENS.mapClosed
+          : fresh
+            ? SCREENS.mapNew
+            : here
+              ? SCREENS.mapHere
+              : '';
       const stop = item(
         AREA_NAMES[id],
         play(() => game.travelTo(id)),

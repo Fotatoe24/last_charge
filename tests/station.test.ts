@@ -5,7 +5,8 @@ import { LOOP, ROOF, STORY, VESPER } from '../src/core/tuning';
 import { Game, type Ending } from '../src/game';
 import { LEVELS, mapArea } from '../src/levels/areas';
 import { COUNTED_LOGS } from '../src/story/voice';
-import { greetingFor } from '../src/systems/station';
+import { greetingFor, isBlackout } from '../src/systems/station';
+import { isAsking } from '../src/systems/talk';
 import { stationSave as start } from './bot';
 
 function setup(save: SaveData) {
@@ -34,7 +35,17 @@ function setup(save: SaveData) {
   };
   game.continueStory();
   run(0.1);
-  return { game, controls, lines, endings, run, tap, place };
+  /** Plays the whole first meeting, past the Warden, and always answers yes. */
+  const meet = () => {
+    game.objs.find((o) => o.kind === 'warden')!.done = true;
+    place(at('station', 'Y1') - 1);
+    run(0.1);
+    for (let i = 0; i < 400 && game.visit.talk; i++) {
+      run(0.5);
+      if (isAsking(game.visit.talk)) tap('act');
+    }
+  };
+  return { game, controls, lines, endings, run, tap, place, meet };
 }
 const at = (area: string, name: string) => LEVELS.get(area)!.markers.find((m) => m.name === name)!.x;
 
@@ -49,39 +60,41 @@ describe('meeting Vesper', () => {
     );
   });
   it('plays the conversation once, shares 5% and opens the way to the hall', () => {
-    const { game, lines, run, place, controls } = setup(start());
-    place(78);
+    const { game, lines, run, place, controls, meet } = setup(start());
+    place(at('station', 'E1') - 1);
     controls.press('right');
     run(0.5);
     controls.releaseAll();
     expect(game.save.area).toBe('station'); // not before talking to Vesper
     const before = game.kip.charge;
-    place(at('station', 'Y1') - 1);
-    run(70);
+    meet();
     expect(lines).toEqual([
       'VO_VESPER_GREET_STRANGER',
+      'VO_VESPER_TALK_01',
       'VO_VESPER_THANKS',
       'VO_VESPER_ORDER',
       'VO_ARCEO_03',
       'VO_VESPER_SEEDS',
-      'VO_VESPER_STORM',
     ]);
     expect(game.visit.talk).toBeNull();
     expect(before - game.kip.charge).toBeGreaterThan(VESPER.share - 0.1);
     expect(game.save.flags.logsHeard).toContain('VO_ARCEO_03');
-    place(78);
+    expect(isBlackout(game)).toBe(false); // a quiet hour first
+    place(at('station', 'E1') - 1);
     controls.press('right');
-    run(0.5);
+    run(1);
+    expect(lines.at(-1)).toBe('VO_VESPER_STORM');
+    expect(isBlackout(game)).toBe(true);
+    run(9);
     expect(game.save.area).toBe('hall');
   });
 });
 
 describe('the new storyline in the station', () => {
   const talk = (flags: Partial<SaveData['flags']>) => {
-    const { lines, run, place } = setup(start('station', flags));
-    place(at('station', 'Y1') - 1);
-    run(95);
-    return lines;
+    const { lines, meet } = setup(start('station', flags));
+    meet();
+    return lines.filter((id) => !id.startsWith('VO_VESPER_TALK'));
   };
   it("adds Vesper's lines about Pip and the relay after Dr. Arceo's", () => {
     expect(talk({ pipCarried: true, relayOn: true }).slice(3, 7)).toEqual([

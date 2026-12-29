@@ -1,11 +1,13 @@
 import { Controls, type Action } from '../src/core/input';
 import { emptySave, type SaveData } from '../src/core/save';
-import { CRANE, CRUSHER, DRAIN, LOOP, SEARCH } from '../src/core/tuning';
+import { CRANE, CRUSHER, DRAIN, LOOP, SEARCH, WARDEN } from '../src/core/tuning';
 import { updateKip, type Kip } from '../src/entities/kip';
 import { Game, type Ending } from '../src/game';
 import { conducts, isGrounded, isStormy, touchesFrame } from '../src/systems/lightning';
 import { magnetAt, slabAt } from '../src/systems/scrapyard';
 import { sightAngle } from '../src/systems/searchlight';
+import { isAsking } from '../src/systems/talk';
+import { findWarden, isCovered, scannerAt } from '../src/systems/warden';
 import { stationsOf } from '../src/systems/tuner';
 import { isMetal, isWater } from '../src/world/world';
 
@@ -100,12 +102,15 @@ function stormAhead(game: Game): boolean {
 export interface BotOptions {
   choice: 'act' | 'alt' | 'none'; // none: walk past everything that can be walked past
   save?: SaveData; // start from here instead of a new story
+  warden?: 'sneak' | 'trick' | 'thruster'; // trick for `act`, sneak otherwise
   limit?: number; // game seconds
   stopAfter?: string; // stop when Kip leaves this area
 }
 
 /** Heads right, hops safely, fills up at chargers and answers every choice with `choice`. */
-export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions): BotResult {
+export function playStory(options: BotOptions): BotResult {
+  const { choice, save, limit = 300, stopAfter } = options;
+  const warden = options.warden ?? (choice === 'act' ? 'trick' : 'sneak');
   let ending: Ending | null = null;
   const controls = new Controls();
   const game = new Game(controls, { ended: (e) => (ending = e) }, save ? structuredClone(save) : emptySave());
@@ -144,6 +149,12 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
       continue;
     }
     set(controls, 'left', false);
+    if (isAsking(game.visit.talk)) {
+      set(controls, 'right', false);
+      set(controls, 'act', steps % 60 === 0);
+      game.update(LOOP.step);
+      continue;
+    }
 
     const charging =
       game.objs.some((o) => o.kind === 'charger' && !o.wet && !o.unpowered && o.wasNear) &&
@@ -152,11 +163,14 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
     const upgrade = game.objs.find(
       (o) => o.kind === 'upgrade' && !o.done && Math.abs(k.x - o.x) < 1 && Math.abs(k.y + k.h - o.floor) < 1,
     );
+    const needsTuning = area !== 'station' || warden === 'trick';
     const turning =
-      ['gate', 'rook', 'relay', 'janitor', 'gardener'].includes(k.prompt ?? '') && choice === 'act';
+      (['gate', 'rook', 'relay', 'janitor', 'gardener'].includes(k.prompt ?? '') && choice === 'act') ||
+      (k.prompt === 'wardenDock' && warden === 'thruster');
+    const quiet = k.prompt === 'wardenDock' || k.prompt === 'reply' || (k.prompt === 'tune' && !needsTuning);
     const needed =
       !!upgrade ||
-      k.prompt === 'tune' ||
+      (k.prompt === 'tune' && needsTuning) ||
       k.prompt === 'insertFuses' ||
       k.prompt === 'callVesper' ||
       k.prompt === 'cableCar' ||
@@ -173,6 +187,7 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
       !!game.visit.lift ||
       machineAhead(game) ||
       lightAhead(game) ||
+      scanAhead(game) ||
       stormAhead(game);
 
     if (hop && hopT > 0.2 && k.ground) hop = null;
@@ -200,7 +215,11 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
     }
 
     const tap = steps % 20 === 0;
-    set(controls, 'act', cleaning || turning || (tap && !!k.prompt && (choice === 'act' || needed)));
+    set(
+      controls,
+      'act',
+      cleaning || turning || (tap && !!k.prompt && !quiet && (choice === 'act' || needed)),
+    );
     set(controls, 'alt', choice === 'alt' && tap && !!k.prompt);
     game.update(LOOP.step);
   }
@@ -264,12 +283,14 @@ function* playDuo(game: Game, controls: Controls): Generator<void> {
   // 4. The fuse behind the false wall.
   yield* go('kip', 63);
   controls.press('jump');
-  yield* until(() => kip.vy > 0);
-  controls.release('jump');
-  yield;
-  controls.press('jump');
-  yield* until(() => kip.y + kip.h < 4.8);
-  controls.press('right');
+  if (game.save.upgrades.thruster) {
+    yield* until(() => kip.vy > 0);
+    controls.release('jump');
+    yield;
+    controls.press('jump');
+    yield* until(() => kip.y + kip.h < 4.8);
+  }
+  controls.press('right'); // without the thruster this grips the metal edge
   yield* until(() => kip.x > 72.5);
   controls.releaseAll();
   yield* until(() => kip.ground);
@@ -313,6 +334,27 @@ function lightAhead(game: Game): boolean {
   const rook = game.objs.find((o) => o.kind === 'rook' && !o.done);
   if (!rook || !k.ground || k.x < rook.x - SEARCH.reach || k.x > rook.x - 4) return false;
   return sightAngle(game, rook) === null && visit.search.t > 0.5;
+}
+
+/** Waits under a screen, or before the corridor, until there is time to run to the next one. */
+function scanAhead(game: Game): boolean {
+  const { kip: k, visit } = game;
+  const o = findWarden(game);
+  if (!o || o.done || !k.ground) return false;
+  const from = o.x - WARDEN.rail;
+  const middle = k.x + k.w / 2;
+  const hidden = isCovered(game, middle, k.y);
+  if (middle < from - 1.4 || middle > o.x || (middle > from && !hidden)) return false;
+  let left = false;
+  for (let t = 0; t < 4; t += 0.05) {
+    const x = middle + 5.4 * Math.max(0, t - 0.15);
+    const covered = isCovered(game, x, k.y);
+    if (x > o.x + 1 || (left && covered)) return false;
+    if (covered) continue;
+    left ||= x > from;
+    if (x > from && Math.abs(scannerAt(o, visit.scan.t + t) - x) < WARDEN.half + 0.5) return true;
+  }
+  return false;
 }
 
 /** Turns the dial to the true signal. */

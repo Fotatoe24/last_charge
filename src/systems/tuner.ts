@@ -4,6 +4,7 @@ import type { Game } from '../game';
 import { near, resolve, showPrompt } from '../modes/story';
 import { TEXT } from '../story/dialogue';
 import { drain } from './battery';
+import { findWarden, trickWarden } from './warden';
 
 /** Kip stands still and turns the dial of his radio. */
 export interface Tuning {
@@ -16,11 +17,14 @@ export interface Tuning {
   t: number;
 }
 
+const inStation = (lock: Obj) => lock.id.startsWith('station.');
+
 interface Station {
   at: number;
   real: boolean;
 }
 export function stationsOf(lock: Obj): readonly Station[] {
+  if (inStation(lock)) return TUNER.warden;
   const n = Number(lock.id.split('.Q')[1]) - 1;
   return TUNER.locks[n % TUNER.locks.length];
 }
@@ -40,7 +44,8 @@ export function reception({ lock, dial }: Tuning): { station: Station | null; cl
 
 /** A frequency lock beside a gate. It listens for three slow beeps. */
 export function updateLock(game: Game, o: Obj): void {
-  if (o.done || !near(game, o, REACH.use)) {
+  // A Warden that has let Kip through no longer listens.
+  if (o.done || (inStation(o) && findWarden(game)?.done) || !near(game, o, REACH.use)) {
     o.wasNear = false;
     return;
   }
@@ -78,9 +83,10 @@ export function updateTuning(game: Game, tuning: Tuning, dt: number): void {
   if (station.real) {
     visit.tuning = null;
     tuning.lock.done = true;
-    game.emit('gates');
-    game.say(TEXT.lock_open, 5);
     resolve(game, tuning.lock);
+    game.emit(inStation(tuning.lock) ? 'scanOff' : 'gates');
+    if (inStation(tuning.lock)) trickWarden(game);
+    else game.say(TEXT.lock_open, 5);
     return;
   }
   // The beacon notices whoever listens to it for too long.
@@ -88,7 +94,7 @@ export function updateTuning(game: Game, tuning: Tuning, dt: number): void {
   tuning.dial = TUNER.thrown;
   drain(kip, Math.min(DRAIN.beacon, Math.max(0, kip.charge - 1)));
   game.emit('zap');
-  game.toast(TEXT.beacon_bite, 5, 'warn');
+  game.toast(inStation(tuning.lock) ? TEXT.warden_bite : TEXT.beacon_bite, 5, 'warn');
 }
 
 /** The true signal: three beeps, then silence. The false one never stops. */

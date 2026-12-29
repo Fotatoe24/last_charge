@@ -17,6 +17,7 @@ import { drawRadio, drawSupplyCrate, drawWalker } from './pass';
 import { drawKip } from './kip';
 import { drawBeds, drawGreenhouse, drawStationObject } from './station';
 import { drawOffice, drawShells, drawYardObject, drawYardSign } from './scrapyard';
+import { drawDisplay, drawQuarantineSign } from './warden';
 import { drawZaps } from './spark';
 import { drawPackage, drawPhotoCar, drawRollCall, drawWorker } from './workers';
 import { H, label, P, rr, sx, tileColors, TS, W, type Ctx, type View } from './draw';
@@ -37,7 +38,8 @@ export function drawObjects(v: View, game: Game): void {
   const { kip } = game;
   for (const o of game.objs) {
     const x = sx(v, o.x);
-    if (x < -300 || x > W + 300) continue;
+    // The Warden's rail is longer than the screen.
+    if ((x < -300 || x > W + 300) && o.kind !== 'warden') continue;
     if (isHidden(game, o)) continue;
     const g = o.floor * TS;
     if (o.look === 'gasStation') drawGasStation(ctx, x, g);
@@ -131,6 +133,8 @@ export function drawObjects(v: View, game: Game): void {
     else if (o.look === 'photos') drawPhotoCar(v, x, g, !o.unpowered);
     else if (o.look === 'rollCall') drawRollCall(ctx, x, g);
     else if (o.look === 'yardSign') drawYardSign(ctx, x, g);
+    else if (o.look === 'quarantine') drawQuarantineSign(ctx, x, g);
+    else if (o.look === 'display') drawDisplay(v, x, g);
     else if (o.look === 'shells') drawShells(ctx, x, g);
     else if (o.look === 'camp') drawCampSign(ctx, x, g);
     else if (o.look === 'tent') drawTent(ctx, x, g);
@@ -145,7 +149,7 @@ export function drawObjects(v: View, game: Game): void {
       rr(ctx, x + 0.55 * TS, g - 1.4 * TS, 0.3 * TS, 0.25 * TS, 1, '#d6cdb2');
     }
     if (o.look === 'radio') drawRadioCar(v, x, g, o.done);
-    else if (o.look !== 'rollCall' && (o.kind === 'log' || o.kind === 'terminal')) {
+    else if (o.look !== 'rollCall' && o.look !== 'display' && (o.kind === 'log' || o.kind === 'terminal')) {
       rr(ctx, x - 0.3 * TS, g - 3.4 * TS, 1.6 * TS, 1.2 * TS, 6, '#4a5060', P.out, 3);
       rr(ctx, x - 0.15 * TS, g - 3.25 * TS, 1.3 * TS, 0.9 * TS, 3, '#141820');
       ctx.fillStyle = o.done ? '#3a3f48' : o.look === 'signal' ? P.amber : P.teal;

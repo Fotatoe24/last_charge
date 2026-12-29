@@ -59,6 +59,7 @@ export const DRAIN = {
   surge: 12, // lightning, while touching the frame on relay hill
   relay: 40, // repairing the relay, spread over the time it takes
   claw: 8, // caught by Rook's grabber
+  warden: 5, // sent back to quarters
   crane: 8, // carried off by a magnet crane
   lure: 20, // answering the false signal
   beacon: 6, // listening to it for too long
@@ -301,6 +302,39 @@ export const TUNER = {
       { at: 0.2, real: true },
     ],
   ],
+  // The Warden's own order goes round and round on both sides of the all-clear.
+  warden: [
+    { at: 0.7, real: false },
+    { at: 0.36, real: true },
+    { at: 0.1, real: false },
+  ],
+} as const;
+
+/** The quarantine robot in the station. Distances in tiles, times in seconds. */
+export const WARDEN = {
+  rail: 24, // the corridor it scans, south of where it hangs
+  speed: 9, // faster than Kip can run
+  rest: 0.7, // at each end
+  half: 0.6, // of the light on the floor
+  wakes: 12, // it starts to scan when Kip is this close to the corridor
+  past: 1.6,
+  quarters: 2.5, // how far before the corridor it puts Kip down
+  fade: 0.9,
+  dockHold: 2.5,
+} as const;
+
+/** Kip's four symbols, and how Vesper takes them. */
+export const REPLY = {
+  settle: 0.35, // so that the press that skips a line does not also answer
+  showTime: 5.5,
+} as const;
+
+/** Stepping into the radio room for the first time. */
+export const LAST_LIGHT = {
+  from: 9, // tiles before Vesper
+  fade: 1.8,
+  pingEvery: 4,
+  dark: 0.94,
 } as const;
 
 /** The ceiling of the generator hall gives way when Kip comes near the generator. */

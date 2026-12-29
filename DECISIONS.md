@@ -227,3 +227,20 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **The tuner:** E at a lock, then left and right. The true signal is three beeps and then silence. The false one never stops, and bites for 6% after 1.8 seconds. The line on the screen shows the same rhythm, so it can be played without sound.
 - **No spoken line for the tuner:** the voice script has none, so the pickup only shows text.
 - **Letters with two meanings:** in `scrapyard.txt`, `M` is a crusher, `A` a magnet crane, `Q` a frequency lock, `O` the mast and `:` a gate.
+
+## M18
+
+- **The Warden** runs along a ceiling rail and looks straight down, so hiding means getting under one of three bunk frames. That makes it a different puzzle from Rook's lamp, which looks sideways. It is faster than Kip, so he has to stop at each frame.
+- **Getting caught** costs 5% and puts Kip back at the start of the corridor, "return to your quarters". It never takes the last charge.
+- **The three ways** are separate: sneaking is just walking on, the tuner is used at the frequency desk (E), and the power port asks for a hold of 2.5 seconds, because the thruster does not come back. Whichever comes first decides `wardenMethod`, and the Warden leaves Kip alone from then on.
+- **The all-clear** lies between two copies of the Warden's own order, which bite like the scrapyard's beacon (6%).
+- **Vos's sealed log** opens with the signal booster or by tricking the Warden (question 9).
+- **Without the thruster** the gaps in earlier areas stay closed. The map says so at the seven areas from Flooded downtown to the pass that were built for it, and so does a fall there (question 10). Kip can always leave by map, so he is never stuck.
+- **The generator hall already has a way around every boost**, although its rework is planned for M19. Otherwise giving the thruster away would end the story there. The routes use metal walls for the magnet grip and catwalks, are open to everyone, and work with and without the Sync link, the radio and the dam.
+- **The Last Light** has only one line in the design ("Act 3, radio room, Vesper, music rule"). It is built as the first step into the radio room: the lights, the HUD and the ambience go out, one visor and the transmitter's hum are left, and the ping is close and clear. The player keeps control. It lifts when Kip shares his charge.
+- **The reply wheel** is left, right and E. In the first meeting Vesper asks three times, and misreads every answer. `VO_VESPER_TALK_01` and `_02` play for the first _yes_ and the first _question_. _No_, _heart_ and repeats have no spoken line in the script, so they are described in the message box.
+- **Sharing 5% is now Kip's own idea**, after two symbols that Vesper did not understand. That is why `VO_VESPER_THANKS` comes after them.
+- **The storm no longer breaks right after the talk.** The station is quiet until Kip goes to the generator hall, so he can charge, read the storm warning and try the wheel again. The storm breaks at the hall door until Act 4 takes that place (M19).
+- **The crew's names** go out with the signal if Kip took their tags. This is shown as text, since there is no spoken line.
+- **Spark** blinks at Vesper before the first question, as the hint that light works.
+- **The station is 45 tiles longer.** Older saves resume at the nearest charger. In a story that had already met Vesper, the Warden stands aside.

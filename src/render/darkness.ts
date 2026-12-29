@@ -72,15 +72,22 @@ export function drawDarkness(v: View, game: Game, amount: number): void {
 
   const radius =
     (LIGHT.base + LIGHT.perCharge * fraction(kip) + (game.spark ? LIGHT.spark : 0)) * LIGHT.softEdge;
-  shine(v, kip.x + 0.5, kip.y + 0.6, radius * (1 - 0.6 * kip.slump), 1);
+  const dim = Math.max(kip.slump, game.visit.lastLight);
+  shine(v, kip.x + 0.5, kip.y + 0.6, radius * (1 - 0.6 * dim), 1);
   if (game.spark && game.spark.away <= 0) shine(v, game.spark.x, game.spark.y, 1.6, 0.9);
   const { vesper } = game;
   if (vesper) shine(v, vesper.x + vesper.w / 2, vesper.y + 1.3, VESPER.light, 1);
   for (const o of game.objs) {
     if (o.wet || o.unpowered) continue;
+    if (game.visit.lastLight > 0 && o.kind !== 'vesper') continue; // everything else goes out
     if (o.kind === 'cell' && !o.done) shine(v, o.x + 0.5, o.floor - 0.5, 1.4, 0.9);
     if (o.look === 'photos') shine(v, o.x + 0.5, o.floor - 1, 3.4, 0.85);
     if (o.kind === 'worker' && o.job === 'switch') shine(v, o.x + 0.5, o.floor - 1.8, 1.5, 0.7);
+    // The Last Light: a visor, and the wave on the transmitter's screen
+    if (o.kind === 'vesper' && !vesper) {
+      shine(v, o.x + 0.6, o.floor - 2.6, 1.5, 0.9);
+      shine(v, o.x + 2.9, o.floor - 3.3, 1.5, 0.45);
+    }
     const glow = GLOWS[o.kind];
     if (glow) shine(v, o.x + (o.kind === 'exit' ? 1 : 0.5), o.floor - glow[0], glow[1], glow[2]);
     // Rook's lamp, high enough to show how big it is

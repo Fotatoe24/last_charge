@@ -105,8 +105,10 @@ startLoop(
     loops.charging = playing && game.charging;
     loops.charge = fraction(kip);
     loops.wind = game.mode === 'menu' ? MENU.wind : windy ? 0.4 + 0.6 * rampAt(world.storm, kip.x) : 0;
+    // In the radio room there is nothing but the transmitter's hum.
     loops.machines =
-      (playing && (world.theme === 'dam' || world.theme === 'scrapyard')) || game.mode === 'epilogue';
+      (playing && (world.theme === 'dam' || world.theme === 'scrapyard' || game.visit.lastLight > 0)) ||
+      game.mode === 'epilogue';
     const { tuning } = game.visit;
     loops.radio = playing && tuning ? 1 - 0.85 * reception(tuning).clear : 0;
     loops.boosting = playing && kip.boosting;

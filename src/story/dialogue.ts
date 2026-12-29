@@ -223,6 +223,27 @@ export const TEXT = {
   gate_poor: 'Not enough charge. The gates would take 30%. Find a charger first.',
 
   // Station
+  warden_sign:
+    'QUARANTINE IN EFFECT. Stay in your quarters. Units will be returned to the start of the corridor. All-clear: three tones, then silence.',
+  warden_hint: 'Its light looks straight down. Get under a screen before it passes, then run.',
+  warden_caught: 'Caught in the scan. −5% charge. It puts Kip down where the corridor starts.',
+  warden_sneak: 'The light goes over the empty corridor, and back, and finds everyone in their quarters.',
+  warden_trick: 'The scanner folds away. Behind you, a sealed terminal lights up.',
+  warden_bite: 'That is its own order, going round and round. It heard you listening. −6% charge.',
+  warden_down: 'Kip’s thruster is gone for good. The scanner sinks to the end of its rail and goes dark.',
+  gap_given: 'Some gaps took the thruster, and the Warden has it now.',
+  station_display:
+    'STATION DISPLAY: “STORM WARNING. Arriving tonight. Generator: will not last until morning without new parts.”',
+  station_hub:
+    'The radio room is quiet. Charge up, look around, or try your light on Vesper again. The generator hall is to the north.',
+  reply_spark: 'Spark blinks at the tall robot, twice. Its visor blinks back, twice. It can read light.',
+  reply_yes: 'Two blinks. Vesper looks at Kip’s battery instead.',
+  reply_no: 'One long blink. Vesper waits politely for the rest of it.',
+  reply_question: 'A question mark. Vesper holds out its hand, as if to steady him.',
+  reply_heart: 'A heart. Vesper’s visor tilts one way, then the other. It has not seen that one before.',
+  reply_warmth: 'So Kip tries something without a symbol. He plugs in, and shares 5% of his charge.',
+  crew_signal:
+    'Vesper reads the four ID tags, one by one. The next call goes out with their names in it: K2R. K3L. K4T. K5M.',
   hall_locked: 'The generator hall. Someone is in the next room. Talk to them first.',
   hall_done: 'The generator is running. Vesper is waiting in the radio room.',
   sync_start: '{swap} switches between Kip and Vesper. They share one battery.',
@@ -321,6 +342,12 @@ export const PROMPTS = {
       { key: 'E', text: 'hold to repair it (−40%)', hold: true },
       { key: 'Q', text: 'leave it off' },
     ],
+  },
+  reply: { options: [{ key: 'E', text: 'answer with your light' }] },
+  wardenDock: {
+    title:
+      'The Warden’s power port. The thruster’s power cell would let it stand down. Kip would never boost again.',
+    options: [{ key: 'E', text: 'hold to give up the thruster', hold: true }],
   },
   recorder: { options: [{ key: 'E', text: 'press play' }] },
   cableCar: { options: [{ key: 'E', text: 'power the cable car (−5%)' }] },
@@ -449,6 +476,8 @@ export const LABELS = {
   panel: 'Panel 14',
   yard: 'BAY 1',
   deliver: 'DELIVER: V-SPR',
+  quarantine: 'QUARANTINE',
+  storm: 'STORM WARNING',
 } as const;
 
 export const HUD = {
@@ -462,6 +491,8 @@ export const HUD = {
   tunerNoise: 'NOISE',
   tunerTrue: '3 BEEPS, THEN SILENCE',
   tunerFalse: 'IT NEVER STOPS',
+  replies: { yes: 'yes', no: 'no', question: 'question', heart: 'heart' },
+  replyHelp: (send: string) => `◀ ▶ choose · ${send} blink`,
   tunerHelp: (leave: string) => `◀ ▶ turn the dial · ${leave} stop`,
   capacity: (cap: number) => `capacity ${cap}`,
   thruster: 'Thruster online',
@@ -505,6 +536,9 @@ export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'halden.R1#carry': 'carried Pip’s memory north',
   'halden.R1#package': 'left package 104 with Pip',
   'halden.R1#leave': 'left Pip waiting at the door',
+  'station.M1#sneak': 'slipped past the Warden',
+  'station.M1#trick': 'told the Warden that the lockdown is over',
+  'station.M1#thruster': 'gave the Warden your thruster',
 };
 
 /** Names in front of subtitles. The narrator and the system have none. */
@@ -612,6 +646,7 @@ interface SummaryFlags {
   pipCarried: boolean;
   rookState: string;
   crewState: string;
+  wardenMethod: string;
   packageDelivered: boolean;
   seedling: boolean;
 }
@@ -630,6 +665,11 @@ export function choicesSummary(f: SummaryFlags, logs: number): string {
     ...({ stripped: ['You stripped your old crew.'], tags: ['You carried your crew’s names.'] }[
       f.crewState
     ] ?? []),
+    ...({
+      sneak: ['You slipped past the Warden.'],
+      trick: ['You ended the lockdown.'],
+      thruster: ['You gave up your thruster.'],
+    }[f.wardenMethod] ?? []),
     ...(f.packageDelivered ? ['You delivered package 104.'] : []),
     ...(f.seedling ? ['You carried a living seedling.'] : []),
   ].join(' ');
@@ -712,6 +752,7 @@ export const SCREENS = {
   mapHere: 'Kip is here',
   mapLocked: 'Locked',
   mapNew: 'Something new to reach',
+  mapClosed: 'Some gaps need the thruster',
 
   shutdownTitle: 'Kip shut down',
   shutdownText: (area: string) =>

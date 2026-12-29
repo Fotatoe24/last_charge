@@ -3,26 +3,29 @@ import { EFFECTS, REACH, VESPER, VOICE } from '../core/tuning';
 import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { LEVELS } from '../levels/areas';
-import { enterArea, near, resolve, setTask, showPrompt } from '../modes/story';
+import { enterArea, near, resolve, showPrompt } from '../modes/story';
 import { fuseFound, TEXT } from '../story/dialogue';
 import { COUNTED_LOGS, type VoiceId } from '../story/voice';
 import { drain } from './battery';
 import { DOOR_OPENED, sayOnce, startSwing } from './duo';
-import { think } from './kiplog';
+import { lineNow, startMeeting, updateReplies } from './talk';
 
 const TALKED = 'station.Y1';
 const POWERED = 'station.power';
+export const STORMED = 'station.storm';
 const FUSES = 3;
 
 const has = (save: SaveData, id: string) => save.flags.resolved.includes(id);
 export const isPowered = (save: SaveData): boolean => has(save, POWERED);
-export const canEnterHall = (save: SaveData): boolean => has(save, TALKED) && !isPowered(save);
+export const canEnterHall = (save: SaveData): boolean => has(save, STORMED) && !isPowered(save);
+
+export const hasTalked = (save: SaveData): boolean => has(save, TALKED);
+export const hasStormed = (save: SaveData): boolean => has(save, STORMED);
 
 /** True in the domes from the moment the storm knocks out the generator until it runs again. */
 export function isBlackout({ save, visit, mode }: Game): boolean {
   if (mode === 'menu' || save.area !== 'station' || isPowered(save)) return false;
-  const { talk } = visit;
-  return has(save, TALKED) || talk?.lines[talk.next - 1] === 'VO_VESPER_STORM';
+  return hasStormed(save) || lineNow(visit.talk) === 'VO_VESPER_STORM';
 }
 
 /** Wary of a scavenger first, then a friend who heard every log, otherwise a stranger. */
@@ -33,69 +36,6 @@ export function greetingFor({ flags }: SaveData): VoiceId {
   return before.every((id) => flags.logsHeard.includes(id))
     ? 'VO_VESPER_GREET_FRIEND'
     : 'VO_VESPER_GREET_STRANGER';
-}
-
-/** The conversation in the radio room. Kip cannot move and uses no power, except for what he gives away. */
-export interface Talk {
-  t: number;
-  lineT: number;
-  next: number;
-  lines: readonly VoiceId[];
-  vesper: Obj;
-}
-
-function startTalk(game: Game, vesper: Obj): void {
-  const { pipCarried, relayOn, seedling } = game.save.flags;
-  const lines: VoiceId[] = [
-    greetingFor(game.save),
-    'VO_VESPER_THANKS',
-    'VO_VESPER_ORDER',
-    'VO_ARCEO_03',
-    ...(pipCarried ? (['VO_VESPER_PIP'] as const) : []),
-    ...(relayOn ? (['VO_VESPER_RELAY'] as const) : []),
-    ...(seedling ? (['VO_VESPER_SEEDLING'] as const) : []),
-    'VO_VESPER_SEEDS',
-    'VO_VESPER_STORM',
-  ];
-  game.voice.stop();
-  game.msg.t = game.note.t = 0;
-  game.kip.face = vesper.x > game.kip.x ? 1 : -1;
-  for (const id of lines) game.voice.preload(id);
-  game.visit.talk = { t: 0, lineT: 0, next: 0, lines, vesper };
-}
-
-export function updateTalk(game: Game, talk: Talk, dt: number): void {
-  const { controls, voice, kip, save } = game;
-  talk.t += dt;
-  talk.lineT += dt;
-  if (voice.speaking) {
-    const skip = controls.pressed('act') || controls.pressed('jump');
-    if (skip && talk.lineT > VOICE.skipAfter) voice.skip();
-    return;
-  }
-  const line = talk.lines[talk.next];
-  if (!line) {
-    game.visit.talk = null;
-    talk.vesper.done = true;
-    think(game, 'vesperFound', 'notAlone');
-    setTask(game, 'keepVesper');
-    resolve(game, talk.vesper);
-    return;
-  }
-  talk.next++;
-  talk.lineT = 0;
-  voice.say(line);
-  if (line === 'VO_VESPER_THANKS') {
-    drain(kip, Math.min(VESPER.share, Math.max(0, kip.charge - 1)));
-    game.emit('charger');
-  } else if (line === 'VO_ARCEO_03') {
-    if (!save.flags.logsHeard.includes(line)) save.flags.logsHeard.push(line);
-  } else if (line === 'VO_VESPER_SEEDS') {
-    game.emit('open');
-  } else if (line === 'VO_VESPER_STORM') {
-    game.emit('shutdown');
-    game.fx.bump(EFFECTS.shakeFall);
-  }
 }
 
 export function countFuses(game: Game): number {
@@ -134,7 +74,8 @@ export function interactStation(game: Game, o: Obj): void {
       if (isPowered(save)) {
         showPrompt(game, o, 'decide');
         if (act) game.openChoice();
-      } else if (!o.done) startTalk(game, o);
+      } else if (!o.done) startMeeting(game, o);
+      else updateReplies(game, o);
       break;
 
     case 'charger':

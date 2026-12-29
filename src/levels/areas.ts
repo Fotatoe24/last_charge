@@ -44,6 +44,8 @@ export type Look =
   | 'camp'
   | 'tent'
   | 'photos'
+  | 'quarantine'
+  | 'display'
   | 'rollCall'
   | 'yardSign'
   | 'shells';
@@ -186,8 +188,14 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
     exit: 'cableCar',
   },
   station: {
-    texts: { N1: 'station_beds', N2: 'station_greenhouse', L1: 'station_log' },
-    looks: { N1: 'beds', N2: 'greenhouse' },
+    texts: {
+      N1: 'station_beds',
+      N2: 'station_greenhouse',
+      N3: 'warden_sign',
+      L1: 'station_log',
+      L2: 'station_display',
+    },
+    looks: { N1: 'beds', N2: 'greenhouse', N3: 'quarantine', L2: 'display' },
     voices: { T1: 'VO_VOS_04' },
     hidden: ['T1'],
     secrets: [{ marker: 'T1', needs: 'booster' }],
@@ -215,6 +223,20 @@ export function areaIndex(id: string): number {
 export function isUnlocked(save: SaveData, id: AreaId): boolean {
   return LEVELS.has(id) && areaIndex(id) <= areaIndex(save.furthest);
 }
+export const gaveThruster = ({ flags }: SaveData): boolean => flags.wardenMethod === 'thruster';
+/** Areas after the thruster was found, with gaps that were built for it. */
+const THRUSTER_AREAS: ReadonlySet<string> = new Set([
+  'downtown',
+  'metro',
+  'highway',
+  'scrapyard',
+  'dam',
+  'relay',
+  'pass',
+]);
+/** True if this area has gaps Kip cannot cross any more, because he has given the thruster away. */
+export const hasClosedGaps = (save: SaveData, id: string): boolean =>
+  gaveThruster(save) && THRUSTER_AREAS.has(id);
 /** True if a visited area holds something Kip could not reach before but can now. */
 export function hasNewlyReachable(save: SaveData, id: AreaId): boolean {
   if (!isUnlocked(save, id)) return false;

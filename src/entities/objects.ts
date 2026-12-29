@@ -22,7 +22,7 @@ type Shape =
         | 'recorder'
         | 'pip';
     }
-  | { kind: 'crusher' | 'crane' | 'lock' | 'lure' }
+  | { kind: 'crusher' | 'crane' | 'lock' | 'lure' | 'warden' | 'dock' }
   | { kind: 'vesper' | 'fuse' | 'generator' | 'junction' | 'lever' | 'swing' | 'doorPanel' }
   | { kind: 'walker'; text: TextId; charged: boolean }
   | { kind: 'worker'; job: Job; text: TextId }
@@ -68,17 +68,16 @@ export type Obj = Shape & {
 
 const TEXT_KINDS = { N: 'note', L: 'log', Z: 'sealed' } as const;
 
-/** These letters mean something else in the scrapyard. */
-const YARD: Partial<Record<string, 'crusher' | 'crane' | 'lock' | 'lure'>> = {
-  M: 'crusher',
-  A: 'crane',
-  Q: 'lock',
-  O: 'lure',
+/** Letters that mean something else in these areas. */
+type Machine = 'crusher' | 'crane' | 'lock' | 'lure' | 'warden' | 'dock';
+const MACHINES: Partial<Record<string, Partial<Record<string, Machine>>>> = {
+  scrapyard: { M: 'crusher', A: 'crane', Q: 'lock', O: 'lure' },
+  station: { M: 'warden', Q: 'lock', J: 'dock' },
 };
 
 function shapeOf(level: Level, m: Marker): Shape {
   const meta = AREA_META[level.id as AreaId];
-  const machine = level.id === 'scrapyard' ? YARD[m.char] : undefined;
+  const machine = MACHINES[level.id]?.[m.char];
   if (machine) return { kind: machine };
   switch (m.char) {
     case 'C':

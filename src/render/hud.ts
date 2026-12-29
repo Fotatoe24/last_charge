@@ -11,6 +11,8 @@ import { blinkedOff, fraction, level, type Level } from '../systems/battery';
 import { barsShown } from '../systems/signal';
 import { hasPackage, hasSeedling } from '../systems/workers';
 import { isJammed } from '../systems/scrapyard';
+import { isAsking } from '../systems/talk';
+import { drawReplyWheel } from './reply';
 import { drawTuner } from './tuner';
 import { drawSeedling } from './workers';
 import { H, LEVEL_COLOR, P, rr, sx, TS, W, type Ctx, type View } from './draw';
@@ -23,8 +25,10 @@ export function drawHUD(v: View, game: Game): void {
   if (scene) drawBars(ctx, barsShown(scene));
   else if (game.visit.memory) drawBars(ctx, Math.min(1, game.visit.memory.t * 2));
   else if (talk) drawBars(ctx, Math.min(1, talk.t * 2));
+  else if (game.visit.lastLight > 0) drawBars(ctx, game.visit.lastLight);
   else drawStatus(v, game);
   if (game.visit.tuning && game.inStory) drawTuner(v, game.visit.tuning);
+  if (isAsking(talk) && game.inStory) drawReplyWheel(v, game.kip, talk);
   drawPrompt(v, game);
   if (game.mode !== 'choice') drawMessages(v, game); // the question is on the menu itself
   if (fade > 0) {

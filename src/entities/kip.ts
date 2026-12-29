@@ -2,6 +2,7 @@ import type { Controls } from '../core/input';
 import { CLIMB, DRAIN, EFFECTS, ICE, KIP, THRUSTER } from '../core/tuning';
 import type { PromptId } from '../story/dialogue';
 import { drain, type Battery } from '../systems/battery';
+import type { Reply } from '../systems/talk';
 import { moveBody, type Body } from '../world/collision';
 import { isMetal, type World } from '../world/world';
 
@@ -25,6 +26,7 @@ export interface Kip extends Body, Battery {
   arm: boolean; // the broken arm is repaired: magnet grip
   climbing: boolean;
   numb: number; // seconds until the magnet grip works again after a surge
+  symbol: Reply | null; // on his screen, in place of his eyes
   solar: number; // how far the solar panel is folded out, 0 to 1
 }
 
@@ -57,6 +59,7 @@ export function createKip(x: number, floorRow: number, charge: number, cap: numb
     arm: false,
     climbing: false,
     numb: 0,
+    symbol: null,
     solar: 0,
   };
 }

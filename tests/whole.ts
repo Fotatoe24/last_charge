@@ -17,5 +17,6 @@ export function checkWholeStory(choice: 'act' | 'alt'): void {
   expect(r.game.save.flags.seedling).toBe(choice === 'act');
   expect(r.game.save.flags.relayOn).toBe(choice === 'act');
   expect(r.game.save.flags.pipCarried).toBe(choice === 'act');
+  expect(r.game.save.flags.wardenMethod).toBe(choice === 'act' ? 'trick' : 'sneak');
   expect(r.game.save.upgrades.syncLink).toBe(choice === 'act');
 }
