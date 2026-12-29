@@ -8,6 +8,9 @@ const OLD_BEST_KEY = 'lastcharge.best'; // the prototype's key
 export const ROOK_STATES = ['none', 'freed', 'stripped'] as const;
 export const CREW_STATES = ['none', 'stripped', 'tags'] as const;
 export const WARDEN_METHODS = ['none', 'sneak', 'trick', 'thruster', 'overload'] as const;
+/** Optional rules for another story, once one has been finished. */
+export const RUN_IDS = ['clean', 'steady', 'grid'] as const;
+export type RunId = (typeof RUN_IDS)[number];
 export const TOUCH_SIZES = ['small', 'medium', 'large'] as const;
 export interface Settings extends VoiceSettings {
   masterVolume: number; // volumes are 0 to 100
@@ -58,6 +61,8 @@ export interface SaveData {
     resolved: string[]; // used object ids; choices also record the answer, as in "f1_offices.R1#strip"
   };
   task: string; // id in dialogue.ts
+  run: string; // the hard run this story is, one of RUN_IDS, or ''
+  runsWon: string[];
   endingsSeen: string[];
   endlessBest: number; // free runs
   dailyBest: number; // the best of all daily runs
@@ -105,6 +110,8 @@ export function emptySave(): SaveData {
       resolved: [],
     },
     task: '',
+    run: '',
+    runsWon: [],
     endingsSeen: [],
     endlessBest: 0,
     dailyBest: 0,
@@ -125,9 +132,9 @@ export function emptySave(): SaveData {
 }
 
 /** A fresh story that keeps what belongs to the player: endings found, the Endless bests and settings. */
-export function newStorySave(old: SaveData): SaveData {
-  const { endingsSeen, endlessBest, dailyBest, daily, settings } = old;
-  return { ...emptySave(), endingsSeen, endlessBest, dailyBest, daily, settings };
+export function newStorySave(old: SaveData, run = ''): SaveData {
+  const { endingsSeen, runsWon, endlessBest, dailyBest, daily, settings } = old;
+  return { ...emptySave(), run, endingsSeen, runsWon, endlessBest, dailyBest, daily, settings };
 }
 
 /** Reads saved JSON. Missing or damaged fields fall back to a new game's values. */
@@ -153,6 +160,7 @@ export function parseSave(json: string | null): SaveData {
   if (!(CREW_STATES as readonly string[]).includes(save.flags.crewState)) save.flags.crewState = 'none';
   if (!(WARDEN_METHODS as readonly string[]).includes(save.flags.wardenMethod))
     save.flags.wardenMethod = 'none';
+  if (!(RUN_IDS as readonly string[]).includes(save.run)) save.run = '';
   save.flags.sparkCharge = Math.max(0, Math.min(SCOUT.units, save.flags.sparkCharge));
   save.flags.logsHeard = save.flags.logsHeard.map((id) => (id === 'f2_arceo' ? 'VO_ARCEO_01' : id)); // old id
   return save;

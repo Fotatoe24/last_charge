@@ -1,6 +1,7 @@
 import { AREA_META, type AreaId, type Job, type Look, type Upgrade } from '../levels/areas';
 import type { TextId } from '../story/dialogue';
 import type { VoiceId } from '../story/voice';
+import { BROKEN } from '../world/grid';
 import { isSocketLive } from '../world/power';
 import type { Level, Marker } from '../world/parser';
 
@@ -25,7 +26,7 @@ type Shape =
         | 'pip';
     }
   | { kind: 'crusher' | 'crane' | 'lock' | 'lure' | 'warden' | 'dock' }
-  | { kind: 'jam' | 'surge' | 'valve' | 'mirror' | 'board' }
+  | { kind: 'jam' | 'surge' | 'valve' | 'mirror' | 'board' | 'shelter' }
   | { kind: 'tripDoor' | 'part' | 'dish' | 'delivery' }
   | { kind: 'vesper' | 'generator' | 'junction' | 'lever' | 'swing' | 'doorPanel' }
   | { kind: 'walker'; text: TextId; charged: boolean }
@@ -66,6 +67,7 @@ export type Obj = Shape & {
   hidden: boolean; // only shows up with the signal booster
   unpowered: boolean; // charger that waits for power from the dam
   needsDam: boolean; // charger that the dam feeds
+  broken: boolean; // charger that has to be repaired first, in a Broken grid run
   socket: boolean; // charger that waits for mirrors or a power board
   full: boolean; // charger: the battery was already full here
   since: number; // seconds since it was used on this visit
@@ -118,6 +120,8 @@ function shapeOf(level: Level, m: Marker): Shape {
       return { kind: 'mirror' };
     case '[':
       return { kind: 'board' };
+    case ']':
+      return { kind: 'shelter' };
     case '*':
       return { kind: 'switch' };
     case 'D':
@@ -192,6 +196,7 @@ export function createObject(id: string, shape: Shape, x: number, floor: number)
     hidden: false,
     unpowered: false,
     needsDam: false,
+    broken: false,
     socket: false,
     full: false,
     since: Infinity,
@@ -202,7 +207,7 @@ export function createObject(id: string, shape: Shape, x: number, floor: number)
 const ROBOTS: ReadonlySet<Obj['kind']> = new Set(['walker', 'crew', 'cleaner', 'worker']);
 
 /** Creates a level's objects. Ones the player already used come back used. */
-export function spawnObjects(level: Level, resolved: readonly string[], damFixed = false): Obj[] {
+export function spawnObjects(level: Level, resolved: readonly string[], damFixed = false, run = ''): Obj[] {
   const switched = AREA_META[level.id as AreaId]?.switched;
   // Both lines are dead until Kip has chosen one.
   const lines = switched ? (['side', 'ahead'] as const) : [];
@@ -217,6 +222,8 @@ export function spawnObjects(level: Level, resolved: readonly string[], damFixed
     o.socket = m.char === '<';
     if (o.socket) o.unpowered = !isSocketLive(resolved, level.id);
     if (dead.includes(m.name)) o.unpowered = true;
+    o.broken = run === 'grid' && BROKEN.has(o.id) && !resolved.includes(`${o.id}#fix`);
+    if (o.broken) o.unpowered = true;
     o.hidden = !!AREA_META[level.id as AreaId]?.hidden?.includes(m.name);
     o.wet = level.grid[m.y][m.x] === '~';
     o.stripped = resolved.includes(`${o.id}#strip`);

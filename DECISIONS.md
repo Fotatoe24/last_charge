@@ -299,3 +299,18 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **Power boards** split a few units between two things. Kip can lend up to two units of 5% and gets them back when he empties the slot. In F3 the choice is lights and a charger. On relay hill it is an earth rod, which makes lightning 1.7 times rarer, or the charger at the top, never both.
 - **F3 differs from the brief** by that board and its charger. Nothing else in the room moved.
 - **No new spoken lines.** The script already had `SYS_OVERLOAD` and `SYS_OVERLOAD_READY`.
+
+## M22
+
+- **Shelters** stand once in every region, ten in all, each beside a charger. The tower's is in B1, which adds one object to that brief layout. The first use costs 5%. Once the dam runs, they are lit by themselves.
+- **Inside** the game waits and the story is saved. There are the logs, a radio with every frequency found so far, and what Kip has collected. The logs also stay in the pause menu.
+- **What changes in them** follows the design: Spark's corner, Nell's drawings on the wall, the seedling under the lamp. If Spark is along, it chirps when Kip arrives.
+- **Heat** exists only in cold areas. It lasts 18 seconds, or 40 with the heat coil, and drops faster in gusts and in the blizzard. Vents, chargers, lit shelters and sunlight bring it back.
+- **The heat coil** warms Kip when he stands still, for 1.2% a second. It starts below 60% heat, and leaves him 15% charge. The cold still doubles every drain without it, as the brief says.
+- **Stiff joints** work like a heavy load, and the two do not add up. The bot crosses every cold area with Kip frozen all the way, so the cold never closes a path.
+- **Hard runs** open after any ending, one per story. A won run shows beside the endings.
+- **Clean hands:** Kip refuses to strip anyone, and leaves the battery that comes with the solar panel, so his capacity stays at 100. Rook's delivery is still allowed, since nobody is stripped for it.
+- **No shutdowns:** the first 0% ends the run at once, but the story goes on.
+- **Broken grid:** every other charger along the route is dead, and mending one costs 15% over 3 seconds. The station is spared, because it has its own generator.
+- **Balance pass:** the bot played the whole story with drains at 1, 1.5 and 2.2 times the normal rate. The metro was the one weak spot, with 2% left at 1.5 times for a player who frees Rook, so it has two more battery cells (now 21%). From the dam on, a careful player rarely drops below 70% of capacity. That is left as it is until real players have tried it.
+- **Performance:** a frame takes 1 to 2 ms on the development computer, of the 16 it may take. Nothing needed changing. Lighthouse gives 100 for performance and for accessibility, on mobile and desktop.

@@ -32,7 +32,9 @@ import {
 import { choiceLines } from '../story/endings';
 import { COUNTED_LOGS, HALL_LINES, type VoiceId } from '../story/voice';
 import { charge, drain, fraction } from '../systems/battery';
-import { updateCold } from '../systems/cold';
+import { updateCold, updateHeat } from '../systems/cold';
+import { isRun, keepsHandsClean, loseRun, updateBrokenCharger } from '../systems/runs';
+import { updateShelter } from '../systems/shelter';
 import { nightness, updateDaylight } from '../systems/daylight';
 import { think, thinkAgain } from '../systems/kiplog';
 import { updateCrew, updateMemory, type Memory } from '../systems/memory';
@@ -151,6 +153,9 @@ export interface Visit {
   swing: { t: number; from: { x: number; y: number } } | null; // Kip is in the air on Vesper's arm
   ice: Ice; // thin ice on the bay
   shells: number; // empty batteries counted in the basement
+  still: number; // seconds Kip has not moved
+  coilOn: boolean; // the heat coil is warming him up
+  lostRun: boolean; // this shutdown ended a hard run
   told: Set<string>; // things that are only said once per visit
   target: Obj | null; // the object the prompt is about
   ledge: { x: number; y: number }; // where Kip returns after a fall
@@ -189,13 +194,16 @@ export const newVisit = (): Visit => ({
   swing: null,
   ice: new Map(),
   shells: 0,
+  still: 0,
+  coilOn: false,
+  lostRun: false,
   told: new Set(),
   target: null,
   ledge: { x: 0, y: 0 },
 });
 
 export function startStory(game: Game): void {
-  game.save = newStorySave(game.save);
+  game.save = newStorySave(game.save, game.nextRun);
   enterArea(game, FIRST_AREA, { charge: BATTERY.storyStart });
   game.voice.say('SYS_REBOOT');
   think(game, 'gap');
@@ -261,7 +269,7 @@ export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
       return (c === '|' || c === ':') && isDoorOpen(game, c, x, y) ? '.' : c;
     },
   };
-  game.objs = spawnObjects(level, save.flags.resolved, save.flags.damFixed);
+  game.objs = spawnObjects(level, save.flags.resolved, save.flags.damFixed, save.run);
 
   const charger = chargerAt(game.objs, arrival.at);
   if (charger) charger.done = true; // Kip starts here, so it needs no introduction
@@ -397,6 +405,7 @@ export function updateStory(game: Game, dt: number): void {
   }
 
   updateCold(game);
+  updateHeat(game, dt);
   updateGlow(game, dt);
   updateChip(game, dt);
   updateSeedling(game, dt);
@@ -448,6 +457,7 @@ export function updateStory(game: Game, dt: number): void {
   if (kip.charge <= 0) {
     if (!kip.dead) {
       game.emit('shutdown');
+      loseRun(game);
       game.voice.say('SYS_SHUTDOWN');
     }
     kip.dead = true;
@@ -456,7 +466,7 @@ export function updateStory(game: Game, dt: number): void {
       game.end({
         kind: 'shutdown',
         title: SCREENS.shutdownTitle,
-        text: SCREENS.shutdownText(game.world.name),
+        text: SCREENS.shutdownText(game.world.name) + (visit.lostRun ? ` ${SCREENS.runLost}` : ''),
       });
     }
   }
@@ -494,15 +504,19 @@ function interact(game: Game, o: Obj, dt: number): void {
   switch (o.kind) {
     case 'charger':
       if (o.unpowered) {
+        if (o.broken) updateBrokenCharger(game, o, dt);
+        if (!o.unpowered) break;
         if (!o.wasNear && near(game, o, REACH.charger))
           game.toast(
-            o.socket
-              ? save.area === 'highway' || save.area === 'halden'
-                ? TEXT.solar_dead
-                : TEXT.board_dead
-              : save.area === 'highway'
-                ? TEXT.switch_dead
-                : TEXT.no_power,
+            o.broken
+              ? TEXT.charger_broken
+              : o.socket
+                ? save.area === 'highway' || save.area === 'halden'
+                  ? TEXT.solar_dead
+                  : TEXT.board_dead
+                : save.area === 'highway'
+                  ? TEXT.switch_dead
+                  : TEXT.no_power,
             4,
             'warn',
           );
@@ -747,6 +761,10 @@ function interact(game: Game, o: Obj, dt: number): void {
       updateBoard(game, o);
       break;
 
+    case 'shelter':
+      updateShelter(game, o);
+      break;
+
     case 'switch':
       if (o.done || !near(game, o, REACH.use)) break;
       showPrompt(game, o, 'flip');
@@ -883,13 +901,15 @@ const UPGRADES: Partial<Record<Upgrade, UpgradeInfo>> = {
 
 function takeUpgrade(game: Game, o: Obj, upgrade: Upgrade, text?: TextId): void {
   const info = UPGRADES[upgrade]!;
+  // A bigger battery always belonged to someone.
+  const clean = !!info.capacity && isRun(game.save, 'clean');
   o.done = true;
   game.save.upgrades[upgrade] = true;
-  game.kip.cap += info.capacity ?? 0;
+  if (!clean) game.kip.cap += info.capacity ?? 0;
   game.kip.arm = game.save.upgrades.arm;
   game.emit('upgrade');
   if (info.voice) game.voice.say(info.voice);
-  game.say(TEXT[text ?? info.text], 8);
+  game.say(TEXT[clean ? 'solar_clean' : (text ?? info.text)], 8);
   resolve(game, o);
 }
 
@@ -987,6 +1007,7 @@ function robotChoice(game: Game, o: Obj, who: 'cleaner' | 'walker'): void {
   const { kip, save, controls } = game;
   showPrompt(game, o, who);
   if (controls.pressed('act')) {
+    if (keepsHandsClean(game)) return;
     o.done = o.stripped = true;
     save.flags.salvageCount++;
     if (who === 'cleaner') {

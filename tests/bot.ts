@@ -112,6 +112,8 @@ export interface BotOptions {
   save?: SaveData; // start from here instead of a new story
   warden?: 'sneak' | 'trick' | 'thruster'; // trick for `act`, sneak otherwise
   limit?: number; // game seconds
+  run?: string; // a hard run
+  each?(game: Game): void; // before every step
   stopAfter?: string; // stop when Kip leaves this area
 }
 
@@ -123,7 +125,10 @@ export function playStory(options: BotOptions): BotResult {
   const controls = new Controls();
   const game = new Game(controls, { ended: (e) => (ending = e) }, save ? structuredClone(save) : emptySave());
   if (save) game.continueStory();
-  else game.startStory();
+  else {
+    game.nextRun = options.run ?? '';
+    game.startStory();
+  }
 
   const result = { minCharge: Infinity, wetSeconds: 0, falls: 0, areas: [] as string[] };
   let hop: Hop | null = null;
@@ -131,6 +136,7 @@ export function playStory(options: BotOptions): BotResult {
   let steps = 0;
   let duo: Generator<void> | null = null;
   for (; !ending && game.mode !== 'choice' && steps * LOOP.step < limit; steps++) {
+    options.each?.(game);
     const k = game.kip;
     const { area } = game.save;
     if (result.areas.at(-1) !== area) {
@@ -173,6 +179,7 @@ export function playStory(options: BotOptions): BotResult {
     );
     const needsTuning = area !== 'station' || warden === 'trick';
     const turning =
+      k.prompt === 'fixCharger' ||
       (['gate', 'rook', 'relay', 'janitor', 'gardener'].includes(k.prompt ?? '') && choice === 'act') ||
       (k.prompt === 'wardenDock' && warden === 'thruster');
     const door = isTrip(k.prompt ?? '') ? (k.prompt as Trip) : null;
@@ -181,7 +188,7 @@ export function playStory(options: BotOptions): BotResult {
       (door && !goes) ||
       k.prompt === 'wardenDock' ||
       k.prompt === 'reply' ||
-      ['board', 'mirror', 'valve'].includes(k.prompt ?? '') ||
+      ['board', 'mirror', 'valve', 'shelter', 'wakeShelter'].includes(k.prompt ?? '') ||
       !!k.prompt?.startsWith('over') ||
       (k.prompt === 'tune' && !needsTuning);
     const needed =

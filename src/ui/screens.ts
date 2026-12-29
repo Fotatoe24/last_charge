@@ -1,8 +1,10 @@
 import { bindTouchButton, bindTouchPad, type Action, type Controls } from '../core/input';
 import { assignKey, defaultKeys, keyLabel, mainKey, REMAPPABLE, withKeys, type KeyMap } from '../core/keys';
-import { TOUCH_SIZES } from '../core/save';
+import { RUN_IDS, TOUCH_SIZES } from '../core/save';
 import type { Clip, VoiceBackend } from '../core/voice';
 import type { Ending, Game } from '../game';
+import { hasHardRuns } from '../systems/runs';
+import { collectObjects, collectRadio } from '../systems/shelter';
 import { TRIPS } from '../systems/trips';
 import { AREA_ORDER, hasNewlyReachable, hasClosedGaps, isUnlocked, mapArea } from '../levels/areas';
 import {
@@ -13,6 +15,7 @@ import {
   CREDITS,
   ENDINGS,
   HUD,
+  RUNS,
   SCREENS,
   subtitle,
   TASKS,
@@ -40,6 +43,8 @@ export interface Screens {
   showEnding(ending: Ending): void;
   /** The last question of the story. */
   showChoice(options: readonly EndingId[]): void;
+  /** Inside a shelter. */
+  showShelter(): void;
   epilogueEnded(): void;
   /** Moves through and presses menu buttons with a gamepad. */
   navigate(actions: Action[]): void;
@@ -140,7 +145,8 @@ export function createScreens(
     game.startEndless(dailySeed(day), day);
   });
 
-  const startStory = play(() => game.newStory());
+  const startRun = (run = '') => play(() => game.newStory(run));
+  const startStory = startRun();
 
   /** Hides the browser's bars on a phone, and turns the screen where that is allowed. */
   const toggleFullscreen = () => {
@@ -162,7 +168,10 @@ export function createScreens(
       el('span', '', ...keys.flatMap((k) => [el('kbd', '', withKeys(k, game.keyName)), ' ']), what),
     );
     const items = [
-      item(SCREENS.newStory, saved ? confirmNewStory : startStory),
+      item(
+        SCREENS.newStory,
+        links.debugging || hasHardRuns(game.save) ? showRuns : saved ? confirmNewStory : startStory,
+      ),
       item(SCREENS.endless, showEndless),
       item(SCREENS.settings, () => showSettings(showMenu)),
     ];
@@ -212,6 +221,8 @@ export function createScreens(
       seen.includes(id) ? el('li', 'found', ENDINGS[id].title) : el('li', '', SCREENS.endingUnknown),
     );
     if (game.save.endingsSeen.includes(EPILOGUE_SEEN)) names.push(el('li', 'found', SCREENS.epilogue));
+    for (const id of RUN_IDS)
+      if (game.save.runsWon.includes(id)) names.push(el('li', 'found', RUNS[id].name));
     return el(
       'div',
       'endings',
@@ -298,6 +309,15 @@ export function createScreens(
         ...flags.map((f) => toggle(f, debug[f], (on) => (debug[f] = on))),
         toggle(SCREENS.debugLogs, debug.allLogs, (on) => (debug.allLogs = on)),
         el('label', 'setting', el('span', '', SCREENS.debugSalvage), salvage),
+        item(
+          SCREENS.debugRun,
+          () => {
+            const all = ['', ...RUN_IDS];
+            debug.run = all[(all.indexOf(debug.run) + 1) % all.length];
+            showDebug();
+          },
+          RUNS[debug.run]?.name ?? SCREENS.runNormal,
+        ),
       ),
       el('h3', '', SCREENS.debugJump),
       el(
@@ -309,6 +329,29 @@ export function createScreens(
         start('choice', SCREENS.debugChoice),
       ),
       el('div', 'row', button(SCREENS.back, showMenu, true)),
+    );
+  };
+
+  /** After the first ending: a normal story, or one with an extra rule. */
+  const showRuns = () => {
+    goBack = showMenu;
+    const about = el('div', 'reader');
+    about.setAttribute('aria-live', 'polite');
+    const runs = RUN_IDS.map((id) => {
+      const b = item(RUNS[id].name, startRun(id), game.save.runsWon.includes(id) ? SCREENS.runWon : '');
+      b.addEventListener('focus', () =>
+        about.replaceChildren(el('h3', '', RUNS[id].name), el('p', '', RUNS[id].detail)),
+      );
+      return b;
+    });
+    const normal = item(SCREENS.runNormal, startStory);
+    const back = item(SCREENS.back, showMenu);
+    for (const b of [normal, back]) b.addEventListener('focus', () => about.replaceChildren());
+    showSide(
+      SCREENS.runsTitle,
+      el('p', 'hint', game.hasStory ? SCREENS.runsErase : SCREENS.runsText),
+      el('nav', 'menu', normal, ...runs, back),
+      about,
     );
   };
 
@@ -335,7 +378,7 @@ export function createScreens(
         'nav',
         'menu',
         item(SCREENS.resume, resume),
-        ...(inStory ? [item(SCREENS.map, showMap), item(SCREENS.logs, showLogs)] : []),
+        ...(inStory ? [item(SCREENS.map, showMap), item(SCREENS.logs, () => showLogs(showPause))] : []),
         item(SCREENS.settings, () => showSettings(showPause)),
         item(SCREENS.quit, showMenu),
       ),
@@ -461,17 +504,18 @@ export function createScreens(
   };
 
   /** A found entry. The one under the marker is shown in `reader`. Voice logs can be played again for free. */
-  const logItem = ({ title, place, about, text, line }: LogEntry, reader: HTMLElement) => {
-    const label = (state: string) => (line ? `${about} · ${state}` : about);
+  const logItem = ({ title, place, about, text, line, sound }: LogEntry, reader: HTMLElement) => {
+    const label = (state: string) => (line || sound ? [about, state].filter(Boolean).join(' · ') : about);
     const read = () => reader.replaceChildren(el('h3', '', title), el('p', '', text));
     let playing: Clip | null = null;
     const b = item(
       place,
       () => {
         const wasPlaying = playing !== null && playing === replay;
-        if (!line) return;
+        if (!line && !sound) return;
         replay?.stop();
         replay = null;
+        if (!line) return game.emit(sound!);
         if (wasPlaying) return;
         const clip = links.voices.start(line);
         replay = playing = clip;
@@ -491,11 +535,11 @@ export function createScreens(
     return b;
   };
 
-  const showLogs = () => {
-    goBack = showPause;
+  const showLogs = (from: () => void) => {
+    goBack = from;
     const entries = collectLogs(game.save);
     const own = kipLogEntry(game.save);
-    const back = item(SCREENS.back, showPause);
+    const back = item(SCREENS.back, from);
     if (!entries.length && !own) {
       showSide(SCREENS.logsTitle, el('p', 'hint', SCREENS.logsEmpty), el('nav', 'menu', back));
       return;
@@ -518,6 +562,44 @@ export function createScreens(
       ),
     );
     showSide(SCREENS.logsTitle, list, el('nav', 'menu', back), reader);
+  };
+
+  const showShelter = () => {
+    goBack = resume;
+    const { save } = game;
+    const radio = collectRadio(save);
+    const objects = collectObjects(save);
+    const logs = collectLogs(save).filter((e) => e.kind !== 'choice');
+    const shelf = (title: string, entries: LogEntry[], empty: string) => () => {
+      goBack = showShelter;
+      const back = item(SCREENS.back, showShelter);
+      const reader = el('div', 'reader');
+      reader.setAttribute('aria-live', 'polite');
+      if (!entries.length) return showSide(title, el('p', 'hint', empty), el('nav', 'menu', back));
+      const list = entries.map((e) => logItem(e, reader));
+      showSide(title, el('div', 'menu log-list', ...list), el('nav', 'menu', back), reader);
+    };
+    showSide(
+      SCREENS.shelterTitle,
+      batteryGauge(),
+      el('p', 'hint', SCREENS.shelterText),
+      el(
+        'nav',
+        'menu',
+        item(SCREENS.shelterLogs, () => showLogs(showShelter), String(logs.length)),
+        item(
+          SCREENS.shelterRadio,
+          shelf(SCREENS.shelterRadio, radio, SCREENS.radioEmpty),
+          String(radio.length),
+        ),
+        item(
+          SCREENS.shelterObjects,
+          shelf(SCREENS.shelterObjects, objects, SCREENS.shelterEmpty),
+          String(objects.length),
+        ),
+        item(SCREENS.shelterLeave, resume),
+      ),
+    );
   };
 
   const showMap = () => {
@@ -588,6 +670,7 @@ export function createScreens(
       el('p', '', text),
       el('dl', 'credits', ...credits),
       endingsList(),
+      ...(game.save.run ? [el('p', 'stat', SCREENS.runDone(RUNS[game.save.run].name))] : []),
       ...(game.epilogueWaits ? [el('p', 'radio-on', SCREENS.radioOn)] : []),
       el(
         'div',
@@ -621,7 +704,7 @@ export function createScreens(
     else if (game.playing) showPause();
     else goBack();
   };
-  return { back, showMenu, showChoice, showEnding, epilogueEnded, navigate };
+  return { back, showMenu, showChoice, showEnding, showShelter, epilogueEnded, navigate };
 }
 
 function createTouchButtons(controls: Controls): HTMLElement {

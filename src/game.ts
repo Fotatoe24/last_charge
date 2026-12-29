@@ -54,6 +54,8 @@ export interface Ending {
 /** Side effects the game asks for. The browser supplies them; tests can leave them out. */
 export interface GameHooks {
   ended?(ending: Ending): void;
+  /** Kip opened a shelter. The game waits meanwhile. */
+  shelter?(): void;
   /** Vesper asked the last question: show the possible answers. */
   choice?(options: readonly EndingId[]): void;
   sound?(sound: Sound, strength: number): void;
@@ -101,6 +103,7 @@ export class Game {
   readonly kipLog = new KipLog();
   intro: Intro | null = null;
   readonly voice: VoicePlayer;
+  nextRun = ''; // the hard run the next new story will be
   private lastPct = 1;
   spark: Spark | null = null; // the drone, once Kip has shared charge with it
   wet = false; // standing in deep water
@@ -189,6 +192,11 @@ export class Game {
     this.mode = this.pausedMode;
     this.voice.resume();
   }
+  openShelter(): void {
+    if (!this.hooks.shelter) return;
+    this.pause();
+    this.hooks.shelter();
+  }
   /** Leaves a paused game for the title. A story continues from its last save. */
   quit(): void {
     if (this.mode === 'paused' && this.pausedMode === 'endless') recordBest(this);
@@ -229,7 +237,8 @@ export class Game {
   }
 
   /** A new story, starting with the opening narration. The old save stays until the story itself begins. */
-  newStory(): void {
+  newStory(run = ''): void {
+    this.nextRun = run;
     this.controls.endStep();
     this.voice.stop();
     this.mode = 'intro';

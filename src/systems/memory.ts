@@ -4,6 +4,7 @@ import type { Game } from '../game';
 import { near, resolve, showPrompt } from '../modes/story';
 import { TEXT } from '../story/dialogue';
 import { charge } from './battery';
+import { keepsHandsClean } from './runs';
 import { think } from './kiplog';
 
 /** Kip finds his old crew, and the part of his memory that was wiped. He stands still and uses no power. */
@@ -53,6 +54,7 @@ function crewChoice(game: Game, crew: Obj): void {
   const { kip, save, controls } = game;
   showPrompt(game, crew, 'crew');
   if (controls.pressed('act')) {
+    if (keepsHandsClean(game)) return;
     crew.done = crew.stripped = true;
     save.flags.salvageCount += BATTERY.crewSize;
     save.flags.crewState = 'stripped';

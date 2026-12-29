@@ -4,6 +4,7 @@ import type { Game } from '../game';
 import { holdJob, near, resolve, showPrompt } from '../modes/story';
 import { TEXT } from '../story/dialogue';
 import { charge } from './battery';
+import { keepsHandsClean } from './runs';
 
 /** The scrapyard robot under the collapsed ceiling: free it, or take its battery. */
 export function updateRook(game: Game, o: Obj, dt: number): void {
@@ -22,6 +23,7 @@ export function updateRook(game: Game, o: Obj, dt: number): void {
   if (!near(game, o, REACH.rook)) return;
   showPrompt(game, o, 'rook');
   if (controls.pressed('alt')) {
+    if (keepsHandsClean(game)) return;
     finish(game, o, 'stripped');
     kip.cap += BATTERY.rookCapacity;
     charge(kip, BATTERY.rookCapacity);

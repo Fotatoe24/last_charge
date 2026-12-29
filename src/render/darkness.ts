@@ -3,6 +3,7 @@ import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { isHeld } from '../systems/roof';
 import { fraction } from '../systems/battery';
+import { isShelterLit } from '../systems/shelter';
 import { beamShape } from './searchlight';
 import { H, sx, TS, W, type Ctx, type View } from './draw';
 
@@ -93,6 +94,7 @@ export function drawDarkness(v: View, game: Game, amount: number): void {
       shine(v, o.x + 0.6, o.floor - 2.6, 1.5, 0.9);
       shine(v, o.x + 2.9, o.floor - 3.3, 1.5, 0.45);
     }
+    if (o.kind === 'shelter' && isShelterLit(game, o)) shine(v, o.x + 0.5, o.floor - 1.5, 2.6, 0.85);
     const glow = GLOWS[o.kind];
     if (glow) shine(v, o.x + (o.kind === 'exit' ? 1 : 0.5), o.floor - glow[0], glow[1], glow[2]);
     // Rook's lamp, high enough to show how big it is

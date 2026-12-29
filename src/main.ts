@@ -35,6 +35,7 @@ const debugging = new URLSearchParams(location.search).has('debug');
 const hooks: GameHooks = {
   ended: (ending) => screens.showEnding(ending),
   epilogueEnded: () => screens.epilogueEnded(),
+  shelter: () => screens.showShelter(),
   choice: (options) => screens.showChoice(options),
   sound: (sound, strength) => audio.play(sound, strength),
   save: debugging ? () => {} : writeSave,

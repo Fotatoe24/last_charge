@@ -1,3 +1,4 @@
+import { winRun } from '../systems/runs';
 import type { Controls } from '../core/input';
 import { FINALE, SIGNAL, STORY } from '../core/tuning';
 import { createKip, type Kip } from '../entities/kip';
@@ -469,6 +470,7 @@ function showCard(game: Game, f: Finale): void {
   f.prompt = null;
   f.goal = null;
   if (!save.endingsSeen.includes(f.id)) save.endingsSeen.push(f.id);
+  winRun(save);
   game.persist();
   voice.stop();
   for (const id of closingLines(f.id, save)) voice.say(id);

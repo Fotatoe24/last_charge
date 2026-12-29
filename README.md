@@ -21,7 +21,9 @@ A quiet 2D platformer for the browser. Kip, a small rooftop maintenance robot, w
 
 Keys can be changed under Settings → Keys. The thruster, the scanner, the overload and other robots to steer are found along the way.
 
-**Tips:** stand still at a charger until the battery is full. Chargers are also save points. In the dark, a fuller battery lights up more. If Spark is with you, the switch key sends it ahead from the metro on.
+**Tips:** stand still at a charger until the battery is full. Chargers are also save points. In the dark, a fuller battery lights up more. If Spark is with you, the switch key sends it ahead from the metro on. In the cold, keep an eye on the heat meter: a frozen Kip hops lower.
+
+**Hard runs** open under New story after the first ending: Clean hands, No shutdowns and Broken grid.
 
 Settings also has separate volumes, subtitles, reduced motion, a high-contrast battery and the size of the touch buttons. On a phone, play in landscape.
 

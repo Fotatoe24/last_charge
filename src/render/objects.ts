@@ -25,6 +25,7 @@ import { areTripsOpen, isDelivered, tripOf, type Trip } from '../systems/trips';
 import { drawPart, drawStationDish, drawTripDoor } from './trips';
 import { drawDisplay, drawQuarantineSign } from './warden';
 import { drawSwitch, drawZaps } from './spark';
+import { drawShelter } from './shelter';
 import { drawPackage, drawPhotoCar, drawRollCall, drawWorker } from './workers';
 import { H, label, P, rr, sx, tileColors, TS, W, type Ctx, type View } from './draw';
 
@@ -49,6 +50,7 @@ export function drawObjects(v: View, game: Game): void {
     if (isHidden(game, o)) continue;
     const g = o.floor * TS;
     if (o.look === 'gasStation') drawGasStation(ctx, x, g);
+    if (o.kind === 'shelter') drawShelter(v, game, o);
     if (o.kind === 'charger') {
       drawCharger(v, o.x, o.floor, !o.wet && !o.unpowered);
       if (o.unpowered) label(ctx, LABELS.noPower, x + 0.5 * TS, g - 2.8 * TS);

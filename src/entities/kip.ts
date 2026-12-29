@@ -28,6 +28,8 @@ export interface Kip extends Body, Battery {
   numb: number; // seconds until the magnet grip works again after a surge
   symbol: Reply | null; // on his screen, in place of his eyes
   load: number; // 0 to 1: how heavy what he carries is
+  heat: number; // 1 warm, 0 frozen
+  stiff: number; // 0 to 1: how much the cold slows his joints
   leap: number; // tiles per second, while an Overload carries him through the air
   hot: boolean; // after an Overload
   wind: number; // tiles per second it pushes him
@@ -65,6 +67,8 @@ export function createKip(x: number, floorRow: number, charge: number, cap: numb
     numb: 0,
     symbol: null,
     load: 0,
+    heat: 1,
+    stiff: 0,
     leap: 0,
     hot: false,
     wind: 0,
@@ -153,6 +157,9 @@ function onIce(k: Kip, world: World): boolean {
   return under === '^' || under === 'i';
 }
 
+/** Stiff joints and a heavy load do not add up, so every gap stays possible. */
+const hampered = (k: Kip): number => Math.max(k.load, k.stiff);
+
 function walk(k: Kip, controls: Controls, ice: boolean, dt: number): void {
   const dir = k.charge > 0 ? Number(controls.held('right')) - Number(controls.held('left')) : 0;
   if (k.leap !== 0) {
@@ -171,7 +178,7 @@ function walk(k: Kip, controls: Controls, ice: boolean, dt: number): void {
     k.vx *= Math.pow(ice ? ICE.friction : KIP.friction, dt);
     if (Math.abs(k.vx) < KIP.stopSpeed) k.vx = 0;
   }
-  const fastest = KIP.maxSpeed * (1 - LOAD.walk * k.load);
+  const fastest = KIP.maxSpeed * (1 - LOAD.walk * hampered(k));
   k.vx = Math.max(-fastest, Math.min(fastest, k.vx));
 }
 
@@ -184,7 +191,7 @@ function jump(k: Kip, controls: Controls, rules: KipRules, dt: number): boolean 
   k.coyote -= dt;
 
   if (k.buffer > 0 && (k.ground || k.coyote > 0) && k.charge > 0) {
-    k.vy = KIP.hopVelocity * (1 - LOAD.hop * k.load);
+    k.vy = KIP.hopVelocity * (1 - LOAD.hop * hampered(k));
     k.ground = false;
     k.coyote = 0;
     k.buffer = 0;

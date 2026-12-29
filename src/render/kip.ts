@@ -107,6 +107,15 @@ export function drawKip(v: View, k: Kip): void {
   ctx.fillRect(0.12 * t, 0.05 * t, 0.6 * t, 0.06 * t);
   ctx.restore();
   rr(ctx, 0, 0, 1.0 * t, 1.36 * t, 0.3 * t, null, P.out, lw);
+  if (k.stiff > 0) {
+    // Frost, from the top down
+    ctx.fillStyle = `rgba(228,241,250,${(0.35 + 0.5 * k.stiff).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.roundRect(0.05 * t, 0.03 * t, 0.9 * t, 0.12 * t, 0.06 * t);
+    for (let i = 0; i < 5; i++)
+      ctx.roundRect((0.1 + i * 0.17) * t, 0.08 * t, 0.08 * t, (0.08 + ((i * 7) % 4) * 0.06 * k.stiff) * t, 4);
+    ctx.fill();
+  }
   if (k.insulated) {
     // Insulated shell: a padded wrap with a glowing coil
     rr(ctx, -0.02 * t, 0.94 * t, 1.04 * t, 0.26 * t, 0.1 * t, '#5f7a8c', P.out, 2);

@@ -74,6 +74,8 @@ export const DRAIN = {
   gate: 30, // the whole job, spread over the time it takes
   overload: 25,
   valve: 4,
+  shelter: 5, // waking one up
+  fixCharger: 15, // in a Broken grid run
   fall: 3,
   story: { idle: 0.2, walk: 1.6 },
   endless: { idle: 0.8, walk: 1.4 },
@@ -124,6 +126,7 @@ export const STORY = {
   gateHold: 10,
   relayHold: 8,
   sweepHold: 2.5,
+  fixHold: 3,
   nearSpawn: 6, // a checkpoint before this column is the start of the area
   waterHold: 4,
   fetchTime: 3.5, // how long Spark is gone in the vent
@@ -626,3 +629,22 @@ export const BOARD = {
   spare: 5,
   earthed: 1.7, // how much longer the storm waits with the earth rod on
 } as const;
+
+/** The second meter in the cold. 1 is warm, 0 is frozen stiff. Rates are per second. */
+export const HEAT = {
+  lasts: 18, // seconds from warm to frozen
+  lastsCoil: 40,
+  storm: 1.5, // faster in a gust or a blizzard
+  vent: 0.6,
+  charger: 0.6, // also a lit shelter
+  sun: 0.15,
+  coil: 0.3, // standing still with the heat coil
+  coilCost: 1.2,
+  coilFrom: 0.6, // it does not bother above this
+  still: 0.4, // seconds of standing still until it starts
+  spare: 15, // the coil leaves Kip this much
+  stiffFrom: 0.4, // his joints stiffen below this; at 0 they are as bad as the heaviest load
+} as const;
+
+/** Maintenance shelters. */
+export const SHELTER = { spare: 3, blink: 1.2, charger: 4 } as const;

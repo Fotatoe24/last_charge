@@ -21,6 +21,7 @@ export interface DebugOptions {
   crewSpared: boolean; // their ID tags, not their batteries
   partsFound: boolean; // the three generator parts, the last one not yet shown to Vesper
   allLogs: boolean;
+  run: string;
 }
 
 export const debugDefaults = (): DebugOptions => ({
@@ -49,6 +50,7 @@ export const debugDefaults = (): DebugOptions => ({
   crewSpared: false,
   partsFound: false,
   allLogs: false,
+  run: '',
 });
 
 /** A save at the start of `area`. `choice` is the radio room with the generator running. */
@@ -77,7 +79,7 @@ export function debugSave(old: SaveData, target: AreaId | 'choice', options: Deb
   const at = target === 'choice' ? level.markers.filter((m) => m.char === 'C').at(-1)! : level.spawn;
   const capacity = upgrades.solar ? 125 : 100;
   return {
-    ...newStorySave(old),
+    ...newStorySave(old, options.run),
     area,
     furthest: 'station',
     checkpoint: { area, x: at.x },

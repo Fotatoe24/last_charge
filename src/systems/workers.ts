@@ -6,6 +6,7 @@ import { holdJob, near, resolve, showPrompt } from '../modes/story';
 import { TEXT, type TextId } from '../story/dialogue';
 import { charge, drain } from './battery';
 import { think, thinkAgain, unitLog } from './kiplog';
+import { keepsHandsClean } from './runs';
 
 type Worker = Extract<Obj, { kind: 'worker' }>;
 
@@ -83,6 +84,7 @@ export function updateWorker(game: Game, o: Worker, dt: number): void {
 
     case 'gardener':
       if (alt && o.progress === 0) {
+        if (keepsHandsClean(game)) return;
         o.stripped = true;
         save.flags.salvageCount++;
         charge(kip, BATTERY.walkerCharge);

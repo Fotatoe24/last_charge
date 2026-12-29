@@ -5,8 +5,8 @@ import { isGlowing } from '../systems/glow';
 import { isCold } from '../systems/cold';
 import { inDanger } from '../systems/lightning';
 import { drawMagnet } from './metro';
-import { KIP_LOG, SCOUT } from '../core/tuning';
-import { HUD, KIP_LOGS, PROMPTS, subtitle, TASKS, type Prompt } from '../story/dialogue';
+import { HEAT, KIP_LOG, SCOUT } from '../core/tuning';
+import { HUD, KIP_LOGS, PROMPTS, RUNS, subtitle, TASKS, type Prompt } from '../story/dialogue';
 import { bestFor } from '../modes/endless';
 import { blinkedOff, fraction, level, type Level } from '../systems/battery';
 import { barsShown } from '../systems/signal';
@@ -96,7 +96,8 @@ function drawStatus(v: View, game: Game): void {
   const jammed = isJammed(game);
   const cold = isCold(game);
   const windy = k.wind !== 0;
-  if (cold || glowing || danger || jammed || windy || k.load > 0) {
+  if (world.cold && !run) drawHeat(v, k.heat, k.stiff > 0, game.visit.coilOn);
+  if (cold || glowing || danger || jammed || windy || k.load > 0 || k.stiff > 0) {
     const chip = danger
       ? HUD.surge
       : jammed
@@ -107,10 +108,12 @@ function drawStatus(v: View, game: Game): void {
             ? HUD.gust
             : cold
               ? HUD.cold
-              : HUD.load;
+              : k.load > 0
+                ? HUD.load
+                : HUD.stiff;
     ctx.font = '600 15px Inter, sans-serif';
     rr(ctx, 336, 22, ctx.measureText(chip).width + 28, 34, 10, 'rgba(14,15,20,.78)');
-    ctx.fillStyle = danger || glowing || jammed || (!windy && !cold) ? P.amber : '#a8d8f0';
+    ctx.fillStyle = danger || glowing || jammed || (!windy && !cold && k.load > 0) ? P.amber : '#a8d8f0';
     ctx.textAlign = 'left';
     ctx.fillText(chip, 350, 44);
   }
@@ -124,7 +127,8 @@ function drawStatus(v: View, game: Game): void {
   // task + area
   // The snow is nearly as light as the text, so it gets a dark plate.
   const best = run ? Math.max(bestFor(game.save, run.day), Math.floor(run.maxX)) : 0;
-  const small = run ? HUD.best(best) : world.name;
+  const rule = RUNS[game.save.run]?.name;
+  const small = run ? HUD.best(best) : rule ? HUD.areaInRun(world.name, rule) : world.name;
   const large = run ? HUD.metres(Math.floor(run.maxX)) : HUD.task(TASKS[game.task]);
   if (run || PALE.has(world.theme)) {
     ctx.font = '700 24px "Chakra Petch", sans-serif';
@@ -143,6 +147,19 @@ function drawStatus(v: View, game: Game): void {
     ctx.fillStyle = '#ffb648';
     ctx.fillText(HUD.thruster, W - 30, 98);
   }
+}
+
+/** The second meter, only in the cold. The mark shows where Kip's joints start to stiffen. */
+function drawHeat({ ctx }: View, heat: number, stiff: boolean, coilOn: boolean): void {
+  rr(ctx, 336, 60, 186, 26, 9, 'rgba(14,15,20,.78)', coilOn ? '#ff8a5a' : undefined, 2);
+  ctx.font = '700 14px "Chakra Petch", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = stiff ? '#a8d8f0' : '#ffb08a';
+  ctx.fillText(HUD.heat, 346, 78);
+  rr(ctx, 390, 67, 122, 12, 4, '#20232a', '#4a5060', 2);
+  if (heat > 0.02) rr(ctx, 392, 69, 118 * heat, 8, 3, stiff ? '#a8d8f0' : '#ff8a5a');
+  ctx.fillStyle = '#eef0f3';
+  ctx.fillRect(392 + 118 * HEAT.stiffFrom - 1, 65, 2, 16);
 }
 
 /** High contrast: stripes at a middling charge, a dotted line at a low one. */

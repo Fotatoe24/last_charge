@@ -102,7 +102,8 @@ export const TEXT = {
   dam_intro: 'The hydro dam. The lights are on. Something here is still running.',
   relay_intro: 'Relay hill. The storm here never stops. It keeps the chargers full, for free.',
   relay_hint: 'Lightning runs through anything metal. It hums before a strike. Be off it by then.',
-  pass_intro: 'The frozen pass. The cold doubles every drain. Look for warm vents, and keep moving.',
+  pass_intro:
+    'The frozen pass. The cold doubles every drain and stiffens Kip’s joints. Go from one warm vent to the next.',
   halden_intro:
     'Port Halden. Thousands waited here, under the light of the station. The lanterns are still on.',
   station_intro: 'The research station. Snow up to the windows. Inside, one light is still on.',
@@ -113,6 +114,18 @@ export const TEXT = {
   lighthouse_intro:
     'The frozen bay. The lighthouse is on the far side. Between here and there, the ice is thin in places.',
   antenna_intro: 'The antenna field, along the cliffs. The wind comes in gusts. So does the lightning.',
+
+  // Shelters, heat and hard runs
+  shelter_lit:
+    'A maintenance shelter, built for units like Kip. The lamp comes on. There is a radio, and room for what he has collected.',
+  shelter_poor: 'Not enough charge. The shelter would take 5%. Fill up at the charger first.',
+  stiff: 'Kip’s joints are freezing stiff. Shorter hops, slower steps. Find a warm vent or a charger.',
+  stiff_coil: 'Kip’s joints are freezing stiff. Stand still, and the heat coil warms him up.',
+  clean_hands: 'Clean hands. Kip takes nothing from another robot.',
+  solar_clean:
+    'A solar panel. Kip leaves the battery where it is. Stand still in sunlight to charge 3% a second.',
+  charger_broken: 'A dead charger. The grid is broken, but Kip could mend this one.',
+  charger_poor: 'Not enough charge. The repair would take 15%.',
 
   // Notes and logs
   f1_note: 'A cold coffee and a note: “Back Monday.” The date on it is years old.',
@@ -363,7 +376,8 @@ export const TEXT = {
   booster_got: 'Kip hears farther now. Somewhere close by, a terminal that was silent starts to whisper.',
   surge: 'The surge throws Kip off the metal. −12% charge. Wait for a strike, then go.',
   shaft_stuck: 'The shaft hatch is stiff. It takes two arms. There was a depot back there.',
-  heatcoil_got: 'Insulated shell and heat coil. The cold no longer drains extra charge.',
+  heatcoil_got:
+    'Insulated shell and heat coil. The cold no longer drains extra charge. Stand still to warm up, for a little charge.',
   storm: 'Through the blizzard, on the northern coast: one small light, blinking. The station.',
   scanner_got:
     'Press {scan} to scan. It burns 1.5% a second and shows parts, hidden rooms and walls that aren’t there.',
@@ -555,6 +569,9 @@ export const PROMPTS = {
   callVesper: { options: [{ key: 'E', text: 'call on the radio' }] },
   takeScanner: { options: [{ key: 'E', text: 'take its scanner' }] },
   takeSync: { options: [{ key: 'E', text: 'take the Sync link' }] },
+  wakeShelter: { options: [{ key: 'E', text: 'power the shelter (−5%)' }] },
+  shelter: { options: [{ key: 'E', text: 'open the shelter' }] },
+  fixCharger: { options: [{ key: 'E', text: 'hold to repair the charger (−15%)', hold: true }] },
   mirror: { options: [{ key: 'E', text: 'turn the mirror' }] },
   valve: { options: [{ key: 'E', text: 'hold to open the valve (−4%)', hold: true }] },
   board: { options: [{ key: 'E', text: 'split the power' }] },
@@ -644,6 +661,9 @@ export const HUD = {
   metres: (m: number) => `${m} m`,
   task: (task: string) => `TASK: ${task}`,
   cold: 'COLD · drain ×2',
+  stiff: 'STIFF · short hops',
+  heat: 'HEAT',
+  areaInRun: (area: string, run: string) => `${area} · ${run}`,
   glow: 'DARK · walking ×1.5',
   surge: 'METAL HUMMING · get off',
   load: 'HEAVY · short hops, more drain',
@@ -849,6 +869,62 @@ export function choicesSummary(f: SummaryFlags, logs: number): string {
 export const ZONE_NAMES = ['The rooftops', 'The highway', 'The dam', 'The snow'] as const;
 export const zoneReached = (m: number, name: string) => `${m} m. ${name}.`;
 
+/** What the shelter's radio can be tuned to. */
+export const RADIO_NAMES = {
+  signal: 'The signal',
+  car: 'Car radio',
+  beacon: 'The second signal',
+  decoded: 'The signal, decoded',
+  relay: 'Relay station 4',
+  walker: 'A radio in the snow',
+  walkerTaken: 'The walker’s radio',
+  allClear: 'The all-clear',
+  dish: 'The station’s dish',
+  aurora: 'Below everything else',
+} as const;
+export const RADIO_TEXTS = {
+  signal: 'Three beeps, then silence. It comes from the north, and it has never missed a beat.',
+  beacon: 'It never stops for breath. The mast in the yard is still calling robots to bay 1.',
+  relay: 'The same three beeps, going the other way now: south, past the dam, past the city.',
+  walker: 'Very faint. Somewhere in the pass, a robot that stopped long ago is still passing it on.',
+  walkerTaken: 'The radio is inside Kip now. When he listens to it, he hears himself.',
+  allClear: 'Three tones, then silence. For the Warden, the lockdown is over.',
+} as const;
+
+/** What Kip has collected, and what he sees in it. */
+export const OBJECT_NAMES = {
+  drawings: 'Nell’s drawings',
+  package: 'Package 104',
+  seedling: 'The seedling',
+  tags: 'Four ID tags',
+  crown: 'A paper crown',
+  chip: 'Pip’s memory chip',
+} as const;
+export const OBJECT_TEXTS = {
+  drawings: 'A girl, a round little robot, and always an arrow. All of them point north.',
+  package: 'New chalks, and a card. “For Nell, 8 today.” Status: PENDING.',
+  seedling: 'Two leaves. It leans toward the lamp.',
+  tags: 'K2R. K3L. K4T. K5M. Kip keeps them in the order they used to stand in.',
+  crown: 'Made to fit something small and round. It is a little too small for Kip.',
+  chip: 'Smaller than a fingernail, and warm. “Pip is driving.” All of it is in there.',
+} as const;
+
+/** Hard runs, keyed by their id in the save. */
+export const RUNS: Readonly<Record<string, { name: string; detail: string }>> = {
+  clean: {
+    name: 'Clean hands',
+    detail: 'Kip strips no one, so his battery never grows.',
+  },
+  steady: {
+    name: 'No shutdowns',
+    detail: 'The run is lost the first time the battery hits 0%.',
+  },
+  grid: {
+    name: 'Broken grid',
+    detail: 'Every other charger is dead. Mending one takes 15% charge.',
+  },
+};
+
 export const SKIP_INTRO = '{act} · skip';
 
 /** Headings in the Logs viewer. */
@@ -860,6 +936,8 @@ export const LOG_KINDS = {
   robot: 'Last task',
   choice: 'Choice',
   kip: 'Kip’s log',
+  radio: 'Radio',
+  object: 'Collected',
 } as const;
 export const choiceSentence = (entry: string) => `You ${CHOICE_SUMMARY[entry]}.`;
 
@@ -900,6 +978,22 @@ export const SCREENS = {
     `The daily run of ${date} is the same for everyone.` + (best ? ` Best on any day: ${best} m.` : ''),
   retry: 'Try again',
   menu: 'Menu',
+
+  runsTitle: 'New story',
+  runsText: 'Kip has been to the end once. A hard run plays the same story with one more rule.',
+  runsErase: 'Starting erases your current story. Endings found and your Endless bests are kept.',
+  runNormal: 'Normal',
+  runWon: 'Won',
+  runLost: 'The hard run is lost. The story goes on without it.',
+  runDone: (name: string) => `Hard run won: ${name}.`,
+  shelterTitle: 'Shelter',
+  shelterText: 'The story is saved. The battery rests while Kip is in here.',
+  shelterLogs: 'Memory archive',
+  shelterRadio: 'Radio',
+  shelterObjects: 'Collected',
+  shelterLeave: 'Go on',
+  shelterEmpty: 'The shelf is still empty.',
+  radioEmpty: 'Nothing but noise so far.',
 
   confirmTitle: 'Start over?',
   confirmText: 'This erases your current story. Endings found and your Endless bests are kept.',
@@ -945,6 +1039,7 @@ export const SCREENS = {
   debug: 'Debug',
   debugText: 'Nothing done here is saved.',
   debugSalvage: 'Robots stripped',
+  debugRun: 'Hard run',
   debugLogs: 'All voice logs heard',
   debugJump: 'Start at',
   debugChoice: 'Final choice',

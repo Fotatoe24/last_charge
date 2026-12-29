@@ -1,3 +1,4 @@
+import type { Sound } from '../core/audio';
 import type { SaveData } from '../core/save';
 import { AREA_META, LOG_AREAS } from '../levels/areas';
 import { AREA_NAMES, CHOICE_SUMMARY, choiceSentence, LOG_KINDS, speakerOf, TEXT } from '../story/dialogue';
@@ -10,6 +11,7 @@ export interface LogEntry {
   place: string;
   about: string; // what it is, or who is speaking
   text: string;
+  sound?: Sound; // what a frequency sounds like
   line?: VoiceLine; // voice logs can be played again
 }
 
