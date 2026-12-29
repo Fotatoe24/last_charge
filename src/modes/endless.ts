@@ -2,7 +2,7 @@ import { rng, type Rng } from '../core/rng';
 import { BATTERY, ENDLESS as T, STORY, VIEW, VIEW_COLS } from '../core/tuning';
 import { createKip } from '../entities/kip';
 import type { Game } from '../game';
-import { SCREENS, TASKS, TEXT } from '../story/dialogue';
+import { SCREENS, TEXT } from '../story/dialogue';
 import { charge } from '../systems/battery';
 
 export interface EndlessState {
@@ -80,6 +80,7 @@ export function enterEndless(game: Game, seed: number): void {
   generate(E, T.initialTiles);
   game.world = {
     width: Infinity,
+    name: SCREENS.endless,
     theme: 'endless',
     dark: false,
     outdoor: true,
@@ -88,7 +89,7 @@ export function enterEndless(game: Game, seed: number): void {
   };
   game.objs = [];
   game.kip = createKip(T.spawnX, STORY.floorRow, BATTERY.endlessStart, BATTERY.startCapacity);
-  game.task = TASKS.endless;
+  game.task = 'endless';
   game.cam = 0;
   game.fade = 1;
   game.mode = 'endless';
@@ -131,10 +132,10 @@ export function updateEndless(game: Game, dt: number): void {
 }
 
 function endRun(game: Game, title: string, metres: number): void {
-  const isBest = metres > game.best;
+  const isBest = metres > game.save.endlessBest;
   if (isBest) {
-    game.best = metres;
-    game.hooks.newBest?.(metres);
+    game.save.endlessBest = metres;
+    game.persist();
   }
-  game.end({ kind: 'run', title, text: SCREENS.runText(metres, game.best, isBest) });
+  game.end({ kind: 'run', title, text: SCREENS.runText(metres, game.save.endlessBest, isBest) });
 }

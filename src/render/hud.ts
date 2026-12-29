@@ -1,5 +1,5 @@
 import type { Game } from '../game';
-import { AREA_NAMES, HUD } from '../story/dialogue';
+import { HUD, TASKS } from '../story/dialogue';
 import { blinkedOff, fraction, level } from '../systems/battery';
 import { H, label, LEVEL_COLOR, P, rr, sx, TS, W, type Ctx, type View } from './draw';
 
@@ -27,10 +27,10 @@ export function drawHUD(v: View, game: Game): void {
   ctx.textAlign = 'right';
   ctx.font = '600 17px Inter, sans-serif';
   ctx.fillStyle = '#a7adba';
-  ctx.fillText(run ? HUD.distance : AREA_NAMES[world.theme], W - 30, 44);
+  ctx.fillText(run ? HUD.distance : world.name, W - 30, 44);
   ctx.font = '700 24px "Chakra Petch", sans-serif';
   ctx.fillStyle = run ? P.teal : '#eef0f3';
-  ctx.fillText(run ? HUD.metres(Math.floor(run.maxX)) : HUD.task(game.task), W - 30, 74);
+  ctx.fillText(run ? HUD.metres(Math.floor(run.maxX)) : HUD.task(TASKS[game.task]), W - 30, 74);
   if (run?.unlocked) {
     ctx.font = '600 15px Inter, sans-serif';
     ctx.fillStyle = '#ffb648';

@@ -1,12 +1,16 @@
 // All player-facing text, keyed by id.
 
 export const AREA_NAMES = {
-  storage: 'B1 · Storage room',
-  office: 'F1 · Offices',
-  break: 'F2 · Break room',
-  server: 'F3 · Server room',
+  b1_storage: 'B1 · Storage room',
+  f1_offices: 'F1 · Offices',
+  f2_break: 'F2 · Break room',
+  f3_server: 'F3 · Server room',
   roof: 'Roof · Panel 14',
-  endless: 'Endless rooftops',
+  downtown: 'Flooded downtown',
+  highway: 'Highway and suburbs',
+  dam: 'Hydro dam',
+  pass: 'Frozen pass',
+  station: 'Research station',
 } as const;
 
 export const TASKS = {
@@ -18,6 +22,7 @@ export const TASKS = {
   findSource: 'FIND SOURCE',
   endless: 'Go as far as you can',
 } as const;
+export type TaskId = keyof typeof TASKS;
 
 export const TEXT = {
   // Area intros
@@ -54,6 +59,8 @@ export const TEXT = {
 } as const;
 export type TextId = keyof typeof TEXT;
 
+export const resumed = (pct: number) => `Back online. Battery ${pct}%.`;
+
 export const leaveWarning = (pct: number) =>
   `Battery only ${pct}%. The next charger may be far. Going back to top up is safer.`;
 
@@ -80,24 +87,38 @@ export const HUD = {
   thruster: 'Thruster online',
 } as const;
 
-export const CHOICE_SUMMARY = {
-  cleaner_strip: 'stripped the cleaner',
-  cleaner_leave: 'left the cleaner whole',
-  crew_strip: 'stripped your old crew',
-  crew_leave: 'left your crew in peace',
-} as const;
-export type ChoiceId = keyof typeof CHOICE_SUMMARY;
+/** How each answered choice reads on the summary screen, keyed by its `resolved` entry. */
+export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
+  'f1_offices.R1#strip': 'stripped the cleaner',
+  'f1_offices.R1#leave': 'left the cleaner whole',
+  'roof.K1#strip': 'stripped your old crew',
+  'roof.K1#leave': 'left your crew in peace',
+};
 
 export const SCREENS = {
   title: 'Last Charge',
   titleText:
     'A small maintenance robot wakes up years after the world went quiet, with 4% battery and a faint signal somewhere north.',
-  story: 'Story · Act 1',
+  continue: 'Continue',
+  newStory: 'New story',
+  map: 'Map',
+  back: 'Back',
   endless: 'Endless rooftops',
   best: (m: number) => `Endless best: ${m} m`,
   retry: 'Try again',
   menu: 'Menu',
   playEndless: 'Play Endless',
+
+  confirmTitle: 'Start over?',
+  confirmText: 'This erases your current story. Endings found and your Endless best are kept.',
+  confirmYes: 'Erase and start',
+  confirmNo: 'Keep my story',
+
+  mapTitle: 'Map',
+  mapText: 'South to north. Travel to any area Kip has reached.',
+  mapHere: 'Kip is here',
+  mapLocked: 'Locked',
+  mapNew: 'Something new to reach',
 
   shutdownTitle: 'Kip shut down',
   shutdownText: (area: string) => `The battery hit 0% on ${area}. Reboot at the last charger with 30%.`,
@@ -107,8 +128,8 @@ export const SCREENS = {
     `Kip made it ${m} m across the rooftops.` + (isBest ? ' New best!' : ` Best: ${best} m.`),
 
   actTitle: 'Act 1 complete',
-  actText: (choices: readonly ChoiceId[], logs: number) => {
-    const made = choices.map((c) => CHOICE_SUMMARY[c]).join(' and ');
+  actText: (resolved: readonly string[], logs: number) => {
+    const made = resolved.flatMap((id) => CHOICE_SUMMARY[id] ?? []).join(' and ');
     return (
       'Kip climbs down the fire escape and heads north, toward the signal. ' +
       (made ? `You ${made}. ` : '') +

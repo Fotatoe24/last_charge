@@ -1,18 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { Controls } from '../src/core/input';
+import type { SaveData } from '../src/core/save';
 import { BATTERY, LOOP } from '../src/core/tuning';
 import { Game, type Ending } from '../src/game';
 import { generate, newEndless } from '../src/modes/endless';
 
 function setup() {
   const endings: Ending[] = [];
-  const bests: number[] = [];
+  const saves: SaveData[] = [];
   const controls = new Controls();
-  const game = new Game(controls, { ended: (e) => endings.push(e), newBest: (m) => bests.push(m) });
+  const game = new Game(controls, {
+    ended: (e) => endings.push(e),
+    save: (s) => saves.push(structuredClone(s)),
+  });
   const run = (seconds: number) => {
     for (let t = 0; t < seconds; t += LOOP.step) game.update(LOOP.step);
   };
-  return { game, controls, endings, bests, run };
+  return { game, controls, endings, saves, run };
 }
 
 describe('story', () => {
@@ -44,13 +48,13 @@ describe('endless', () => {
   });
 
   it('ends the run on a fall and records the best distance', () => {
-    const { game, controls, endings, bests, run } = setup();
+    const { game, controls, endings, saves, run } = setup();
     game.startEndless(1);
     controls.press('right');
     run(6);
     expect(endings.map((e) => e.kind)).toEqual(['run']);
-    expect(bests).toEqual([game.best]);
-    expect(game.best).toBeGreaterThan(5);
+    expect(saves.at(-1)?.endlessBest).toBe(game.save.endlessBest);
+    expect(game.save.endlessBest).toBeGreaterThan(5);
   });
 
   it('gives lift from the thruster only once it is unlocked', () => {

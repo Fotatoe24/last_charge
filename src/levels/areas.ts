@@ -1,0 +1,60 @@
+import type { SaveData } from '../core/save';
+import type { TextId } from '../story/dialogue';
+import { parseLevel, type Level } from '../world/parser';
+
+/** The whole route, south to north. Areas without a level file yet stay locked on the map. */
+export const AREA_ORDER = [
+  'b1_storage',
+  'f1_offices',
+  'f2_break',
+  'f3_server',
+  'roof',
+  'downtown',
+  'highway',
+  'dam',
+  'pass',
+  'station',
+] as const;
+export type AreaId = (typeof AREA_ORDER)[number];
+export const FIRST_AREA: AreaId = AREA_ORDER[0];
+
+export interface AreaMeta {
+  /** Shown a few seconds after the intro on the first visit. */
+  hint?: TextId;
+  /** Texts for notes, logs and terminals, by marker name. */
+  texts?: Record<string, TextId>;
+  /** Things that need an upgrade from a later area. The map marks them once Kip has it. */
+  secrets?: { marker: string; needs: keyof SaveData['upgrades'] }[];
+}
+
+export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
+  b1_storage: { hint: 'b1_hint' },
+  f1_offices: { texts: { N1: 'f1_note' } },
+  f2_break: { texts: { T1: 'f2_arceo' } },
+  f3_server: { texts: { L1: 'f3_tasklog' }, secrets: [{ marker: 'Z1', needs: 'thruster' }] },
+};
+
+const files = import.meta.glob<string>('./*.txt', { query: '?raw', import: 'default', eager: true });
+export const LEVELS: ReadonlyMap<string, Level> = new Map(
+  Object.values(files).map((source) => {
+    const level = parseLevel(source);
+    return [level.id, level];
+  }),
+);
+
+export function isAreaId(id: string): id is AreaId {
+  return (AREA_ORDER as readonly string[]).includes(id);
+}
+/** Position on the route, or -1 for "nowhere yet". */
+export function areaIndex(id: string): number {
+  return (AREA_ORDER as readonly string[]).indexOf(id);
+}
+export function isUnlocked(save: SaveData, id: AreaId): boolean {
+  return LEVELS.has(id) && areaIndex(id) <= areaIndex(save.furthest);
+}
+/** True if a visited area holds something Kip could not reach before but can now. */
+export function hasNewlyReachable(save: SaveData, id: AreaId): boolean {
+  if (!isUnlocked(save, id)) return false;
+  const secrets = AREA_META[id]?.secrets ?? [];
+  return secrets.some((s) => save.upgrades[s.needs] && !save.flags.resolved.includes(`${id}.${s.marker}`));
+}

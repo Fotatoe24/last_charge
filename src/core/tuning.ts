@@ -59,6 +59,7 @@ export const REACH = {
   robot: 1.8,
   panel: 1.5,
   exit: 0.3,
+  height: 3, // how far above or below an object Kip can still use it
 } as const;
 
 export const STORY = {
@@ -67,6 +68,7 @@ export const STORY = {
   panelDecay: 2,
   shutdownDelay: 0.9,
   hintDelay: 5.6,
+  ledgeMargin: 0.5, // solid floor needed on both sides of a safe ledge
   fallMargin: 1, // tiles below the screen before a fall counts
 } as const;
 

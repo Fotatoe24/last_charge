@@ -1,12 +1,21 @@
 import { followCamera } from './core/camera';
 import type { Controls } from './core/input';
+import { emptySave, type SaveData } from './core/save';
 import { BATTERY, DRAIN, FADE_RATE, STORY } from './core/tuning';
 import { createKip, updateKip, type Kip } from './entities/kip';
-import { spawnObject, type Obj } from './entities/objects';
-import { buildGrid } from './levels/act1';
+import { createObject, type Obj } from './entities/objects';
+import type { AreaId } from './levels/areas';
 import { enterEndless, updateEndless, type EndlessState } from './modes/endless';
-import { enterLevel, newStory, reboot, updateStory, type StoryState } from './modes/story';
-import { makeDeco } from './world/deco';
+import {
+  hasStory,
+  newVisit,
+  resumeStory,
+  startStory,
+  travelTo,
+  updateStory,
+  type Visit,
+} from './modes/story';
+import type { TaskId } from './story/dialogue';
 import type { World } from './world/world';
 
 export type Mode = 'menu' | 'story' | 'endless' | 'ended';
@@ -21,8 +30,10 @@ export interface Ending {
 export interface GameHooks {
   ended?(ending: Ending): void;
   ping?(): void;
-  newBest?(metres: number): void;
+  save?(save: SaveData): void;
 }
+
+const BACKDROP_WIDTH = 40;
 
 /** The whole game state. Has no DOM or canvas access, so it also runs in Node. */
 export class Game {
@@ -30,18 +41,18 @@ export class Game {
   world!: World;
   kip!: Kip;
   objs: Obj[] = [];
-  story: StoryState = newStory();
+  visit: Visit = newVisit();
   endless: EndlessState | null = null;
   cam = 0;
   time = 0;
   fade = 0;
-  task = '';
+  task: TaskId = 'reachCharger';
   msg = { text: '', t: 0 };
-  best = 0;
 
   constructor(
     readonly controls: Controls,
     readonly hooks: GameHooks = {},
+    public save: SaveData = emptySave(),
   ) {
     this.showMenu();
   }
@@ -49,25 +60,37 @@ export class Game {
   get playing(): boolean {
     return this.mode === 'story' || this.mode === 'endless';
   }
+  get hasStory(): boolean {
+    return hasStory(this);
+  }
 
   say(text: string, seconds: number): void {
     this.msg = { text, t: seconds };
   }
 
+  /** Writes the save. During a story it first takes over Kip's battery. */
+  persist(): void {
+    if (this.mode === 'story') {
+      this.save.charge = this.kip.charge;
+      this.save.capacity = this.kip.cap;
+    }
+    this.hooks.save?.(this.save);
+  }
+
   /** Title backdrop: Kip on a rooftop at night. */
   showMenu(): void {
-    const width = 40;
-    const grid = buildGrid({ width, outdoor: true });
+    const floor = STORY.floorRow;
     this.world = {
-      width,
+      name: '',
+      width: BACKDROP_WIDTH,
       theme: 'roof',
       dark: false,
       outdoor: true,
-      deco: makeDeco('roof', width, 1),
-      get: (x, y) => grid[y]?.[x] ?? '#',
+      deco: null,
+      get: (x, y) => (y >= floor || x === 0 || x >= BACKDROP_WIDTH - 1 ? '#' : '.'),
     };
-    this.objs = [spawnObject({ kind: 'charger', x: 14 })];
-    this.kip = createKip(9, STORY.floorRow, 62, BATTERY.startCapacity);
+    this.objs = [createObject('menu.C1', { kind: 'charger' }, 14, floor)];
+    this.kip = createKip(9, floor, 62, BATTERY.startCapacity);
     this.kip.ground = true;
     this.cam = 0;
     this.mode = 'menu';
@@ -75,18 +98,24 @@ export class Game {
 
   startStory(): void {
     this.controls.endStep();
-    this.story = newStory();
-    enterLevel(this, 0, BATTERY.storyStart);
+    startStory(this);
   }
-
+  continueStory(): void {
+    this.controls.endStep();
+    resumeStory(this);
+  }
+  /** After a shutdown: back to the last checkpoint with a little charge. */
+  reboot(): void {
+    this.controls.endStep();
+    resumeStory(this, BATTERY.rebootCharge);
+  }
+  travelTo(area: AreaId): void {
+    this.controls.endStep();
+    travelTo(this, area);
+  }
   startEndless(seed: number): void {
     this.controls.endStep();
     enterEndless(this, seed);
-  }
-
-  reboot(): void {
-    this.controls.endStep();
-    reboot(this);
   }
 
   end(ending: Ending): void {

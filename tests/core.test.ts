@@ -7,6 +7,7 @@ import { moveBody, type Body } from '../src/world/collision';
 import type { World } from '../src/world/world';
 
 const room = (rows: string[]): World => ({
+  name: '',
   width: rows[0].length,
   theme: 'storage',
   dark: false,

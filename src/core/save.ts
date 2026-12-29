@@ -1,17 +1,108 @@
-const BEST_KEY = 'lastcharge.best'; // same key as the prototype; joins the full save in M1
+import { BATTERY } from './tuning';
 
-export function loadBest(): number {
+const KEY = 'lastcharge.save.v1';
+const OLD_BEST_KEY = 'lastcharge.best'; // the prototype's key
+
+export interface SaveData {
+  version: 1;
+  area: string; // level id, or '' when no story has been started
+  furthest: string; // the last area unlocked on the map
+  checkpoint: { area: string; x: number };
+  charge: number;
+  capacity: number;
+  upgrades: { thruster: boolean; solar: boolean; scanner: boolean; heatCoil: boolean; syncLink: boolean };
+  flags: {
+    salvageCount: number;
+    sharedDrone: boolean;
+    damFixed: boolean;
+    tookRadio: boolean;
+    logsHeard: string[];
+    resolved: string[]; // used object ids; choices also record the answer, as in "f1_offices.R1#strip"
+  };
+  task: string; // id in dialogue.ts
+  endingsSeen: string[];
+  endlessBest: number;
+}
+
+export function emptySave(): SaveData {
+  return {
+    version: 1,
+    area: '',
+    furthest: '',
+    checkpoint: { area: '', x: 0 },
+    charge: BATTERY.storyStart,
+    capacity: BATTERY.startCapacity,
+    upgrades: { thruster: false, solar: false, scanner: false, heatCoil: false, syncLink: false },
+    flags: {
+      salvageCount: 0,
+      sharedDrone: false,
+      damFixed: false,
+      tookRadio: false,
+      logsHeard: [],
+      resolved: [],
+    },
+    task: '',
+    endingsSeen: [],
+    endlessBest: 0,
+  };
+}
+
+/** A fresh story that keeps what belongs to the player: endings found and the Endless best. */
+export function newStorySave(old: SaveData): SaveData {
+  return { ...emptySave(), endingsSeen: old.endingsSeen, endlessBest: old.endlessBest };
+}
+
+/** Reads saved JSON. Missing or damaged fields fall back to a new game's values. */
+export function parseSave(json: string | null): SaveData {
+  let raw: unknown = null;
   try {
-    return Number(localStorage.getItem(BEST_KEY)) || 0;
+    raw = JSON.parse(json ?? 'null');
   } catch {
-    return 0;
+    // Damaged save: start fresh.
+  }
+  const base = emptySave();
+  if (!isRecord(raw) || raw.version !== 1) return base;
+  const save = fill(base, raw);
+  save.capacity = Math.max(BATTERY.startCapacity, save.capacity);
+  if (save.charge <= 0) save.charge = BATTERY.rebootCharge;
+  save.charge = Math.min(save.charge, save.capacity);
+  return save;
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+/** Copies values from `raw` that have the same type as in `base`, field by field. */
+function fill<T extends object>(base: T, raw: Record<string, unknown>): T {
+  const out = { ...base } as Record<string, unknown>;
+  for (const [key, fallback] of Object.entries(base)) {
+    const value = raw[key];
+    if (Array.isArray(fallback)) {
+      if (Array.isArray(value)) out[key] = value.filter((v) => typeof v === 'string');
+    } else if (isRecord(fallback)) {
+      if (isRecord(value)) out[key] = fill(fallback, value);
+    } else if (typeof value === typeof fallback && !(typeof value === 'number' && !Number.isFinite(value))) {
+      out[key] = value;
+    }
+  }
+  return out as T;
+}
+
+export function loadSave(): SaveData {
+  try {
+    const save = parseSave(localStorage.getItem(KEY));
+    save.endlessBest = Math.max(save.endlessBest, Number(localStorage.getItem(OLD_BEST_KEY)) || 0);
+    return save;
+  } catch {
+    return emptySave();
   }
 }
 
-export function saveBest(metres: number): void {
+export function writeSave(save: SaveData): void {
   try {
-    localStorage.setItem(BEST_KEY, String(metres));
+    localStorage.setItem(KEY, JSON.stringify(save));
   } catch {
-    // Storage is unavailable: the best distance lasts for this visit only.
+    // Storage is unavailable: progress lasts for this visit only.
   }
 }

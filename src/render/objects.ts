@@ -6,12 +6,12 @@ import { H, label, P, rr, sx, TS, W, type Ctx, type View } from './draw';
 
 export function drawObjects(v: View, game: Game): void {
   const { ctx } = v;
-  const { kip, story } = game;
+  const { kip } = game;
   for (const o of game.objs) {
     const x = sx(v, o.x);
     if (x < -300 || x > W + 300) continue;
-    const g = STORY.floorRow * TS;
-    if (o.kind === 'charger') drawCharger(v, o.x, STORY.floorRow, true);
+    const g = o.floor * TS;
+    if (o.kind === 'charger') drawCharger(v, o.x, o.floor, true);
     if (o.kind === 'exit') {
       if (o.style === 'escape') {
         ctx.strokeStyle = '#6a7080';
@@ -61,9 +61,9 @@ export function drawObjects(v: View, game: Game): void {
     }
     if (o.kind === 'sealed') {
       ctx.setLineDash([10, 8]);
-      rr(ctx, x - 0.4 * TS, 5 * TS - 3 * TS, 1.8 * TS, 3 * TS, 6, null, '#a7adba', 3);
+      rr(ctx, x - 0.4 * TS, g - 3 * TS, 1.8 * TS, 3 * TS, 6, null, '#a7adba', 3);
       ctx.setLineDash([]);
-      label(ctx, LABELS.sealed, x + 0.5 * TS, 1.6 * TS);
+      label(ctx, LABELS.sealed, x + 0.5 * TS, g - 3.4 * TS);
     }
     if (o.kind === 'cleaner') drawDeadCleaner(ctx, x, g, o.stripped);
     if (o.kind === 'crew') {
@@ -79,18 +79,18 @@ export function drawObjects(v: View, game: Game): void {
       ctx.lineTo(x + 1.6 * TS, g - 1.8 * TS);
       ctx.lineTo(x - 0.5 * TS, g - 0.8 * TS);
       ctx.closePath();
-      ctx.fillStyle = story.cleaned ? '#4a82d0' : '#3a4a66';
+      ctx.fillStyle = o.done ? '#4a82d0' : '#3a4a66';
       ctx.fill();
       ctx.strokeStyle = P.out;
       ctx.lineWidth = 3;
       ctx.stroke();
-      if (!story.cleaned) {
+      if (!o.done) {
         ctx.fillStyle = 'rgba(150,140,120,.55)';
         for (let i = 0; i < 14; i++)
           ctx.fillRect(x - 0.3 * TS + i * 8, g - 1.2 * TS - i * 3.9 + ((i * 7) % 5), 4, 4);
       }
       label(ctx, LABELS.panel, x + 0.5 * TS, g - 2.7 * TS);
-      if (kip.holdE > 0 && !story.cleaned) {
+      if (kip.holdE > 0 && !o.done) {
         rr(ctx, x - 0.2 * TS, g - 3.2 * TS, 1.4 * TS, 10, 5, '#2c2f37');
         rr(ctx, x - 0.2 * TS, g - 3.2 * TS, 1.4 * TS * (kip.holdE / STORY.panelHold), 10, 5, P.teal);
       }

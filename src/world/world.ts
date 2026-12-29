@@ -1,11 +1,12 @@
 import { VIEW } from '../core/tuning';
-import type { AREA_NAMES } from '../story/dialogue';
 import type { Deco } from './deco';
 
-export type Theme = keyof typeof AREA_NAMES;
+export const THEMES = ['storage', 'office', 'break', 'server', 'roof', 'endless'] as const;
+export type Theme = (typeof THEMES)[number];
 
 export interface World {
   width: number; // Infinity in Endless
+  name: string; // shown in the HUD
   theme: Theme;
   dark: boolean;
   outdoor: boolean; // sky instead of walls and ceiling
@@ -13,7 +14,7 @@ export interface World {
   get(x: number, y: number): string;
 }
 
-const SOLID = new Set(['#', '=', 'b', 'd']);
+const SOLID = new Set(['#', '=', 'b', 'd', 'c', '^']);
 
 export function isSolid(world: World, x: number, y: number): boolean {
   if (y < 0 || y >= VIEW.rows) return false;

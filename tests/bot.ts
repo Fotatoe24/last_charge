@@ -7,7 +7,7 @@ export interface BotResult {
   ending: Ending | null;
   seconds: number;
   minCharge: number;
-  levels: number[];
+  areas: string[];
   game: Game;
 }
 
@@ -19,16 +19,15 @@ export function playAct1(choice: 'act' | 'alt', limit = 240): BotResult {
   game.startStory();
 
   const set = (action: Action, on: boolean) => (on ? controls.press(action) : controls.release(action));
-  const result: BotResult = { ending: null, seconds: 0, minCharge: Infinity, levels: [], game };
+  const result: BotResult = { ending: null, seconds: 0, minCharge: Infinity, areas: [], game };
   let steps = 0;
   while (!ending && steps * LOOP.step < limit) {
     const { kip: k, world } = game;
-    if (result.levels.at(-1) !== game.story.level) result.levels.push(game.story.level);
+    if (result.areas.at(-1) !== game.save.area) result.areas.push(game.save.area);
     result.minCharge = Math.min(result.minCharge, k.charge);
 
     const charging = game.objs.some((o) => o.kind === 'charger' && o.wasNear) && k.charge < k.cap - 0.5;
-    const cleaning =
-      game.objs.some((o) => o.kind === 'panel' && Math.abs(k.x - o.x) < 1) && !game.story.cleaned;
+    const cleaning = game.objs.some((o) => o.kind === 'panel' && !o.done && Math.abs(k.x - o.x) < 1);
     set('right', !charging && !cleaning);
 
     const ahead = Math.floor(k.x + k.w + 0.6);
