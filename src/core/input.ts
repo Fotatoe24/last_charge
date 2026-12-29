@@ -1,33 +1,18 @@
 export const ACTIONS = ['left', 'right', 'jump', 'act', 'alt', 'scan', 'swap', 'pause'] as const;
 export type Action = (typeof ACTIONS)[number];
 
-const KEYS: Record<string, Action> = {
-  ArrowLeft: 'left',
-  KeyA: 'left',
-  ArrowRight: 'right',
-  KeyD: 'right',
-  Space: 'jump',
-  ArrowUp: 'jump',
-  KeyW: 'jump',
-  KeyE: 'act',
-  KeyQ: 'alt',
-  KeyF: 'scan',
-  Tab: 'swap',
-  Escape: 'pause',
-};
-
 /** Standard-mapping gamepad buttons. */
-const PAD_BUTTONS: Record<number, Action> = {
-  0: 'jump',
-  1: 'alt',
-  2: 'act',
-  3: 'scan',
-  4: 'swap',
-  5: 'swap',
-  9: 'pause',
-  14: 'left',
-  15: 'right',
-};
+const PAD_BUTTONS: readonly (readonly [button: number, Action])[] = [
+  [0, 'jump'],
+  [1, 'alt'],
+  [2, 'act'],
+  [3, 'scan'],
+  [4, 'swap'],
+  [5, 'swap'],
+  [9, 'pause'],
+  [14, 'left'],
+  [15, 'right'],
+];
 const STICK_DEADZONE = 0.35;
 
 /**
@@ -63,15 +48,19 @@ export class Controls {
   }
 }
 
-export function bindKeyboard(controls: Controls, isPlaying: () => boolean): void {
+export function bindKeyboard(
+  controls: Controls,
+  isPlaying: () => boolean,
+  keys: () => ReadonlyMap<string, Action>,
+): void {
   addEventListener('keydown', (e) => {
-    const action = KEYS[e.code];
+    const action = keys().get(e.code);
     if (!action || e.ctrlKey || e.metaKey || e.altKey) return;
     if (isPlaying()) e.preventDefault();
     if (!e.repeat) controls.press(action, e.code);
   });
   addEventListener('keyup', (e) => {
-    const action = KEYS[e.code];
+    const action = keys().get(e.code);
     if (action) controls.release(action, e.code);
   });
   addEventListener('blur', () => controls.releaseAll());
@@ -89,20 +78,50 @@ export function bindTouchButton(controls: Controls, button: HTMLElement, action:
   button.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
+/** ◀ and ▶ as one pad: a thumb can slide from one to the other without letting go. */
+export function bindTouchPad(controls: Controls, pad: HTMLElement): void {
+  const buttons = [...pad.children] as HTMLElement[];
+  const aim = (e: PointerEvent) => {
+    const box = pad.getBoundingClientRect();
+    const right = e.clientX > box.left + box.width / 2;
+    controls.release(right ? 'left' : 'right', 'touch');
+    controls.press(right ? 'right' : 'left', 'touch');
+    buttons.forEach((b, i) => b.classList.toggle('held', (i === 1) === right));
+  };
+  pad.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    pad.setPointerCapture(e.pointerId);
+    aim(e);
+  });
+  pad.addEventListener('pointermove', (e) => {
+    if (pad.hasPointerCapture(e.pointerId)) aim(e);
+  });
+  const up = () => {
+    controls.release('left', 'touch');
+    controls.release('right', 'touch');
+    for (const b of buttons) b.classList.remove('held');
+  };
+  pad.addEventListener('pointerup', up);
+  pad.addEventListener('pointercancel', up);
+  pad.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
 /** Reads the first connected gamepad. Returns the actions that went down since the last poll. */
 export function createGamepadPoller(controls: Controls): () => Action[] {
   const down = new Set<Action>();
+  const now = new Set<Action>();
+  const started: Action[] = [];
   return () => {
-    const now = new Set<Action>();
+    now.clear();
+    started.length = 0;
     const pad = navigator.getGamepads?.().find((p) => p?.connected);
     if (pad) {
-      for (const [index, action] of Object.entries(PAD_BUTTONS)) {
-        if (pad.buttons[Number(index)]?.pressed) now.add(action);
+      for (const [index, action] of PAD_BUTTONS) {
+        if (pad.buttons[index]?.pressed) now.add(action);
       }
       if (pad.axes[0] < -STICK_DEADZONE) now.add('left');
       if (pad.axes[0] > STICK_DEADZONE) now.add('right');
     }
-    const started: Action[] = [];
     for (const action of ACTIONS) {
       if (now.has(action) && !down.has(action)) {
         down.add(action);

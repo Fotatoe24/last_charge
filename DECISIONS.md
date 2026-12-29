@@ -113,3 +113,14 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **Bests:** one for free runs, one for today's course and one for all daily runs together. The HUD shows the one to beat.
 - **The fairness test** plays every different gap and step with the real movement code, with the abilities Kip has at that distance: 200 seeds of 2,000 m.
 - **Voice levels:** the recordings differ in loudness, so `VOICE.levels` in `tuning.ts` evens them out per voice. The far signal in the endings plays at 30%.
+
+## M10
+
+- **Every key can be changed** except Esc, which always pauses. A new key replaces both default keys of that action, and taking a key from another action makes the two trade places, so nothing is ever left without one.
+- **Key names on screen** (hints, prompts, the title) follow the player's keys. On a touch screen they show the touch buttons instead. The gamepad keeps its fixed layout.
+- **The high-contrast battery** gives each level a shape as well as a colour: full above 60%, stripes or split bars from 25%, dots below that.
+- **Reduced motion** is on when either the setting or the system asks for it.
+- **Touch buttons** hang on the edges of the phone, not of the picture, so on a wide phone they mostly cover the empty bars. ◀ and ▶ are one pad: the thumb can slide across. Hop stays in the corner, also when more buttons unlock.
+- **Leaving the page pauses the game**, so the battery does not drain unseen.
+- **Fonts** load without holding up the page. After 2.5 seconds the game starts with the system's fonts.
+- **"No allocations in the game loop"** means no avoidable ones: closures, lists and records made on every step are gone from the busiest places. What is left (about 8 to 17 KB a frame) is mostly the browser's own boxing of numbers and causes no visible pauses.

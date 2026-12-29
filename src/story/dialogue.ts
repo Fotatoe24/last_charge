@@ -33,7 +33,7 @@ export type TaskId = keyof typeof TASKS;
 export const TEXT = {
   // Area intros
   b1_intro: 'SYSTEM REBOOT. Battery 4%. Find power before you shut down again.',
-  b1_hint: '← → walk · Space hop · E use. Stand at a charger to refill.',
+  b1_hint: '{left} {right} walk · {jump} hop · {act} use. Stand at a charger to refill.',
   f1_intro: 'F1. Empty desks. Nobody has been here in a long time.',
   f2_intro: 'F2. The floor has caved in. Mind the gaps.',
   f3_intro: 'F3. The lights are out. Kip’s own glow is the only light, and it fades with the battery.',
@@ -93,7 +93,7 @@ export const TEXT = {
   // Station
   hall_locked: 'The generator hall. Someone is in the next room. Talk to them first.',
   hall_done: 'The generator is running. Vesper is waiting in the radio room.',
-  sync_start: 'Tab switches between Kip and Vesper. They share one battery.',
+  sync_start: '{swap} switches between Kip and Vesper. They share one battery.',
   no_power: 'No power. This charger was fed from the south.',
   fuses_missing: 'The generator needs three fuses.',
   fuse_behind: 'Vesper can only swing Kip across once. There is still a fuse on this side.',
@@ -109,7 +109,7 @@ export const TEXT = {
   heatcoil_got: 'Insulated shell and heat coil. The cold no longer drains extra charge.',
   storm: 'Through the blizzard, on the northern coast: one small light, blinking. The station.',
   scanner_got:
-    'Press F to scan. It burns 1.5% a second and shows parts, hidden rooms and walls that aren’t there.',
+    'Press {scan} to scan. It burns 1.5% a second and shows parts, hidden rooms and walls that aren’t there.',
   sync_got: 'The Sync link. Two machines, one battery, one mind. Now Kip only needs a second machine.',
   sync_fetched: 'Spark drops a small chip at your feet: the Sync link. Two machines, one battery, one mind.',
   vent_go: 'Spark blinks twice and slips into the vent.',
@@ -305,7 +305,7 @@ export const FINALE_TEXT: {
 } = {
   start: {
     calling: 'Kip’s battery is yours now. You are Vesper.',
-    garden: 'Plant what you can before the power fades. Tab switches between Kip and Vesper.',
+    garden: 'Plant what you can before the power fades. {swap} switches between Kip and Vesper.',
     walk: 'You are Vesper. A few steps are left.',
     both: 'Enough for two. Plant the seeds together.',
   },
@@ -351,7 +351,7 @@ export function choicesSummary(f: SummaryFlags, logs: number): string {
 export const ZONE_NAMES = ['The rooftops', 'The highway', 'The dam', 'The snow'] as const;
 export const zoneReached = (m: number, name: string) => `${m} m. ${name}.`;
 
-export const SKIP_INTRO = 'E · skip';
+export const SKIP_INTRO = '{act} · skip';
 
 /** Headings in the Logs viewer. */
 export const LOG_KINDS = {
@@ -372,7 +372,20 @@ export const SCREENS = {
   map: 'Map',
   back: 'Back',
   settings: 'Settings',
+  masterVolume: 'Master volume',
+  effectsVolume: 'Effects volume',
   voiceVolume: 'Voice volume',
+  shake: 'Screen shake',
+  reducedMotion: 'Reduced motion',
+  highContrast: 'High-contrast battery',
+  touchSize: 'Touch buttons',
+  touchSizes: { small: 'Small', medium: 'Medium', large: 'Large' } as Record<string, string>,
+  keys: 'Keys',
+  keysText: 'Choose an action, then press the new key. Esc always pauses.',
+  keyWaiting: 'Press a key…',
+  keysReset: 'Reset keys',
+  fullscreen: 'Full screen',
+  rotate: 'Turn your phone sideways to play.',
   subtitles: 'Subtitles',
   systemVoice: 'System voice',
   replay: 'Play',
@@ -436,12 +449,22 @@ export const SCREENS = {
 
 /** Controls shown on the title screen: [keys, what they do]. */
 export const CONTROLS_HELP: readonly (readonly [readonly string[], string])[] = [
-  [['←', '→'], 'walk'],
-  [['Space'], 'hop'],
-  [['E'], 'use / strip'],
-  [['Q'], 'leave it'],
+  [['{left}', '{right}'], 'walk'],
+  [['{jump}'], 'hop'],
+  [['{act}'], 'use / strip'],
+  [['{alt}'], 'leave it'],
   [['Esc'], 'pause'],
 ];
+
+export const ACTION_NAMES = {
+  left: 'Walk left',
+  right: 'Walk right',
+  jump: 'Hop / thruster',
+  act: 'Use / strip / confirm',
+  alt: 'Leave it',
+  scan: 'Scanner',
+  swap: 'Switch robot',
+} as const;
 
 export const TOUCH_LABELS = {
   left: ['◀', 'Move left'],

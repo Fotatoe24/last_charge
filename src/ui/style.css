@@ -224,38 +224,93 @@ kbd {
     sans-serif;
 }
 .touch {
+  --size: 64px;
   display: none;
-  position: absolute;
-  inset: auto 0 10px;
-  padding: 0 12px;
+  /* Against the edges of the phone, so the buttons use the bars beside the picture. */
+  position: fixed;
+  inset: auto 0 0;
+  padding: 0 max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  align-items: flex-end;
   justify-content: space-between;
   pointer-events: none;
 }
+[data-touch='small'] .touch {
+  --size: 52px;
+}
+[data-touch='large'] .touch {
+  --size: 80px;
+}
+/* Hop always sits in the corner, under the thumb. The other buttons keep their places around it. */
 .touch div {
+  display: grid;
+  grid-template: '. act alt' auto 'swap scan jump' auto / auto auto auto;
+  place-items: center;
+  gap: 12px;
+}
+.touch .t-act {
+  grid-area: act;
+}
+.touch .t-alt {
+  grid-area: alt;
+}
+.touch .t-scan {
+  grid-area: scan;
+}
+.touch .t-swap {
+  grid-area: swap;
+}
+.touch .pad {
   display: flex;
-  gap: 10px;
+  pointer-events: auto;
+  touch-action: none;
+}
+.touch .pad button {
+  pointer-events: none;
 }
 .touch button {
-  width: 64px;
-  height: 64px;
-  border: 2px solid #4a5060;
+  width: var(--size);
+  height: var(--size);
+  border: 2px solid #6a7080;
   border-radius: 50%;
-  background: rgb(27 30 38 / 0.7);
+  background: rgb(27 30 38 / 0.6);
   color: var(--ink);
   font:
-    600 22px/1 Inter,
+    600 calc(var(--size) * 0.36) / 1 Inter,
     sans-serif;
   touch-action: none;
   pointer-events: auto;
 }
+.touch button:active,
+.touch .held {
+  background: rgb(80 226 200 / 0.45);
+}
+.touch .t-jump {
+  grid-area: jump;
+  width: calc(var(--size) * 1.2);
+  height: calc(var(--size) * 1.2);
+}
 .touch .t-pause {
   position: fixed;
-  top: 10px;
+  top: max(10px, env(safe-area-inset-top));
   left: 50%;
   width: 48px;
   height: 48px;
   translate: -50% 0;
   font-size: 16px;
+}
+.rotate {
+  display: none;
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .rotate {
+    display: block;
+    position: fixed;
+    inset: 16% 0 auto;
+    margin: 0;
+    color: var(--mute);
+    text-align: center;
+  }
 }
 @media (pointer: coarse) {
   .touch.on {
@@ -375,4 +430,16 @@ kbd {
 }
 .over > .debug + h3 {
   margin: 0;
+}
+.settings.wide {
+  grid-template-columns: repeat(2, 1fr);
+  width: min(100%, 820px);
+}
+.setting input[type='range'] {
+  width: clamp(90px, 14vw, 150px);
+}
+.key {
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
 }

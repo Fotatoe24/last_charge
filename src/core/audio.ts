@@ -59,7 +59,8 @@ export class GameAudio {
   private ambience!: GainNode;
   private voice!: GainNode;
   private hissing!: GainNode;
-  private voiceVolume = 1;
+  private effects!: GainNode; // everything that is not a voice
+  private volumes = { master: 1, effects: 1, voice: 1 };
   private stepSide = false;
 
   /** Browsers only allow sound after a key press, click or tap, so call this from one. */
@@ -75,13 +76,13 @@ export class GameAudio {
   private build(): void {
     const ctx = new AudioContext();
     this.out = ctx.createGain();
-    this.out.gain.value = AUDIO.master;
+    this.effects = ctx.createGain();
+    this.effects.connect(this.out);
     this.out.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
 
     this.ambience = ctx.createGain();
-    this.ambience.connect(this.out);
+    this.ambience.connect(this.effects);
     this.voice = ctx.createGain();
-    this.voice.gain.value = this.voiceVolume;
     this.voice.connect(this.out);
 
     this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
@@ -123,11 +124,25 @@ export class GameAudio {
     wind.connect(this.hissing).connect(this.voice);
     wind.start();
     this.ctx = ctx;
+    this.applyVolumes();
   }
 
-  setVoiceVolume(percent: number): void {
-    this.voiceVolume = percent / 100;
-    if (this.ctx) this.voice.gain.value = this.voiceVolume;
+  /** Volumes in percent. */
+  setVolumes(master: number, effects: number, voice: number): void {
+    this.volumes = { master: master / 100, effects: effects / 100, voice: voice / 100 };
+    this.applyVolumes();
+  }
+  private applyVolumes(): void {
+    if (!this.ctx) return;
+    this.out.gain.value = AUDIO.master * this.volumes.master;
+    this.effects.gain.value = this.volumes.effects;
+    this.voice.gain.value = this.volumes.voice;
+  }
+
+  /** Silence while the page is in the background. */
+  setAsleep(asleep: boolean): void {
+    if (!this.ctx) return;
+    void (asleep ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
   }
 
   /** Routes a recording into the mix. Returns false if there is no audio graph yet. */
@@ -250,7 +265,7 @@ export class GameAudio {
     osc.type = wave;
     osc.frequency.setValueAtTime(from, at);
     osc.frequency.exponentialRampToValueAtTime(to, at + length);
-    osc.connect(this.envelope(at, length, volume)).connect(this.out);
+    osc.connect(this.envelope(at, length, volume)).connect(this.effects);
     osc.start(at);
     osc.stop(at + length + 0.05);
   }
@@ -265,7 +280,7 @@ export class GameAudio {
     source
       .connect(filter)
       .connect(this.envelope(at, length, volume))
-      .connect(this.out);
+      .connect(this.effects);
     source.start(at, Math.random() * 0.4, length + 0.05);
   }
 

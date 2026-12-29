@@ -95,6 +95,17 @@ export function countFuses(game: Game): number {
   return game.objs.filter((o) => o.kind === 'fuse' && o.done).length;
 }
 
+export const STATION_KINDS: ReadonlySet<Obj['kind']> = new Set<Obj['kind']>([
+  'vesper',
+  'charger',
+  'fuse',
+  'generator',
+  'junction',
+  'lever',
+  'swing',
+  'doorPanel',
+]);
+
 /** Everything in the station that Kip or Vesper can use. */
 export function interactStation(game: Game, o: Obj): void {
   const { kip, vesper, save, visit, controls } = game;

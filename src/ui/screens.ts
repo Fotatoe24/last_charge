@@ -1,8 +1,11 @@
-import { bindTouchButton, type Action, type Controls } from '../core/input';
+import { bindTouchButton, bindTouchPad, type Action, type Controls } from '../core/input';
+import { assignKey, defaultKeys, keyLabel, mainKey, REMAPPABLE, withKeys, type KeyMap } from '../core/keys';
+import { TOUCH_SIZES } from '../core/save';
 import type { Clip, VoiceBackend } from '../core/voice';
 import type { Ending, Game } from '../game';
 import { AREA_ORDER, hasNewlyReachable, isUnlocked, mapArea } from '../levels/areas';
 import {
+  ACTION_NAMES,
   AREA_NAMES,
   CONTROLS_HELP,
   CREDITS,
@@ -60,6 +63,8 @@ export function createScreens(
     b.addEventListener('click', onClick);
     return b;
   };
+  const coarse = matchMedia('(pointer: coarse)');
+  root.append(el('p', 'rotate', SCREENS.rotate));
   let replay: Clip | null = null;
   const show = (title: string, heading: 'h1' | 'h2', ...content: Child[]) => {
     replay?.stop();
@@ -85,6 +90,16 @@ export function createScreens(
 
   const startStory = play(() => game.newStory());
 
+  /** Hides the browser's bars on a phone, and turns the screen where that is allowed. */
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) return void document.exitFullscreen().catch(() => {});
+    const { orientation } = screen as { orientation?: { lock?(to: string): Promise<void> } };
+    document.documentElement
+      .requestFullscreen()
+      .then(() => orientation?.lock?.('landscape'))
+      .catch(() => {});
+  };
+
   let goBack = () => {};
 
   const showMenu = () => {
@@ -92,7 +107,7 @@ export function createScreens(
     goBack = () => {};
     const saved = game.hasStory;
     const help = CONTROLS_HELP.map(([keys, what]) =>
-      el('span', '', ...keys.flatMap((k) => [el('kbd', '', k), ' ']), what),
+      el('span', '', ...keys.flatMap((k) => [el('kbd', '', withKeys(k, game.keyName)), ' ']), what),
     );
     show(
       SCREENS.title,
@@ -112,6 +127,9 @@ export function createScreens(
         button(SCREENS.newStory, saved ? confirmNewStory : startStory, saved),
         button(SCREENS.endless, showEndless, true),
         button(SCREENS.settings, () => showSettings(showMenu), true),
+        ...(coarse.matches && document.fullscreenEnabled
+          ? [button(SCREENS.fullscreen, toggleFullscreen, true)]
+          : []),
         ...(links.debugging ? [button(SCREENS.debug, showDebug, true)] : []),
       ),
       ...(game.save.endingsSeen.length ? [endingsList()] : []),
@@ -277,19 +295,23 @@ export function createScreens(
       links.settingsChanged();
       game.persist();
     };
-    const volume = el('input');
-    volume.type = 'range';
-    volume.min = '0';
-    volume.max = '100';
-    volume.step = '5';
-    volume.value = String(settings.voiceVolume);
-    const shown = el('output', '', volume.value);
-    volume.addEventListener('input', () => {
-      settings.voiceVolume = Number(volume.value);
-      shown.textContent = volume.value;
-      changed();
-    });
-    const toggle = (text: string, key: 'subtitles' | 'systemVoice') => {
+    const slider = (text: string, key: 'masterVolume' | 'effectsVolume' | 'voiceVolume') => {
+      const input = el('input');
+      input.type = 'range';
+      input.min = '0';
+      input.max = '100';
+      input.step = '5';
+      input.value = String(settings[key]);
+      const shown = el('output', '', input.value);
+      input.addEventListener('input', () => {
+        settings[key] = Number(input.value);
+        shown.textContent = input.value;
+        changed();
+      });
+      return el('label', 'setting', el('span', '', text), input, shown);
+    };
+    type Toggle = 'subtitles' | 'systemVoice' | 'shake' | 'reducedMotion' | 'highContrast';
+    const toggle = (text: string, key: Toggle) => {
       const box = el('input');
       box.type = 'checkbox';
       box.checked = settings[key];
@@ -299,19 +321,95 @@ export function createScreens(
       });
       return el('label', 'setting', el('span', '', text), box);
     };
+    const size = button(
+      `${SCREENS.touchSize}: ${SCREENS.touchSizes[settings.touchSize]}`,
+      () => {
+        const at = (TOUCH_SIZES as readonly string[]).indexOf(settings.touchSize);
+        settings.touchSize = TOUCH_SIZES[(at + 1) % TOUCH_SIZES.length];
+        size.textContent = `${SCREENS.touchSize}: ${SCREENS.touchSizes[settings.touchSize]}`;
+        changed();
+      },
+      true,
+    );
     show(
       SCREENS.settings,
       'h2',
       el(
         'div',
-        'settings',
-        el('label', 'setting', el('span', '', SCREENS.voiceVolume), volume, shown),
+        'settings wide',
+        slider(SCREENS.masterVolume, 'masterVolume'),
+        slider(SCREENS.effectsVolume, 'effectsVolume'),
+        slider(SCREENS.voiceVolume, 'voiceVolume'),
         toggle(SCREENS.subtitles, 'subtitles'),
         toggle(SCREENS.systemVoice, 'systemVoice'),
+        toggle(SCREENS.shake, 'shake'),
+        toggle(SCREENS.reducedMotion, 'reducedMotion'),
+        toggle(SCREENS.highContrast, 'highContrast'),
       ),
-      el('div', 'row', button(SCREENS.back, from, true)),
+      el(
+        'div',
+        'row',
+        button(SCREENS.back, from),
+        coarse.matches ? size : button(SCREENS.keys, () => showKeys(() => showSettings(from)), true),
+      ),
     );
-    volume.focus();
+  };
+
+  /** Choose an action, press a key. */
+  const showKeys = (from: () => void) => {
+    goBack = from;
+    const { settings } = game.save;
+    const save = (keys: KeyMap) => {
+      settings.keys = keys;
+      links.settingsChanged();
+      game.persist();
+    };
+    const list = REMAPPABLE.map((action) => {
+      const cap = el('kbd', '', keyLabel(mainKey(settings.keys, action)));
+      const b = button('', () => {
+        cap.textContent = SCREENS.keyWaiting;
+        const listen = (e: KeyboardEvent) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          stop();
+          save(assignKey(settings.keys, action, e.code));
+          showKeys(from);
+          overlay.querySelectorAll<HTMLElement>('.key')[REMAPPABLE.indexOf(action)].focus();
+        };
+        const cancel = () => {
+          stop();
+          cap.textContent = keyLabel(mainKey(settings.keys, action));
+        };
+        const stop = () => {
+          removeEventListener('keydown', listen, true);
+          b.removeEventListener('blur', cancel);
+        };
+        addEventListener('keydown', listen, true);
+        b.addEventListener('blur', cancel);
+      });
+      b.className = 'setting key';
+      b.append(el('span', '', ACTION_NAMES[action]), cap);
+      return b;
+    });
+    show(
+      SCREENS.keys,
+      'h2',
+      el('p', '', SCREENS.keysText),
+      el('div', 'settings wide', ...list),
+      el(
+        'div',
+        'row',
+        button(SCREENS.back, from),
+        button(
+          SCREENS.keysReset,
+          () => {
+            save(defaultKeys());
+            showKeys(from);
+          },
+          true,
+        ),
+      ),
+    );
   };
 
   /** Plays a found voice log again for free. */
@@ -450,19 +548,22 @@ export function createScreens(
 }
 
 function createTouchButtons(controls: Controls): HTMLElement {
-  const make = (action: keyof typeof TOUCH_LABELS) => {
+  const make = (action: keyof typeof TOUCH_LABELS, alone = true) => {
     const [symbol, name] = TOUCH_LABELS[action];
     const b = el('button', `t-${action}`, symbol);
     b.type = 'button';
     b.setAttribute('aria-label', name);
-    bindTouchButton(controls, b, action);
+    if (alone) bindTouchButton(controls, b, action);
     return b;
   };
+  // One pad instead of two buttons, so a thumb can slide across.
+  const pad = el('div', 'pad', make('left', false), make('right', false));
+  bindTouchPad(controls, pad);
   return el(
     'div',
     'touch',
     make('pause'),
-    el('div', '', make('left'), make('right')),
+    pad,
     el('div', '', make('swap'), make('scan'), make('act'), make('alt'), make('jump')),
   );
 }

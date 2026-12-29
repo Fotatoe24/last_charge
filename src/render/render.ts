@@ -20,23 +20,41 @@ import { drawFalseWalls, drawTiles, drawWater } from './tiles';
 export interface RenderOptions {
   touch?: boolean;
   calm?: boolean;
+  shake?: boolean;
+  contrast?: boolean;
 }
 
 const WATER_THEMES: ReadonlySet<string> = new Set(['downtown', 'dam', 'station']);
-const view: View = { ctx: null as unknown as Ctx, cam: 0, time: 0, calm: false, touch: false };
+const view: View = {
+  ctx: null as unknown as Ctx,
+  cam: 0,
+  time: 0,
+  calm: false,
+  touch: false,
+  contrast: false,
+  act: '',
+  alt: '',
+};
 
-export function render(ctx: Ctx, game: Game, { touch = false, calm = false }: RenderOptions = {}): void {
+export function render(
+  ctx: Ctx,
+  game: Game,
+  { touch = false, calm = false, shake: canShake = true, contrast = false }: RenderOptions = {},
+): void {
   view.ctx = ctx;
   view.cam = game.cam;
   view.time = game.time;
   view.touch = touch;
   view.calm = calm;
+  view.contrast = contrast;
+  view.act = game.keyName('act');
+  view.alt = game.keyName('alt');
   ctx.clearRect(0, 0, W, H);
   if (game.mode === 'intro') return drawIntroCard(view, game);
   if (game.finale) return drawFinale(view, game, game.finale);
 
   const { shake } = game.fx;
-  const shaking = shake > 0 && !calm && game.playing;
+  const shaking = shake > 0 && canShake && !calm && game.playing;
   ctx.save();
   if (shaking) {
     const reach = shake * EFFECTS.shakePixels;

@@ -8,6 +8,10 @@ import { drawMountains } from './pass';
 import { drawSuburbs } from './highway';
 import { H, P, rr, sx, THEME_COLORS, TS, W, type Ctx, type View } from './draw';
 
+const SKYLINE_LAYERS = [
+  { far: true, k: 0.15, c: '#262a38' },
+  { far: false, k: 0.35, c: '#2e3344' },
+];
 type Backdrop = Pick<World, 'theme' | 'outdoor' | 'deco' | 'cold'>;
 const ZONE_BACKDROPS: readonly Backdrop[] = ZONES.map((theme) => ({
   theme,
@@ -59,15 +63,12 @@ export function drawBackground(v: View, world: Backdrop, night = 0): void {
     ctx.beginPath();
     ctx.arc(1040, 120, 46, 0, Math.PI * 2);
     ctx.fill();
-    for (const layer of [
-      { far: true, k: 0.15, c: '#262a38' },
-      { far: false, k: 0.35, c: '#2e3344' },
-    ]) {
+    for (const layer of SKYLINE_LAYERS) {
       ctx.fillStyle = layer.c;
       const off = (v.cam * TS * layer.k) % SKYLINE_WIDTH;
       for (const b of skyline) {
         if (b.far !== layer.far) continue;
-        for (const rep of [0, SKYLINE_WIDTH]) {
+        for (let rep = 0; rep <= SKYLINE_WIDTH; rep += SKYLINE_WIDTH) {
           const x = b.x - off + rep;
           if (x > W || x + b.w < 0) continue;
           ctx.fillRect(x, 600 - b.h * (layer.far ? 1 : 0.75), b.w, 400);

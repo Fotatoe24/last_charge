@@ -35,7 +35,14 @@ import { repeatPing, startSignalScene, updateSignalScene, type SignalScene } fro
 import { updateScanner, type HiddenRoom } from '../systems/scanner';
 import { updateWater } from '../systems/water';
 import { isDoorOpen, placeVesper, updateDuo } from '../systems/duo';
-import { canEnterHall, interactStation, isPowered, updateTalk, type Talk } from '../systems/station';
+import {
+  canEnterHall,
+  interactStation,
+  STATION_KINDS,
+  isPowered,
+  updateTalk,
+  type Talk,
+} from '../systems/station';
 import { makeDeco } from '../world/deco';
 import { isSolid, OUTDOOR, rampAt } from '../world/world';
 
@@ -235,7 +242,7 @@ export function updateStory(game: Game, dt: number): void {
   for (const o of game.objs) {
     if (!visit.asVesper || o.kind === 'charger') interact(game, o, dt);
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
-    interactStation(game, o);
+    if (STATION_KINDS.has(o.kind)) interactStation(game, o);
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
     if (visit.scene || visit.talk || visit.swing) return;
   }

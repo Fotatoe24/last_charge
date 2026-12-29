@@ -11,6 +11,9 @@ export interface View {
   time: number;
   calm: boolean; // reduced motion: no shake, no flicker
   touch: boolean; // touch screen: bigger text, kept clear of the buttons
+  contrast: boolean; // patterns on the battery
+  act: string; // name of the key for "use" and for "leave it"
+  alt: string;
 }
 
 export const P = {

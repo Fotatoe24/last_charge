@@ -9,18 +9,57 @@
     />
     <meta name="theme-color" content="#0b0c10" />
     <title>Last Charge</title>
-    <link rel="icon" href="data:," />
+    <!-- Kip's face -->
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='17' fill='%23f0a03e' stroke='%231e2026' stroke-width='4'/%3E%3Crect x='11' y='13' width='42' height='38' rx='9' fill='%23fac880' stroke='%231e2026' stroke-width='3'/%3E%3Crect x='15' y='17' width='34' height='30' rx='7' fill='%23181a1f'/%3E%3Ccircle cx='25' cy='32' r='4.5' fill='%23ffe8a0'/%3E%3Ccircle cx='39' cy='32' r='4.5' fill='%23ffe8a0'/%3E%3C/svg%3E"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Loaded without holding up the page; the loading screen waits for it. -->
     <link
+      id="fonts"
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500;600&display=swap"
+      media="print"
+      onload="this.media = 'all'"
     />
+    <style>
+      body {
+        margin: 0;
+        background: #0b0c10;
+      }
+      #loading {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 20px;
+        background: #0b0c10;
+        color: #f0a03e;
+        font:
+          700 44px/1 system-ui,
+          sans-serif;
+      }
+      #loading i {
+        width: 120px;
+        height: 26px;
+        border: 3px solid #4a5060;
+        border-radius: 7px;
+        background: linear-gradient(#50e2c8 0 0) 3px / 8% calc(100% - 6px) no-repeat;
+        background-origin: content-box;
+      }
+    </style>
   </head>
   <body>
     <main class="screen" id="screen">
-      <canvas id="game" width="1280" height="720" aria-label="Last Charge game screen"></canvas>
+      <canvas id="game" width="1280" height="720" role="img" aria-label="Last Charge game screen"></canvas>
     </main>
+    <div id="loading" role="status" aria-label="Loading">Last Charge<i></i></div>
+    <noscript>Last Charge needs JavaScript.</noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -1,6 +1,6 @@
 import { BATTERY } from '../core/tuning';
 import { isWalking, type Kip } from '../entities/kip';
-import { blinkedOff, fraction, level } from '../systems/battery';
+import { blinkedOff, fraction, level, type Level } from '../systems/battery';
 import { LEVEL_COLOR, P, rr, sx, TS, type Ctx, type View } from './draw';
 
 export function drawKip(v: View, k: Kip): void {
@@ -75,7 +75,9 @@ export function drawKip(v: View, k: Kip): void {
   const flash = blinkedOff(pct, v.time, v.calm);
   for (let i = 0; i < 5; i++) {
     const on = 4 - i < lit && !(flash && i === 4);
-    rr(ctx, -0.24 * t, (0.39 + i * 0.085) * t, 0.18 * t, 0.065 * t, 2, on ? segCol : '#3a3f48');
+    const y = (0.39 + i * 0.085) * t;
+    if (v.contrast && on) drawSegment(ctx, -0.24 * t, y, 0.18 * t, 0.065 * t, segCol, level(pct));
+    else rr(ctx, -0.24 * t, y, 0.18 * t, 0.065 * t, 2, on ? segCol : '#3a3f48');
   }
   // body
   rr(ctx, 0, 0, 1.0 * t, 1.36 * t, 0.3 * t, P.kip, P.out, lw);
@@ -137,6 +139,16 @@ export function drawKip(v: View, k: Kip): void {
   ctx.fillStyle = '#78b0c4';
   for (let i = 0; i < 4; i++) ctx.fillRect((0.19 + swing + i * 0.06) * t, 1.2 * t, 3, 0.06 * t);
   ctx.restore();
+}
+
+/** High contrast: a level also has its own shape. Full bars, bars cut in two, or a small dot. */
+function drawSegment(ctx: Ctx, x: number, y: number, w: number, h: number, color: string, of: Level): void {
+  ctx.fillStyle = color;
+  if (of === 'high') ctx.fillRect(x, y, w, h);
+  else if (of === 'mid') {
+    ctx.fillRect(x, y, w * 0.38, h);
+    ctx.fillRect(x + w * 0.62, y, w * 0.38, h);
+  } else ctx.fillRect(x + w * 0.33, y, w * 0.34, h);
 }
 
 /** The arm reaching out and sweeping the brush over a panel. */

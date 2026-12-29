@@ -1,16 +1,21 @@
 import './ui/style.css';
-import { GameAudio } from './core/audio';
+import { GameAudio, type Loops } from './core/audio';
+import { keyBindings, keyLabel, mainKey } from './core/keys';
+import { TOUCH_LABELS } from './story/dialogue';
+import { loadFonts } from './ui/fonts';
 import { bindKeyboard, Controls, createGamepadPoller } from './core/input';
 import { startLoop } from './core/loop';
 import { loadSave, writeSave } from './core/save';
 import { RecordedVoice } from './core/voice';
 import { Game, type GameHooks } from './game';
 import { canSwap } from './modes/finale';
-import { render } from './render/render';
+import { clearTextCache } from './render/hud';
+import { render, type RenderOptions } from './render/render';
 import { fraction } from './systems/battery';
 import { rampAt } from './world/world';
 import { createScreens } from './ui/screens';
 
+const root = document.querySelector<HTMLElement>('#screen')!;
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const ctx = canvas.getContext('2d')!;
 
@@ -27,21 +32,53 @@ const hooks: GameHooks = {
   choice: (options) => screens.showChoice(options),
   sound: (sound, strength) => audio.play(sound, strength),
   save: debugging ? () => {} : writeSave,
+  keyName: (action) =>
+    coarse.matches ? TOUCH_LABELS[action][0] : keyLabel(mainKey(game.save.settings.keys, action)),
 };
 const recordings = new RecordedVoice(audio);
 const game = new Game(controls, hooks, loadSave(), recordings);
-audio.setVoiceVolume(game.save.settings.voiceVolume);
 
-const root = document.querySelector<HTMLElement>('#screen')!;
+let bindings = keyBindings(game.save.settings.keys);
+const applySettings = () => {
+  const { settings } = game.save;
+  audio.setVolumes(settings.masterVolume, settings.effectsVolume, settings.voiceVolume);
+  bindings = keyBindings(settings.keys);
+  root.dataset.touch = settings.touchSize;
+};
+
 const screens = createScreens(root, game, controls, {
   voices: recordings,
   debugging,
-  settingsChanged: () => audio.setVoiceVolume(game.save.settings.voiceVolume),
+  settingsChanged: applySettings,
 });
+applySettings();
 screens.showMenu();
 
-bindKeyboard(controls, () => game.playing || game.mode === 'intro' || game.mode === 'finale');
+bindKeyboard(
+  controls,
+  () => game.playing || game.mode === 'intro' || game.mode === 'finale',
+  () => bindings,
+);
 const pollGamepad = createGamepadPoller(controls);
+
+// Leaving the page pauses the game, so the battery never drains unseen.
+document.addEventListener('visibilitychange', () => {
+  const { hidden } = document;
+  if (hidden && game.playing) screens.back();
+  else if (hidden) game.voice.pause();
+  else if (game.mode !== 'paused') game.voice.resume();
+  audio.setAsleep(hidden);
+});
+
+const options: RenderOptions = {};
+const loops: Loops = {
+  charging: false,
+  charge: 0,
+  wind: 0,
+  machines: false,
+  boosting: false,
+  speaking: false,
+};
 
 startLoop(
   () => {
@@ -53,17 +90,25 @@ startLoop(
   () => {
     root.classList.toggle('scanner', game.save.upgrades.scanner);
     root.classList.toggle('duo', game.vesper !== null || (!!game.finale && canSwap(game.finale)));
-    render(ctx, game, { touch: coarse.matches, calm: reducedMotion.matches });
-    audio.setLoops({
-      charging: game.playing && game.charging,
-      charge: fraction(game.kip),
-      wind:
-        !game.playing || !(game.world.cold || game.world.theme === 'pass')
-          ? 0
-          : 0.4 + 0.6 * rampAt(game.world.storm, game.kip.x),
-      machines: game.playing && game.world.theme === 'dam',
-      boosting: game.playing && game.kip.boosting,
-      speaking: game.voice.speaking,
-    });
+    const { settings } = game.save;
+    options.touch = coarse.matches;
+    options.calm = settings.reducedMotion || reducedMotion.matches;
+    options.shake = settings.shake;
+    options.contrast = settings.highContrast;
+    render(ctx, game, options);
+    const { playing, world, kip } = game;
+    const windy = playing && (world.cold || world.theme === 'pass');
+    loops.charging = playing && game.charging;
+    loops.charge = fraction(kip);
+    loops.wind = windy ? 0.4 + 0.6 * rampAt(world.storm, kip.x) : 0;
+    loops.machines = playing && world.theme === 'dam';
+    loops.boosting = playing && kip.boosting;
+    loops.speaking = game.voice.speaking;
+    audio.setLoops(loops);
   },
 );
+
+void loadFonts(document.querySelector<HTMLLinkElement>('#fonts')).then(() => {
+  document.querySelector('#loading')?.remove();
+  clearTextCache(); // lines measured with the fallback font
+});

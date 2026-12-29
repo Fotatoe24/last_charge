@@ -258,7 +258,7 @@ function drawAction(v: View, f: Finale, text: string): void {
   const body = f.who === 'kip' ? f.kip : f.vesper;
   const s = v.touch ? 1.4 : 1;
   ctx.font = `600 ${18 * s}px Inter, sans-serif`;
-  const label = `E · ${text}`;
+  const label = `${v.act} · ${text}`;
   const w = ctx.measureText(label).width + 32 * s;
   const x = Math.max(12, Math.min(W - w - 12, sx(v, body.x + body.w / 2) - w / 2));
   const y = (body.y - 1.1) * TS;

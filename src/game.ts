@@ -1,10 +1,11 @@
 import { followCamera } from './core/camera';
 import type { Sound } from './core/audio';
 import { Controls } from './core/input';
+import { keyLabel, mainKey, withKeys, type RemapAction } from './core/keys';
 import { emptySave, type SaveData } from './core/save';
 import { AUDIO, BATTERY, DRAIN, EFFECTS, FADE_RATE, SIGNAL, STORY, VOICE } from './core/tuning';
 import { SILENT_BACKEND, VoicePlayer, type VoiceBackend } from './core/voice';
-import { createKip, updateKip, type Kip, type KipEvents } from './entities/kip';
+import { createKip, updateKip, type Kip, type KipEvents, type KipRules } from './entities/kip';
 import { createObject, type Obj } from './entities/objects';
 import type { Vesper } from './entities/vesper';
 import type { Spark } from './entities/spark';
@@ -42,6 +43,8 @@ export interface GameHooks {
   choice?(options: readonly EndingId[]): void;
   sound?(sound: Sound, strength: number): void;
   save?(save: SaveData): void;
+  /** What to call the key or button of an action. The keyboard's if left out. */
+  keyName?(action: RemapAction): string;
 }
 
 /** The opening title cards: one spoken line each, with a short silence between them. */
@@ -80,6 +83,7 @@ export class Game {
   charging = false; // standing at a working charger
   readonly fx = new Effects();
   private beepT = 0;
+  private readonly rules: KipRules = { canBoost: false, drain: NO_DRAIN };
   private readonly kipEvents: KipEvents = {
     step: () => this.emit('step'),
     hop: () => this.emit('hop'),
@@ -109,8 +113,12 @@ export class Game {
   }
 
   say(text: string, seconds: number): void {
-    this.msg = { text, t: seconds };
+    this.msg.text = withKeys(text, this.keyName);
+    this.msg.t = seconds;
   }
+
+  readonly keyName = (action: RemapAction): string =>
+    this.hooks.keyName?.(action) ?? keyLabel(mainKey(this.save.settings.keys, action));
 
   emit(sound: Sound, strength = 1): void {
     this.hooks.sound?.(sound, strength);
@@ -264,15 +272,14 @@ export class Game {
       const { visit } = this;
       const scene = visit.scene !== null || visit.talk !== null || visit.swing !== null;
       const handsOff = scene || visit.asVesper;
-      const rules = {
-        canBoost: this.save.upgrades.thruster,
-        drain: scene ? NO_DRAIN : DRAIN.story,
-      };
-      updateKip(this.kip, handsOff ? HANDS_OFF : this.controls, this.world, rules, this.kipEvents, dt);
+      this.rules.canBoost = this.save.upgrades.thruster;
+      this.rules.drain = scene ? NO_DRAIN : DRAIN.story;
+      updateKip(this.kip, handsOff ? HANDS_OFF : this.controls, this.world, this.rules, this.kipEvents, dt);
       updateStory(this, dt);
     } else if (this.mode === 'endless') {
-      const canBoost = this.endless!.unlocked;
-      updateKip(this.kip, this.controls, this.world, { canBoost, drain: DRAIN.endless }, this.kipEvents, dt);
+      this.rules.canBoost = this.endless!.unlocked;
+      this.rules.drain = DRAIN.endless;
+      updateKip(this.kip, this.controls, this.world, this.rules, this.kipEvents, dt);
       updateEndless(this, dt);
     }
     if (this.playing) {

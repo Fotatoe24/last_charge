@@ -3,7 +3,7 @@ import type { Upgrade } from '../levels/areas';
 import type { Game } from '../game';
 import { HUD, PROMPTS, subtitle, TASKS, type Prompt } from '../story/dialogue';
 import { bestFor } from '../modes/endless';
-import { blinkedOff, fraction, level } from '../systems/battery';
+import { blinkedOff, fraction, level, type Level } from '../systems/battery';
 import { barsShown } from '../systems/signal';
 import { H, LEVEL_COLOR, P, rr, sx, TS, W, type Ctx, type View } from './draw';
 
@@ -42,6 +42,7 @@ function drawStatus(v: View, game: Game): void {
   rr(ctx, 210, 46, 8, 16, 3, '#4a5060');
   const col = LEVEL_COLOR[level(pct)];
   if (!blinkedOff(pct, v.time, v.calm)) rr(ctx, 44, 42, Math.max(0, 162 * pct), 24, 5, col);
+  if (v.contrast) drawBarPattern(ctx, 162 * pct, level(pct));
   ctx.fillStyle = '#eef0f3';
   ctx.font = '700 26px "Chakra Petch", sans-serif';
   ctx.textAlign = 'left';
@@ -91,6 +92,27 @@ function drawStatus(v: View, game: Game): void {
   }
 }
 
+/** High contrast: stripes at a middling charge, a dotted line at a low one. */
+function drawBarPattern(ctx: Ctx, width: number, of: Level): void {
+  if (of === 'high') return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(44, 42, width, 24);
+  ctx.clip();
+  ctx.fillStyle = ctx.strokeStyle = '#14151a';
+  ctx.lineWidth = 5;
+  for (let x = 44; x < 44 + width + 24; x += 16) {
+    if (of === 'low') ctx.fillRect(x + 3, 50, 7, 7);
+    else {
+      ctx.beginPath();
+      ctx.moveTo(x, 68);
+      ctx.lineTo(x + 14, 40);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 function drawThrusterIcon(ctx: Ctx, x: number, y: number): void {
   rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
   rr(ctx, x - 6, y + 6, 14, 13, 3, '#9aa0ae');
@@ -134,6 +156,7 @@ function drawHeatIcon(ctx: Ctx, x: number, y: number): void {
   rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
   ctx.strokeStyle = '#ff8a5a';
   ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
   ctx.beginPath();
   ctx.moveTo(x - 9, y + 10);
   for (let i = 0; i < 3; i++) {
@@ -173,7 +196,7 @@ function drawMessage(v: View, text: string, opacity: number): void {
   ctx.textAlign = 'center';
   const lines = wrapCached(ctx, text, width - 60);
   const h = lines.length * line + 26;
-  const top = v.touch ? 122 : H - 40 - h;
+  const top = v.touch ? 134 : H - 40 - h;
   rr(ctx, (W - width) / 2, top, width, h, 14, 'rgba(14,15,20,.85)', '#3a3f4a', 2);
   ctx.fillStyle = '#eef0f3';
   for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], W / 2, top + 6 + line * (i + 1));
@@ -182,6 +205,8 @@ function drawMessage(v: View, text: string, opacity: number): void {
 
 const BUBBLE = 'rgba(14,15,20,.9)';
 const EDGE = '#4a5060';
+
+const keyOf = (v: View, key: string) => (key === 'Q' ? v.alt : v.act);
 
 /** A bubble above Kip for a single action, or a card above the object for a choice. */
 function drawPrompt(v: View, game: Game): void {
@@ -197,8 +222,11 @@ function drawPrompt(v: View, game: Game): void {
   const pad = 14 * s;
 
   ctx.font = optionFont;
+  const capWidth = (key: string) => Math.max(27 * s, ctx.measureText(key).width + 14 * s);
   let options = -24 * s;
-  for (const o of prompt.options) options += 24 * s + 36 * s + ctx.measureText(o.text).width;
+  for (const o of prompt.options) {
+    options += 33 * s + capWidth(keyOf(v, o.key)) + ctx.measureText(o.text).width;
+  }
 
   let w = options + pad * 2;
   let title: readonly string[] = [];
@@ -233,19 +261,21 @@ function drawPrompt(v: View, game: Game): void {
   let ox = x + (w - options) / 2;
   const cy = top + titleH + 4 * s + row / 2;
   for (const o of prompt.options) {
-    const cap = 27 * s;
+    const key = keyOf(v, o.key);
+    const cap = capWidth(key);
+    const tall = 27 * s;
     const held = o.hold ? Math.min(1, kip.holdE / game.visit.holdTime) : 0;
-    rr(ctx, ox, cy - cap / 2, cap, cap, 6, '#2c2f37', '#8a909c', 2);
+    rr(ctx, ox, cy - tall / 2, cap, tall, 6, '#2c2f37', '#8a909c', 2);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#eef0f3';
-    ctx.fillText(o.key, ox + cap / 2, cy + 6.5 * s);
+    ctx.fillText(key, ox + cap / 2, cy + 6.5 * s);
     ctx.textAlign = 'left';
-    ctx.fillText(o.text, ox + 36 * s, cy + 6.5 * s);
+    ctx.fillText(o.text, ox + cap + 9 * s, cy + 6.5 * s);
     if (o.hold) {
       rr(ctx, x + pad, top + h - 9 * s, w - pad * 2, 5 * s, 2, '#2c2f37');
       if (held > 0) rr(ctx, x + pad, top + h - 9 * s, (w - pad * 2) * held, 5 * s, 2, P.teal);
     }
-    ox += 36 * s + ctx.measureText(o.text).width + 24 * s;
+    ox += cap + 9 * s + ctx.measureText(o.text).width + 24 * s;
   }
 }
 /** Tiles from an object's column to the middle of its drawing. */
@@ -260,6 +290,8 @@ const CARD_OFFSET: Partial<Record<Obj['kind'], number>> = {
 
 const wrapped = new Map<string, string[]>();
 /** Wrapping measures every word, so each text is only wrapped once per font and width. */
+export const clearTextCache = (): void => wrapped.clear();
+
 export function wrapCached(ctx: Ctx, text: string, maxW: number): string[] {
   const key = `${ctx.font}|${Math.round(maxW)}|${text}`;
   let lines = wrapped.get(key);

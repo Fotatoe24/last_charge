@@ -26,5 +26,5 @@ export function fillCard(v: View, text: string, hint: string): void {
   }
   ctx.font = `600 ${v.touch ? 24 : 17}px Inter, sans-serif`;
   ctx.fillStyle = '#8a909c';
-  ctx.fillText(hint, W / 2, H - (v.touch ? 150 : 40));
+  ctx.fillText(hint.replace('{act}', v.act), W / 2, H - (v.touch ? 150 : 40));
 }

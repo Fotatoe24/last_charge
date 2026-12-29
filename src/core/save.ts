@@ -1,8 +1,20 @@
+import { defaultKeys, type KeyMap } from './keys';
 import { BATTERY } from './tuning';
 import type { VoiceSettings } from './voice';
 
 const KEY = 'lastcharge.save.v1';
 const OLD_BEST_KEY = 'lastcharge.best'; // the prototype's key
+
+export const TOUCH_SIZES = ['small', 'medium', 'large'] as const;
+export interface Settings extends VoiceSettings {
+  masterVolume: number; // volumes are 0 to 100
+  effectsVolume: number;
+  shake: boolean;
+  reducedMotion: boolean; // also on when the system asks for it
+  highContrast: boolean; // patterns on the battery
+  touchSize: string; // one of TOUCH_SIZES
+  keys: KeyMap;
+}
 
 export interface SaveData {
   version: 1;
@@ -25,7 +37,7 @@ export interface SaveData {
   endlessBest: number; // free runs
   dailyBest: number; // the best of all daily runs
   daily: { day: number; best: number }; // the last daily course played
-  settings: VoiceSettings;
+  settings: Settings;
 }
 
 export function emptySave(): SaveData {
@@ -50,7 +62,18 @@ export function emptySave(): SaveData {
     endlessBest: 0,
     dailyBest: 0,
     daily: { day: 0, best: 0 },
-    settings: { voiceVolume: 90, subtitles: true, systemVoice: true },
+    settings: {
+      masterVolume: 100,
+      effectsVolume: 100,
+      voiceVolume: 90,
+      subtitles: true,
+      systemVoice: true,
+      shake: true,
+      reducedMotion: false,
+      highContrast: false,
+      touchSize: 'medium',
+      keys: defaultKeys(),
+    },
   };
 }
 
@@ -74,7 +97,11 @@ export function parseSave(json: string | null): SaveData {
   save.capacity = Math.max(BATTERY.startCapacity, save.capacity);
   if (save.charge <= 0) save.charge = BATTERY.rebootCharge;
   save.charge = Math.min(save.charge, save.capacity);
-  save.settings.voiceVolume = Math.max(0, Math.min(100, save.settings.voiceVolume));
+  const { settings } = save;
+  for (const key of ['masterVolume', 'effectsVolume', 'voiceVolume'] as const) {
+    settings[key] = Math.max(0, Math.min(100, settings[key]));
+  }
+  if (!(TOUCH_SIZES as readonly string[]).includes(settings.touchSize)) settings.touchSize = 'medium';
   save.flags.logsHeard = save.flags.logsHeard.map((id) => (id === 'f2_arceo' ? 'VO_ARCEO_01' : id)); // old id
   return save;
 }
