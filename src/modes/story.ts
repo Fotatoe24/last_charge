@@ -33,6 +33,13 @@ import { updateCold } from '../systems/cold';
 import { nightness, updateDaylight } from '../systems/daylight';
 import { repeatPing, startSignalScene, updateSignalScene, type SignalScene } from '../systems/signal';
 import { updateGlow } from '../systems/glow';
+import {
+  newLightning,
+  updateAnchor,
+  updateLightning,
+  updateRelay,
+  type Lightning,
+} from '../systems/lightning';
 import { updateRook } from '../systems/rook';
 import { updateScanner, type HiddenRoom } from '../systems/scanner';
 import { updateWater } from '../systems/water';
@@ -57,6 +64,7 @@ export interface Visit {
   toldWater: boolean;
   toldNight: boolean;
   toldStorm: boolean;
+  lightning: Lightning;
   room: HiddenRoom;
   fetching: Obj | null; // the vent Spark is in
   turning: boolean; // the signal was just decoded: the task changes when it ends
@@ -78,6 +86,7 @@ export const newVisit = (): Visit => ({
   toldWater: false,
   toldNight: false,
   toldStorm: false,
+  lightning: newLightning(),
   room: { from: 0, to: 0, shown: 0 },
   fetching: null,
   turning: false,
@@ -195,7 +204,7 @@ function setTask(game: Game, task: TaskId): void {
 export function resolve(
   game: Game,
   o: Obj,
-  answer?: 'strip' | 'leave' | 'share' | 'fix' | 'take' | 'free',
+  answer?: 'strip' | 'leave' | 'share' | 'fix' | 'take' | 'free' | 'repair',
 ): void {
   const entry = answer ? `${o.id}#${answer}` : o.id;
   const { resolved } = game.save.flags;
@@ -222,6 +231,7 @@ export function updateStory(game: Game, dt: number): void {
 
   updateCold(game);
   updateGlow(game, dt);
+  updateLightning(game, dt);
   updateWater(game, dt);
   updateDaylight(game, dt);
   updateScanner(game, dt);
@@ -290,6 +300,9 @@ export function near({ kip }: Game, o: Obj, reach: number): boolean {
   );
 }
 
+/** Too faint for Kip to notice without the signal booster. */
+export const isHidden = ({ save }: Game, o: Obj): boolean => o.hidden && !save.upgrades.booster;
+
 export function showPrompt(game: Game, o: Obj, id: PromptId): void {
   game.kip.prompt = id;
   game.visit.target = o;
@@ -352,6 +365,7 @@ function interact(game: Game, o: Obj, dt: number): void {
       break;
 
     case 'terminal':
+      if (isHidden(game, o)) break;
       if (!o.done && !o.wasNear && Math.abs(kip.x - o.x) < VOICE.preloadReach) {
         o.wasNear = true;
         game.voice.preload(o.voice);
@@ -435,6 +449,14 @@ function interact(game: Game, o: Obj, dt: number): void {
 
     case 'rook':
       updateRook(game, o, dt);
+      break;
+
+    case 'anchor':
+      updateAnchor(game, o);
+      break;
+
+    case 'relay':
+      updateRelay(game, o, near(game, o, REACH.panel), dt);
       break;
 
     case 'gate':
@@ -528,6 +550,7 @@ interface UpgradeInfo {
 }
 /** What happens when Kip takes each upgrade. */
 const UPGRADES: Partial<Record<Upgrade, UpgradeInfo>> = {
+  booster: { prompt: 'takeBooster', voice: 'SYS_BOOSTER', text: 'booster_got' },
   arm: { prompt: 'takeArm', voice: 'SYS_ARM', text: 'arm_got' },
   thruster: { prompt: 'takeThruster', voice: 'SYS_THRUSTER', text: 'thruster_got' },
   solar: { prompt: 'takeSolar', voice: 'SYS_SOLAR', text: 'solar_got', capacity: BATTERY.solarCapacity },

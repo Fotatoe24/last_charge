@@ -12,6 +12,7 @@ export const AREA_NAMES = {
   metro: 'The metro',
   highway: 'Highway and suburbs',
   dam: 'Hydro dam',
+  relay: 'Relay hill',
   pass: 'Frozen pass',
   station: 'Research station',
   hall: 'Generator hall',
@@ -44,6 +45,8 @@ export const TEXT = {
   metro_intro: 'The metro. No sun, and no chargers in the tunnels. Fill up here first.',
   highway_intro: 'The highway. Every car points north. None of them got there.',
   dam_intro: 'The hydro dam. The lights are on. Something here is still running.',
+  relay_intro: 'Relay hill. The storm here never stops. It keeps the chargers full, for free.',
+  relay_hint: 'Lightning runs through anything metal. It hums before a strike. Be off it by then.',
   pass_intro: 'The frozen pass. The cold doubles every drain. Look for warm vents, and keep moving.',
   station_intro: 'The research station. Snow up to the windows. Inside, one light is still on.',
   hall_intro: 'The generator hall. Dark and freezing. Find three fuses and bring the power back.',
@@ -65,6 +68,8 @@ export const TEXT = {
 
   dam_note: 'A note by the coffee machine: “T., your turn to check the gates. They stick. Love, M.”',
   dam_warning: 'MAINTENANCE: “Lower tunnel flooded. Turbine room sealed. Units below 80% charge, keep out.”',
+
+  relay_sign: 'RELAY STATION 4. “Do NOT climb in a storm.” Under it, in marker: “It is always a storm. H.V.”',
 
   walker_1: 'Last task: “Deliver medicine. Route: north.”',
   walker_2: 'Last task: “Find where they went.”',
@@ -96,6 +101,11 @@ export const TEXT = {
   rook_strip: '+40% battery capacity, still warm. The tunnel is very quiet now.',
   rook_poor: 'Not enough charge. The jack would take 25%. Find a charger first.',
 
+  relay_repair:
+    'The relay clicks, hums, and holds. The signal runs south again, past the dam, past the city. −40% charge.',
+  relay_leave: 'You leave the switch where Vos left it. The ping stops at the dam.',
+  relay_poor: 'Not enough charge. The relay would take 40%. Find a charger first.',
+
   gate_fix: 'The gates grind open. Far to the north, something just got brighter. −30% charge.',
   gate_leave: 'You leave the wheel. The needle on the gauge keeps sinking.',
   gate_poor: 'Not enough charge. The gates would take 30%. Find a charger first.',
@@ -117,6 +127,8 @@ export const TEXT = {
 
   // Events
   arm_got: 'The arm that broke before the Quiet works again. Walk against a metal wall to climb it.',
+  booster_got: 'Kip hears farther now. Somewhere close by, a terminal that was silent starts to whisper.',
+  surge: 'The surge throws Kip off the metal. −12% charge. Wait for a strike, then go.',
   shaft_stuck: 'The shaft hatch is stiff. It takes two arms. There was a depot back there.',
   heatcoil_got: 'Insulated shell and heat coil. The cold no longer drains extra charge.',
   storm: 'Through the blizzard, on the northern coast: one small light, blinking. The station.',
@@ -176,6 +188,14 @@ export const PROMPTS = {
     options: [
       { key: 'E', text: 'hold to jack it free (−25%)', hold: true },
       { key: 'Q', text: 'take its battery' },
+    ],
+  },
+  takeBooster: { options: [{ key: 'E', text: 'fit the signal booster' }] },
+  relay: {
+    title: 'The relay, switched off by hand. Repaired, it would carry the call all the way south again.',
+    options: [
+      { key: 'E', text: 'hold to repair it (−40%)', hold: true },
+      { key: 'Q', text: 'leave it off' },
     ],
   },
   takeSolar: { options: [{ key: 'E', text: 'take its battery and solar panel' }] },
@@ -243,6 +263,7 @@ export const LABELS = {
   metro: 'Metro',
   shaft: 'Air shaft',
   damRoad: 'Hydro dam',
+  relayRoad: 'Relay hill',
   passRoad: 'Mountain pass',
   stationRoad: 'Research station',
   hall: 'Generator hall',
@@ -261,6 +282,7 @@ export const HUD = {
   task: (task: string) => `TASK: ${task}`,
   cold: 'COLD · drain ×2',
   glow: 'DARK · walking ×1.5',
+  surge: 'METAL HUMMING · get off',
   capacity: (cap: number) => `capacity ${cap}`,
   thruster: 'Thruster online',
 } as const;
@@ -277,6 +299,8 @@ export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'metro.M1#strip': 'took a trapped robot’s battery in the metro',
   'dam.G1#fix': 'sent the dam’s power north',
   'dam.G1#leave': 'left the dam gates jammed',
+  'relay.B1#repair': 'switched the relay back on',
+  'relay.B1#leave': 'left the relay off',
   'pass.W3#strip': 'stripped the walker who went for help',
   'pass.W3#leave': 'left the walker who went for help',
   'pass.W5#strip': 'stripped the walker who wanted to answer',
@@ -353,6 +377,7 @@ export const CREDITS: readonly (readonly [string, string])[] = [
   ['With', 'Kip and Vesper'],
   ['On the radio', 'Dr. Lina Arceo'],
   ['At the dam', 'Tomas and Mae'],
+  ['At the relay', 'Dr. Henrik Vos'],
   ['Scouting ahead', 'Spark'],
   ['Recovering all usable parts', 'Rook'],
   ['Still walking', 'everyone who went north'],
@@ -365,6 +390,7 @@ interface SummaryFlags {
   damFixed: boolean;
   sharedDrone: boolean;
   tookRadio: boolean;
+  relayOn: boolean;
 }
 export function choicesSummary(f: SummaryFlags, logs: number): string {
   const robots = f.salvageCount === 1 ? '1 robot' : `${f.salvageCount} robots`;
@@ -372,6 +398,7 @@ export function choicesSummary(f: SummaryFlags, logs: number): string {
     f.salvageCount ? `You stripped ${robots}.` : 'You stripped no one.',
     `You heard ${f.logsHeard.length} of ${logs} voice logs.`,
     f.damFixed ? 'You fixed the dam.' : 'You left the dam as it was.',
+    f.relayOn ? 'You switched the relay back on.' : 'You left the relay off.',
     f.sharedDrone ? 'You shared your charge with Spark.' : 'You left Spark behind.',
     f.tookRadio ? 'You took the walker’s radio.' : 'You left the radio walker calling.',
   ].join(' ');

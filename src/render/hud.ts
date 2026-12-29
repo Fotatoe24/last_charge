@@ -2,6 +2,7 @@ import type { Obj } from '../entities/objects';
 import type { Upgrade } from '../levels/areas';
 import type { Game } from '../game';
 import { isGlowing } from '../systems/glow';
+import { inDanger } from '../systems/lightning';
 import { drawMagnet } from './metro';
 import { HUD, PROMPTS, subtitle, TASKS, type Prompt } from '../story/dialogue';
 import { bestFor } from '../modes/endless';
@@ -64,12 +65,14 @@ function drawStatus(v: View, game: Game): void {
     }
   }
   const glowing = isGlowing(game);
-  if (k.strain > 1 || glowing) {
-    rr(ctx, 336, 22, glowing ? 180 : 156, 34, 10, 'rgba(14,15,20,.78)');
+  const danger = inDanger(game);
+  if (k.strain > 1 || glowing || danger) {
+    const chip = danger ? HUD.surge : glowing ? HUD.glow : HUD.cold;
     ctx.font = '600 15px Inter, sans-serif';
-    ctx.fillStyle = glowing ? P.amber : '#a8d8f0';
+    rr(ctx, 336, 22, ctx.measureText(chip).width + 28, 34, 10, 'rgba(14,15,20,.78)');
+    ctx.fillStyle = danger || glowing ? P.amber : '#a8d8f0';
     ctx.textAlign = 'left';
-    ctx.fillText(glowing ? HUD.glow : HUD.cold, 350, 44);
+    ctx.fillText(chip, 350, 44);
   }
   // task + area
   // The snow is nearly as light as the text, so it gets a dark plate.
@@ -160,6 +163,19 @@ function drawArmIcon(ctx: Ctx, x: number, y: number): void {
   drawMagnet(ctx, x - 5, y + 17, 0);
 }
 
+function drawBoosterIcon(ctx: Ctx, x: number, y: number): void {
+  rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
+  ctx.strokeStyle = '#c3a6ff';
+  ctx.lineWidth = 2.5;
+  for (const r of [5, 11]) {
+    ctx.beginPath();
+    ctx.arc(x - 6, y + 23, r + 4, -Math.PI / 2, 0);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#c3a6ff';
+  ctx.fillRect(x - 8, y + 20, 5, 5);
+}
+
 function drawHeatIcon(ctx: Ctx, x: number, y: number): void {
   rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
   ctx.strokeStyle = '#ff8a5a';
@@ -181,6 +197,7 @@ const UPGRADE_ICONS: readonly (readonly [Upgrade, DrawIcon])[] = [
   ['scanner', drawScannerIcon],
   ['heatCoil', drawHeatIcon],
   ['arm', drawArmIcon],
+  ['booster', drawBoosterIcon],
   ['syncLink', drawSyncIcon],
 ];
 
@@ -254,13 +271,17 @@ function drawPrompt(v: View, game: Game): void {
     ? (target.floor - (target.kind === 'rook' && !v.touch ? 4.9 : 2.75)) * TS
     : (actor.y - 0.65) * TS;
   const x = Math.max(16, Math.min(W - 16 - w, anchorX - w / 2));
-  const top = tip - 12 - h;
+  // High up there is no room above: the card hangs below the floor instead.
+  const below = tip - 12 - h < CARD_MIN_TOP;
+  const end = below ? (prompt.title ? target.floor : actor.y + actor.h) * TS + 18 : tip;
+  const top = below ? end + 12 : end - 12 - h;
+  const edge = below ? top + 1 : top + h - 1;
 
   rr(ctx, x, top, w, h, 12, BUBBLE, EDGE, 2);
   ctx.beginPath();
-  ctx.moveTo(anchorX - 11, top + h - 1);
-  ctx.lineTo(anchorX, tip);
-  ctx.lineTo(anchorX + 11, top + h - 1);
+  ctx.moveTo(anchorX - 11, edge);
+  ctx.lineTo(anchorX, end);
+  ctx.lineTo(anchorX + 11, edge);
   ctx.fillStyle = BUBBLE;
   ctx.fill();
   ctx.stroke();
@@ -292,6 +313,7 @@ function drawPrompt(v: View, game: Game): void {
   }
 }
 /** Tiles from an object's column to the middle of its drawing. */
+const CARD_MIN_TOP = 8;
 const CARD_OFFSET: Partial<Record<Obj['kind'], number>> = {
   cleaner: 0.8,
   crew: 1.45,

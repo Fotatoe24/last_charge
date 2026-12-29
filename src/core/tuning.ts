@@ -29,6 +29,17 @@ export const THRUSTER = { accel: 70, maxRise: 7, duration: 0.9 } as const;
 /** The magnet grip on metal walls. */
 export const CLIMB = { speed: 3.4, stride: 1.6 } as const;
 
+/** The storm on relay hill. */
+export const LIGHTNING = {
+  first: 7, // seconds until the first strike after Kip arrives
+  every: 6.5,
+  warn: 1.6, // how long the metal hums before a strike
+  flash: 0.4,
+  numb: 0.7, // how long the magnet grip fails after a surge
+  throwUp: 5,
+  throwBack: 4,
+} as const;
+
 /** Slippery ground. */
 export const ICE = { accel: 14, friction: 0.45 } as const;
 
@@ -42,6 +53,8 @@ export const DRAIN = {
   scanner: 1.5,
   climb: 2,
   glow: 0.8, // extra while walking in the metro without Spark
+  surge: 12, // lightning, while touching the frame on relay hill
+  relay: 40, // repairing the relay, spread over the time it takes
   jack: 25, // freeing Rook, spread over the time it takes
   gate: 30, // the whole job, spread over the time it takes
   fall: 3,
@@ -91,6 +104,7 @@ export const STORY = {
   panelHold: 1.5,
   panelDecay: 2,
   gateHold: 10,
+  relayHold: 8,
   fetchTime: 3.5, // how long Spark is gone in the vent
   revealTime: 0.35, // how fast a hidden room opens up around Kip
   shutdownDelay: 0.9,
@@ -152,6 +166,7 @@ export const VESPER = {
 
 /** The huge scrapyard robot in the metro. */
 export const ROOK = {
+  greets: 5, // on relay hill, once Kip is past the terminal
   notices: 9, // tiles from which it speaks up
   jackTime: 6,
   salvage: 3, // its battery counts for this many robots

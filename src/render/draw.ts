@@ -50,6 +50,7 @@ export const THEME_COLORS = {
   metro: { wall: '#1c1917', seam: '#141210' },
   highway: { wall: '#3a3446', seam: '#3a3446' },
   dam: { wall: '#4a5a6e', seam: '#415062' },
+  relay: { wall: '#352f4a', seam: '#352f4a' },
   pass: { wall: '#8b9db0', seam: '#8b9db0' },
   station: { wall: '#97a6b0', seam: '#8797a2' },
   endless: { wall: '#221f2e', seam: '#221f2e' },
@@ -68,6 +69,7 @@ const TILE_COLORS: Partial<Record<Theme, TileColors>> = {
   metro: { top: '#57504a', topHi: '#756b61', fill: '#38332f', seam: '#2b2724' },
   highway: { top: '#4a4d55', topHi: '#686c76', fill: '#3a3d44', seam: '#31343a' },
   dam: { top: '#7288a0', topHi: '#93a9c0', fill: '#36455a', seam: '#2d3a4c' },
+  relay: { top: '#76718c', topHi: '#9a94b2', fill: '#443f56', seam: '#393548' },
   station: { top: '#c3ced6', topHi: '#eef4f8', fill: '#5a6772', seam: '#4d5963' },
   pass: { top: '#e6ecf2', topHi: '#ffffff', fill: '#7a808c', seam: '#6b717d' },
 };

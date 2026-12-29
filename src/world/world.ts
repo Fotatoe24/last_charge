@@ -11,6 +11,7 @@ export const THEMES = [
   'metro',
   'highway',
   'dam',
+  'relay',
   'pass',
   'station',
   'endless',
@@ -38,7 +39,14 @@ export interface World {
 }
 
 /** Areas under the open sky. */
-export const OUTDOOR: ReadonlySet<Theme> = new Set<Theme>(['roof', 'downtown', 'highway', 'pass', 'endless']);
+export const OUTDOOR: ReadonlySet<Theme> = new Set<Theme>([
+  'roof',
+  'downtown',
+  'highway',
+  'relay',
+  'pass',
+  'endless',
+]);
 
 const SOLID = new Set(['#', '=', 'b', 'd', 'c', '^', '|', ':', 'm']);
 

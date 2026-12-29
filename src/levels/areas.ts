@@ -14,13 +14,14 @@ export const AREA_ORDER = [
   'metro',
   'highway',
   'dam',
+  'relay',
   'pass',
   'station',
 ] as const;
 /** Levels that belong to an area on the map without being a stop of their own. */
 const PARTS = { hall: 'station', hall_duo: 'station' } as const;
 /** Areas of the new storyline that are still to come. Their voice lines are already in voice.ts. */
-export const PLANNED_AREAS: readonly string[] = ['relay', 'halden'];
+export const PLANNED_AREAS: readonly string[] = ['halden'];
 export type AreaId = (typeof AREA_ORDER)[number] | keyof typeof PARTS;
 /** The stop on the map a level belongs to. */
 export const mapArea = (id: string): string => (PARTS as Record<string, string>)[id] ?? id;
@@ -38,7 +39,8 @@ export type Look =
   | 'beds'
   | 'greenhouse'
   | 'chalk'
-  | 'row';
+  | 'row'
+  | 'sign';
 
 export interface AreaMeta {
   /** Shown a few seconds after the intro on the first visit. */
@@ -51,12 +53,14 @@ export interface AreaMeta {
   upgrades?: Record<string, Upgrade>;
   /** Objects that do not look like the usual one of their kind, by marker name. */
   looks?: Record<string, Look>;
+  /** Terminals that only show up with the signal booster, by marker name. */
+  hidden?: readonly string[];
   /** Walkers that still hold charge, by marker name. */
   charged?: readonly string[];
   /** Chargers that only work with power from the dam, by marker name. */
   damPower?: readonly string[];
   /** How the final exit looks. A fire escape if left out. */
-  exit?: 'metro' | 'shaft' | 'road' | 'damRoad' | 'passRoad' | 'stationRoad' | 'hall';
+  exit?: 'metro' | 'relayRoad' | 'shaft' | 'road' | 'damRoad' | 'passRoad' | 'stationRoad' | 'hall';
   /** The final exit stays shut without this upgrade. */
   exitNeeds?: { upgrade: Upgrade; text: TextId };
   /** Shown instead of the usual message when Kip falls without this upgrade. */
@@ -96,6 +100,15 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
     voices: { T1: 'VO_TOMAS_01', T2: 'VO_MAE_01', T3: 'VO_MAE_02', T4: 'VO_SIGNAL_01' },
     looks: { T4: 'signal' },
     upgrades: { U1: 'scanner', U2: 'syncLink' },
+    exit: 'relayRoad',
+  },
+  relay: {
+    hint: 'relay_hint',
+    texts: { N1: 'relay_sign' },
+    looks: { N1: 'sign' },
+    voices: { T1: 'VO_VOS_01', T2: 'VO_VOS_02', T3: 'VO_VOS_03' },
+    hidden: ['T3'],
+    upgrades: { U1: 'booster' },
     exit: 'passRoad',
   },
   pass: {

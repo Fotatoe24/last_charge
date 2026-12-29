@@ -27,6 +27,8 @@ export type Sound =
   | 'scanOff'
   | 'wheel'
   | 'gates'
+  | 'crackle'
+  | 'thunder'
   | 'menuMove'
   | 'menuPick';
 
@@ -261,6 +263,14 @@ export class GameAudio {
         this.hiss(1.6, 0.4, 500);
         this.tone({ from: 60, to: 40, length: 1.2, volume: 0.25, wave: 'triangle' });
         return this.tone({ from: 110, to: 220, length: 1.6, volume: 0.12, wave: 'triangle', delay: 0.5 });
+      case 'crackle':
+        for (const delay of [0, 0.35, 0.6, 0.8, 0.95, 1.08, 1.2, 1.3, 1.4])
+          this.tone({ from: 90 + delay * 160, length: 0.09, volume: 0.05, wave: 'sawtooth', delay });
+        return;
+      case 'thunder':
+        this.hiss(0.12, 0.35, 6000);
+        this.hiss(1.9, 0.45, 240);
+        return this.tone({ from: 70, to: 32, length: 1.5, volume: 0.2, wave: 'triangle' });
       case 'reboot':
         return this.tone({ from: 90, to: 360, length: 0.5, volume: 0.13, wave: 'triangle' });
     }

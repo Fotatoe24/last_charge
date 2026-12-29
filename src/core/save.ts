@@ -31,12 +31,14 @@ export interface SaveData {
     heatCoil: boolean;
     syncLink: boolean;
     arm: boolean;
+    booster: boolean;
   };
   flags: {
     salvageCount: number;
     sharedDrone: boolean;
     damFixed: boolean;
     tookRadio: boolean;
+    relayOn: boolean;
     rookState: string; // one of ROOK_STATES
     logsHeard: string[];
     resolved: string[]; // used object ids; choices also record the answer, as in "f1_offices.R1#strip"
@@ -57,12 +59,21 @@ export function emptySave(): SaveData {
     checkpoint: { area: '', x: 0 },
     charge: BATTERY.storyStart,
     capacity: BATTERY.startCapacity,
-    upgrades: { thruster: false, solar: false, scanner: false, heatCoil: false, syncLink: false, arm: false },
+    upgrades: {
+      thruster: false,
+      solar: false,
+      scanner: false,
+      heatCoil: false,
+      syncLink: false,
+      arm: false,
+      booster: false,
+    },
     flags: {
       salvageCount: 0,
       sharedDrone: false,
       damFixed: false,
       tookRadio: false,
+      relayOn: false,
       rookState: 'none',
       logsHeard: [],
       resolved: [],

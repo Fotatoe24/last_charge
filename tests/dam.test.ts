@@ -56,7 +56,7 @@ describe('bot playthrough of Hydro dam', () => {
     ['act', true],
   ] as const)('reaches the exit with %s (Spark along: %s)', (choice, drone) => {
     const r = playStory({ choice, save: start({}, drone), stopAfter: 'dam' });
-    expect(r.game.save.area).toBe('pass');
+    expect(r.game.save.area).toBe('relay');
     expect(r.minCharge).toBeGreaterThan(20);
     expect(r.wetSeconds).toBe(0);
     expect(r.game.save.task).toBe('dontStop');

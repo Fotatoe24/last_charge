@@ -141,3 +141,14 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **The magnet grip** needs no key of its own: walking against a metal wall climbs it. Dragging crates, which the storyline also mentions, is left out until a level needs it.
 - **The thruster could skip the shaft**, so the hatch at the top needs two arms.
 - **Older saves** that are already past the metro keep going. Kip can travel back to it from the map.
+
+## M12
+
+- **Lightning strikes every 6.5 s** and the metal hums for 1.6 s before. A surge costs 12% and breaks the magnet grip for a moment; it never kills by itself unless the battery is nearly empty. Concrete is always safe, and every stretch of metal can be crossed in less than half the time between two strikes.
+- **The warning has three forms:** a sound, sparks on the metal and a line in the HUD. Reduced motion leaves out the flash and the rain but keeps the bolt.
+- **Rook grounds the tower only,** not the broken bridge before it, so every player learns the rule and a freed Rook is felt as a relief.
+- **"Charges for free"** means the hill's chargers, which work like all others. A strike never fills Kip's battery: that would reward standing in it.
+- **The relay costs 40%** and has no charger beside it; the next one is at the foot of the hill. It can be left for later as long as no answer was given.
+- **The booster's hidden terminal** is invisible without it, not just locked. Dr. Vos's sealed terminal at the station (M14) will use the same rule.
+- **The friend greeting now needs ten logs.** Older saves past relay hill can travel back for the three new ones, but the magnet grip or the thruster is needed for the climb.
+- **High platforms:** when there is no room above an object, its choice card hangs below the floor.

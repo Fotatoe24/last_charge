@@ -42,6 +42,7 @@ it('links the areas in order', () => {
     'metro',
     'highway',
     'dam',
+    'relay',
     'pass',
     'station',
     'hall',

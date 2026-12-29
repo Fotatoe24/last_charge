@@ -163,8 +163,8 @@ it('sums up the choices', () => {
     damFixed: true,
     logsHeard: ['a', 'b', 'c', 'd', 'e'],
   };
-  const text = choicesSummary(flags, 7);
-  expect(text).toContain('You stripped 2 robots. You heard 5 of 7 voice logs. You fixed the dam.');
+  const text = choicesSummary(flags, 10);
+  expect(text).toContain('You stripped 2 robots. You heard 5 of 10 voice logs. You fixed the dam.');
 });
 
 it('the debug menu can start at every area', () => {

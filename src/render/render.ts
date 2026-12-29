@@ -12,6 +12,7 @@ import { drawIntroCard } from './intro';
 import { drawKip } from './kip';
 import { drawEndlessObjects, drawObjects } from './objects';
 import { drawDuoBehind } from './station';
+import { drawFrameCharge, drawStorm } from './relay';
 import { drawSnowfall } from './pass';
 import { drawScan } from './scan';
 import { drawSpark, drawZaps } from './spark';
@@ -72,6 +73,7 @@ export function render(
   drawTiles(view, game.world, game.visit.room);
   if (game.endless) drawEndlessObjects(view, game.endless);
   else drawObjects(view, game);
+  if (game.world.theme === 'relay') drawFrameCharge(view, game);
   drawFalseWalls(view, game.world, game.visit.room, game.scanning);
   drawDust(view, game);
   if (game.world.theme === 'station') drawDuoBehind(view, game);
@@ -82,6 +84,7 @@ export function render(
   const darkness = game.world.dark ? 1 : isBlackout(game) ? VESPER.blackout : night;
   if (darkness > 0) drawDarkness(view, game, darkness);
   if (night > 0) drawReflectors(view, game.world, night);
+  if (game.world.theme === 'relay') drawStorm(view, game);
   if (game.world.theme === 'pass') drawSnowfall(view, game);
   if (game.scanning) drawScan(view, game);
   ctx.restore();

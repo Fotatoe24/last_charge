@@ -3,6 +3,7 @@ import { emptySave, type SaveData } from '../src/core/save';
 import { DRAIN, LOOP } from '../src/core/tuning';
 import { updateKip, type Kip } from '../src/entities/kip';
 import { Game, type Ending } from '../src/game';
+import { conducts, isGrounded, isStormy, touchesFrame } from '../src/systems/lightning';
 import { isMetal, isWater } from '../src/world/world';
 
 export interface BotResult {
@@ -84,6 +85,15 @@ const fuseAbove = ({ objs, kip }: Game) =>
       o.kind === 'fuse' && !o.done && o.floor < kip.y + kip.h - 1.5 && o.x > kip.x - 1 && o.x < kip.x + 8,
   );
 
+/** Waits on safe ground until a strike has just passed before stepping onto metal. */
+function stormAhead(game: Game): boolean {
+  const { kip: k, world, visit } = game;
+  if (!isStormy(world) || !k.ground || touchesFrame(k, world) || isGrounded(game, k.x)) return false;
+  const x = Math.floor(k.x + k.w + 0.6);
+  const metal = [0.5, 1, 1.9].some((dy) => conducts(world, x, Math.floor(k.y + dy)));
+  return metal && visit.lightning.next < 3.2;
+}
+
 export interface BotOptions {
   choice: 'act' | 'alt';
   save?: SaveData; // start from here instead of a new story
@@ -131,11 +141,11 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
     const upgrade = game.objs.find(
       (o) => o.kind === 'upgrade' && !o.done && Math.abs(k.x - o.x) < 1 && Math.abs(k.y + k.h - o.floor) < 1,
     );
-    const turning = (k.prompt === 'gate' || k.prompt === 'rook') && choice === 'act';
+    const turning = (k.prompt === 'gate' || k.prompt === 'rook' || k.prompt === 'relay') && choice === 'act';
     const needed =
       !!upgrade || k.prompt === 'insertFuses' || k.prompt === 'callVesper' || k.prompt === 'decide';
     const { scene, talk } = game.visit;
-    const wait = charging || cleaning || turning || needed || !!scene || !!talk;
+    const wait = charging || cleaning || turning || needed || !!scene || !!talk || stormAhead(game);
 
     if (hop && hopT > 0.2 && k.ground) hop = null;
     const fuse = fuseAbove(game);
@@ -292,7 +302,15 @@ export const stationSave = (area = 'station', flags: Flags = {}, syncLink = fals
     charge: 100,
     capacity: 125,
     task: 'dontStop',
-    upgrades: { thruster: true, solar: true, scanner: true, heatCoil: true, syncLink, arm: true },
+    upgrades: {
+      thruster: true,
+      solar: true,
+      scanner: true,
+      heatCoil: true,
+      syncLink,
+      arm: true,
+      booster: true,
+    },
     flags: { ...save.flags, ...flags },
   };
 };

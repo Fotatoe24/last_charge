@@ -10,16 +10,26 @@ export interface DebugOptions {
   damFixed: boolean;
   tookRadio: boolean;
   rookFreed: boolean;
+  relayOn: boolean;
   allLogs: boolean;
 }
 
 export const debugDefaults = (): DebugOptions => ({
-  upgrades: { thruster: true, solar: true, scanner: true, heatCoil: true, syncLink: true, arm: true },
+  upgrades: {
+    thruster: true,
+    solar: true,
+    scanner: true,
+    heatCoil: true,
+    syncLink: true,
+    arm: true,
+    booster: true,
+  },
   salvageCount: 0,
   sharedDrone: true,
   damFixed: true,
   tookRadio: false,
   rookFreed: false,
+  relayOn: false,
   allLogs: false,
 });
 
@@ -27,7 +37,7 @@ export const debugDefaults = (): DebugOptions => ({
 export function debugSave(old: SaveData, target: AreaId | 'choice', options: DebugOptions): SaveData {
   const area = target === 'choice' ? 'station' : target;
   const level = LEVELS.get(area)!;
-  const { upgrades, salvageCount, sharedDrone, damFixed, tookRadio, rookFreed, allLogs } = options;
+  const { upgrades, salvageCount, sharedDrone, damFixed, tookRadio, rookFreed, relayOn, allLogs } = options;
   const met = target === 'choice' || area.startsWith('hall');
   const at = target === 'choice' ? level.markers.filter((m) => m.char === 'C').at(-1)! : level.spawn;
   const capacity = upgrades.solar ? 125 : 100;
@@ -45,6 +55,7 @@ export function debugSave(old: SaveData, target: AreaId | 'choice', options: Deb
       sharedDrone,
       damFixed,
       tookRadio,
+      relayOn,
       rookState: rookFreed ? 'freed' : 'none',
       logsHeard: allLogs ? [...COUNTED_LOGS] : [],
       resolved: [...(met ? ['station.Y1'] : []), ...(target === 'choice' ? ['station.power'] : [])],

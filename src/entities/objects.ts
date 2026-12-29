@@ -15,7 +15,9 @@ type Shape =
         | 'gate'
         | 'vent'
         | 'radioWalker'
-        | 'rook';
+        | 'rook'
+        | 'anchor'
+        | 'relay';
     }
   | { kind: 'vesper' | 'fuse' | 'generator' | 'junction' | 'lever' | 'swing' | 'doorPanel' }
   | { kind: 'walker'; text: TextId; charged: boolean }
@@ -30,6 +32,7 @@ type Shape =
         | 'escape'
         | 'road'
         | 'damRoad'
+        | 'relayRoad'
         | 'passRoad'
         | 'stationRoad'
         | 'hall'
@@ -48,6 +51,7 @@ export type Obj = Shape & {
   progress: number; // seconds of holding E so far (gate wheel)
   wasNear: boolean;
   wet: boolean; // stands in water: a charger here is shorted out
+  hidden: boolean; // only shows up with the signal booster
   unpowered: boolean; // charger that waits for power from the dam
   full: boolean; // charger: the battery was already full here
   since: number; // seconds since it was used on this visit
@@ -78,7 +82,9 @@ function shapeOf(level: Level, m: Marker): Shape {
     case 'D':
       return { kind: 'spark' };
     case 'M':
-      return { kind: 'rook' };
+      return { kind: level.id === 'relay' ? 'anchor' : 'rook' };
+    case 'B':
+      return { kind: 'relay' };
     case 'O':
       return { kind: 'radioWalker' };
     case 'W': {
@@ -136,6 +142,7 @@ export function createObject(id: string, shape: Shape, x: number, floor: number)
     progress: 0,
     wasNear: false,
     wet: false,
+    hidden: false,
     unpowered: false,
     full: false,
     since: Infinity,
@@ -149,6 +156,7 @@ export function spawnObjects(level: Level, resolved: readonly string[], damFixed
     const o = createObject(`${level.id}.${m.name}`, shapeOf(level, m), m.x, m.y + 1);
     o.look = AREA_META[level.id as AreaId]?.looks?.[m.name];
     o.unpowered = !damFixed && !!AREA_META[level.id as AreaId]?.damPower?.includes(m.name);
+    o.hidden = !!AREA_META[level.id as AreaId]?.hidden?.includes(m.name);
     o.wet = level.grid[m.y][m.x] === '~';
     o.stripped = resolved.includes(`${o.id}#strip`);
     o.left = resolved.includes(`${o.id}#leave`);

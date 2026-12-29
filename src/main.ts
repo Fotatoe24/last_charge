@@ -98,7 +98,7 @@ startLoop(
     options.contrast = settings.highContrast;
     render(ctx, game, options);
     const { playing, world, kip } = game;
-    const windy = playing && (world.cold || world.theme === 'pass');
+    const windy = playing && (world.cold || world.theme === 'pass' || world.theme === 'relay');
     loops.charging = playing && game.charging;
     loops.charge = fraction(kip);
     loops.wind = game.mode === 'menu' ? MENU.wind : windy ? 0.4 + 0.6 * rampAt(world.storm, kip.x) : 0;

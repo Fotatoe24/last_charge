@@ -187,7 +187,12 @@ export function drawRook(v: View, o: Obj): void {
   drawRubble(ctx, x, g, freed);
 }
 
-function drawRookBody({ ctx, time, calm }: View, o: Obj, up: number, walked: number): void {
+export function drawRookBody(
+  { ctx, time, calm }: View,
+  o: Pick<Obj, 'stripped'>,
+  up: number,
+  walked: number,
+): void {
   const t = TS;
   const lift = up * 2.1 * t; // how far the body is off the ground
   const swing = Math.sin(walked * 3.2) * 0.35 * t;
