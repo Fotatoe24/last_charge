@@ -3,6 +3,7 @@ import { GameAudio } from './core/audio';
 import { bindKeyboard, Controls, createGamepadPoller } from './core/input';
 import { startLoop } from './core/loop';
 import { loadSave, writeSave } from './core/save';
+import { RecordedVoice } from './core/voice';
 import { Game, type GameHooks } from './game';
 import { render } from './render/render';
 import { fraction } from './systems/battery';
@@ -23,12 +24,17 @@ const hooks: GameHooks = {
   sound: (sound, strength) => audio.play(sound, strength),
   save: writeSave,
 };
-const game = new Game(controls, hooks, loadSave());
+const recordings = new RecordedVoice(audio);
+const game = new Game(controls, hooks, loadSave(), recordings);
+audio.setVoiceVolume(game.save.settings.voiceVolume);
 
-const screens = createScreens(document.querySelector<HTMLElement>('#screen')!, game, controls);
+const screens = createScreens(document.querySelector<HTMLElement>('#screen')!, game, controls, {
+  voices: recordings,
+  settingsChanged: () => audio.setVoiceVolume(game.save.settings.voiceVolume),
+});
 screens.showMenu();
 
-bindKeyboard(controls, () => game.playing);
+bindKeyboard(controls, () => game.playing || game.mode === 'intro');
 const pollGamepad = createGamepadPoller(controls);
 
 startLoop(
@@ -44,6 +50,7 @@ startLoop(
       charging: game.playing && game.charging,
       charge: fraction(game.kip),
       boosting: game.playing && game.kip.boosting,
+      speaking: game.voice.speaking,
     });
   },
 );

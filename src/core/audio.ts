@@ -1,4 +1,4 @@
-import { AUDIO, SIGNAL } from './tuning';
+import { AUDIO, SIGNAL, VOICE } from './tuning';
 
 /** One-shot sounds the game can ask for. */
 export type Sound =
@@ -24,6 +24,7 @@ export interface Loops {
   charging: boolean;
   charge: number; // 0 to 1, raises the hum's pitch
   boosting: boolean;
+  speaking: boolean; // lowers the ambience
 }
 
 interface Tone {
@@ -42,6 +43,10 @@ export class GameAudio {
   private noise!: AudioBuffer;
   private hum!: { osc: OscillatorNode; gain: GainNode };
   private jet!: GainNode;
+  private ambience!: GainNode;
+  private voice!: GainNode;
+  private hissing!: GainNode;
+  private voiceVolume = 1;
   private stepSide = false;
 
   /** Browsers only allow sound after a key press, click or tap, so call this from one. */
@@ -60,6 +65,12 @@ export class GameAudio {
     this.out.gain.value = AUDIO.master;
     this.out.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
 
+    this.ambience = ctx.createGain();
+    this.ambience.connect(this.out);
+    this.voice = ctx.createGain();
+    this.voice.gain.value = this.voiceVolume;
+    this.voice.connect(this.out);
+
     this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const data = this.noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -68,7 +79,7 @@ export class GameAudio {
     osc.type = 'triangle';
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    osc.connect(gain).connect(this.out);
+    osc.connect(gain).connect(this.ambience);
     osc.start();
     this.hum = { osc, gain };
 
@@ -80,9 +91,40 @@ export class GameAudio {
     filter.frequency.value = 500;
     this.jet = ctx.createGain();
     this.jet.gain.value = 0;
-    wind.connect(filter).connect(this.jet).connect(this.out);
+    wind.connect(filter).connect(this.jet).connect(this.ambience);
+    this.hissing = ctx.createGain();
+    this.hissing.gain.value = 0;
+    wind.connect(this.hissing).connect(this.voice);
     wind.start();
     this.ctx = ctx;
+  }
+
+  setVoiceVolume(percent: number): void {
+    this.voiceVolume = percent / 100;
+    if (this.ctx) this.voice.gain.value = this.voiceVolume;
+  }
+
+  /** Routes a recording into the mix. Returns false if there is no audio graph yet. */
+  connectVoice(el: HTMLAudioElement, radio: boolean): boolean {
+    if (!this.ctx) return false;
+    const source = this.ctx.createMediaElementSource(el);
+    if (!radio) {
+      source.connect(this.voice);
+      return true;
+    }
+    const low = this.ctx.createBiquadFilter();
+    low.type = 'highpass';
+    low.frequency.value = 300;
+    const high = this.ctx.createBiquadFilter();
+    high.type = 'lowpass';
+    high.frequency.value = 3400;
+    source.connect(low).connect(high).connect(this.voice);
+    return true;
+  }
+
+  /** Faint radio static under a recording. */
+  setStatic(on: boolean): void {
+    if (this.ctx) this.hissing.gain.setTargetAtTime(on ? VOICE.static : 0, this.ctx.currentTime, 0.05);
   }
 
   setLoops(loops: Loops): void {
@@ -90,6 +132,7 @@ export class GameAudio {
     const now = this.ctx.currentTime;
     this.hum.gain.gain.setTargetAtTime(loops.charging ? AUDIO.hum : 0, now, 0.08);
     this.hum.osc.frequency.setTargetAtTime(95 + 85 * loops.charge, now, 0.1);
+    this.ambience.gain.setTargetAtTime(loops.speaking ? VOICE.duck : 1, now, 0.15);
     this.jet.gain.setTargetAtTime(loops.boosting ? AUDIO.jet : 0, now, 0.04);
   }
 

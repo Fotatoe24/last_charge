@@ -1,4 +1,5 @@
 import { BATTERY } from './tuning';
+import type { VoiceSettings } from './voice';
 
 const KEY = 'lastcharge.save.v1';
 const OLD_BEST_KEY = 'lastcharge.best'; // the prototype's key
@@ -22,6 +23,7 @@ export interface SaveData {
   task: string; // id in dialogue.ts
   endingsSeen: string[];
   endlessBest: number;
+  settings: VoiceSettings;
 }
 
 export function emptySave(): SaveData {
@@ -44,12 +46,14 @@ export function emptySave(): SaveData {
     task: '',
     endingsSeen: [],
     endlessBest: 0,
+    settings: { voiceVolume: 90, subtitles: true, systemVoice: true },
   };
 }
 
-/** A fresh story that keeps what belongs to the player: endings found and the Endless best. */
+/** A fresh story that keeps what belongs to the player: endings found, the Endless best and settings. */
 export function newStorySave(old: SaveData): SaveData {
-  return { ...emptySave(), endingsSeen: old.endingsSeen, endlessBest: old.endlessBest };
+  const { endingsSeen, endlessBest, settings } = old;
+  return { ...emptySave(), endingsSeen, endlessBest, settings };
 }
 
 /** Reads saved JSON. Missing or damaged fields fall back to a new game's values. */
@@ -66,6 +70,8 @@ export function parseSave(json: string | null): SaveData {
   save.capacity = Math.max(BATTERY.startCapacity, save.capacity);
   if (save.charge <= 0) save.charge = BATTERY.rebootCharge;
   save.charge = Math.min(save.charge, save.capacity);
+  save.settings.voiceVolume = Math.max(0, Math.min(100, save.settings.voiceVolume));
+  save.flags.logsHeard = save.flags.logsHeard.map((id) => (id === 'f2_arceo' ? 'VO_ARCEO_01' : id)); // old id
   return save;
 }
 

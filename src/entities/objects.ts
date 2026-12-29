@@ -1,10 +1,12 @@
 import { AREA_META, type AreaId } from '../levels/areas';
 import type { TextId } from '../story/dialogue';
+import type { VoiceId } from '../story/voice';
 import type { Level, Marker } from '../world/parser';
 
 type Shape =
   | { kind: 'charger' | 'cleaner' | 'crew' | 'panel' }
-  | { kind: 'note' | 'log' | 'terminal' | 'sealed'; text: TextId }
+  | { kind: 'note' | 'log' | 'sealed'; text: TextId }
+  | { kind: 'terminal'; voice: VoiceId }
   | { kind: 'exit'; style: 'stairs' | 'hatch' | 'escape' };
 
 export type Obj = Shape & {
@@ -14,10 +16,11 @@ export type Obj = Shape & {
   done: boolean;
   stripped: boolean;
   wasNear: boolean;
+  full: boolean; // charger: the battery was already full here
   pingT: number | null; // seconds since the signal was first heard (panel 14)
 };
 
-const TEXT_KINDS = { N: 'note', L: 'log', T: 'terminal', Z: 'sealed' } as const;
+const TEXT_KINDS = { N: 'note', L: 'log', Z: 'sealed' } as const;
 
 function shapeOf(level: Level, m: Marker): Shape {
   switch (m.char) {
@@ -35,9 +38,13 @@ function shapeOf(level: Level, m: Marker): Shape {
       return { kind: 'exit', style: 'hatch' };
     case 'E':
       return { kind: 'exit', style: 'escape' };
+    case 'T': {
+      const voice = AREA_META[level.id as AreaId]?.voices?.[m.name];
+      if (!voice) throw new Error(`Level ${level.id}: no voice log for ${m.name} in areas.ts`);
+      return { kind: 'terminal', voice };
+    }
     case 'N':
     case 'L':
-    case 'T':
     case 'Z': {
       const text = AREA_META[level.id as AreaId]?.texts?.[m.name];
       if (!text) throw new Error(`Level ${level.id}: no text for ${m.name} in areas.ts`);
@@ -49,7 +56,7 @@ function shapeOf(level: Level, m: Marker): Shape {
 }
 
 export function createObject(id: string, shape: Shape, x: number, floor: number): Obj {
-  return { ...shape, id, x, floor, done: false, stripped: false, wasNear: false, pingT: null };
+  return { ...shape, id, x, floor, done: false, stripped: false, wasNear: false, full: false, pingT: null };
 }
 
 /** Creates a level's objects. Ones the player already used come back used. */

@@ -88,6 +88,7 @@ export function enterEndless(game: Game, seed: number): void {
     deco: null,
     get: (x, y) => E.cols[x]?.[y] ?? '.',
   };
+  game.voice.stop();
   game.objs = [];
   game.visit = newVisit();
   game.fx.clear();
@@ -124,6 +125,7 @@ export function updateEndless(game: Game, dt: number): void {
       c.used = true;
       charge(k, T.chargerCharge);
       game.emit('charger');
+      game.voice.say('SYS_CHARGER');
       game.say(TEXT.endless_charger, 2);
     }
   }
@@ -135,6 +137,7 @@ export function updateEndless(game: Game, dt: number): void {
   if (k.charge <= 0 && !k.dead) {
     k.dead = true;
     game.emit('shutdown');
+    game.voice.say('SYS_SHUTDOWN');
   }
   if (k.dead) {
     E.deadT += dt;

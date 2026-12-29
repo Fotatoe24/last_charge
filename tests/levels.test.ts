@@ -20,7 +20,10 @@ describe.each([...LEVELS.values()])('level $id', (level) => {
   it('has areas.ts entries that match its objects', () => {
     const meta = AREA_META[level.id as keyof typeof AREA_META];
     const names = level.markers.map((m) => m.name);
-    for (const n of [...Object.keys(meta?.texts ?? {}), ...(meta?.secrets ?? []).map((s) => s.marker)]) {
+    for (const n of [
+      ...Object.keys({ ...meta?.texts, ...meta?.voices }),
+      ...(meta?.secrets ?? []).map((s) => s.marker),
+    ]) {
       expect(names).toContain(n);
     }
   });

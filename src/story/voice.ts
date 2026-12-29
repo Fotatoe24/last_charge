@@ -1,0 +1,274 @@
+// Every spoken line, generated from docs/VOICE_SCRIPT.md. That file is the source of truth: change it first.
+
+export type Voice = 'narrator' | 'arceo' | 'tomas' | 'mae' | 'vesper' | 'system';
+
+/** Triggers that are not tied to one area. All others start with an area id. */
+export const VOICE_EVENTS = [
+  'intro',
+  'charger',
+  'batteryFull',
+  'batteryLow',
+  'batteryCritical',
+  'shutdown',
+  'finalChoice',
+  'finalScene',
+  'endingKeepCalling',
+  'endingGarden',
+  'endingWalkOn',
+  'endingBothWake',
+] as const;
+
+export interface VoiceLine {
+  id: string;
+  voice: Voice;
+  text: string; // the subtitle
+  trigger: string; // an event above, or "<area>.<object or moment>"
+  radio?: boolean; // a recording: band-pass filter and faint static
+}
+
+const LINES = [
+  {
+    id: 'N_INTRO_01',
+    voice: 'narrator',
+    trigger: 'intro',
+    text: "The world didn't end in fire. It went quiet.",
+  },
+  {
+    id: 'N_INTRO_02',
+    voice: 'narrator',
+    trigger: 'intro',
+    text: 'The people left the cities and walked north. The machines stayed, and kept doing their last jobs until their batteries ran out.',
+  },
+  {
+    id: 'N_INTRO_03',
+    voice: 'narrator',
+    trigger: 'intro',
+    text: 'Years later, in a storage room at the bottom of a tower, one of them woke up.',
+  },
+  {
+    id: 'VO_ARCEO_01',
+    voice: 'arceo',
+    trigger: 'f2_break.T1',
+    radio: true,
+    text: "This is Dr. Lina Arceo, northern research station. If anyone hears this, come north. The cold slows the Quiet. The station still has power. We'll keep the lights on for you.",
+  },
+  {
+    id: 'VO_ARCEO_02',
+    voice: 'arceo',
+    trigger: 'highway.radio',
+    radio: true,
+    text: "To anyone still in the cities: this is the northern station. Take the highway north, past the dam, over the pass. Bring water. Don't stop to rest in the cold. We are waiting for you.",
+  },
+  {
+    id: 'VO_TOMAS_01',
+    voice: 'tomas',
+    trigger: 'dam.controlRoom',
+    radio: true,
+    text: "Day… I've stopped counting. Mae says I should log something useful, so: turbine three is singing again. That's useful. Power's still going north. Somebody up there owes us dinner.",
+  },
+  {
+    id: 'VO_MAE_01',
+    voice: 'mae',
+    trigger: 'dam.gaugeRoom',
+    radio: true,
+    text: "Tomas thinks if he keeps joking, it won't be real. The roads are empty now. No more cars heading north. I keep checking the gauges like someone's going to thank us.",
+  },
+  {
+    id: 'VO_MAE_02',
+    voice: 'mae',
+    trigger: 'dam.lastTerminal',
+    radio: true,
+    text: "The station called. They want us to come up while we still can. Tomas won't go, so I won't either. If we leave, the station goes dark. Somebody has to stay.",
+  },
+  {
+    id: 'VO_SIGNAL_01',
+    voice: 'vesper',
+    trigger: 'dam.turningPoint',
+    radio: true,
+    text: 'This is V-SPR, caretaker unit, northern station. Still here. Still here. Still waiting. Still here.',
+  },
+  {
+    id: 'VO_ARCEO_03',
+    voice: 'arceo',
+    trigger: 'station.radioRoom',
+    radio: true,
+    text: "Vesper, listen to me. The cure didn't work, and I'm so tired. I need you to keep calling. Don't stop. Someone will come. And when they do… show them the seeds.",
+  },
+  { id: 'VO_SIGNAL_02', voice: 'vesper', trigger: 'finalScene', radio: true, text: '…still… here…' },
+  {
+    id: 'VO_VESPER_GREET_WARY',
+    voice: 'vesper',
+    trigger: 'station.radioRoom',
+    text: 'Are you here for my parts?… I would understand. The cold makes us all hungry.',
+  },
+  {
+    id: 'VO_VESPER_GREET_FRIEND',
+    voice: 'vesper',
+    trigger: 'station.radioRoom',
+    text: "K1P. Rooftop crew, tower seven. You heard her voice too, didn't you? Then you know why I stayed.",
+  },
+  {
+    id: 'VO_VESPER_GREET_STRANGER',
+    voice: 'vesper',
+    trigger: 'station.radioRoom',
+    text: 'A signal. After all this time… Identify yourself, small one.',
+  },
+  {
+    id: 'VO_VESPER_THANKS',
+    voice: 'vesper',
+    trigger: 'station.radioRoom',
+    text: 'Thank you. That is the first warmth I have felt in years.',
+  },
+  {
+    id: 'VO_VESPER_ORDER',
+    voice: 'vesper',
+    trigger: 'station.radioRoom',
+    text: 'She told me to keep calling. So I called. Every hour, for nine years. You are the first to answer.',
+  },
+  {
+    id: 'VO_VESPER_SEEDS',
+    voice: 'vesper',
+    trigger: 'station.radioRoom',
+    text: 'These are the last seeds from the greenhouse. I kept them warm with what I had left.',
+  },
+  {
+    id: 'VO_VESPER_STORM',
+    voice: 'vesper',
+    trigger: 'station.climax',
+    text: 'The generator. The storm has taken it. Without it, the seeds will freeze. And so will we.',
+  },
+  {
+    id: 'VO_VESPER_SYNC',
+    voice: 'vesper',
+    trigger: 'station.climax',
+    text: 'A sync link? Then we do not have to do this alone.',
+  },
+  { id: 'VO_VESPER_DOOR', voice: 'vesper', trigger: 'station.climax', text: 'I will hold the door. Go.' },
+  {
+    id: 'VO_VESPER_CARRY',
+    voice: 'vesper',
+    trigger: 'station.climax',
+    text: 'Climb on. I can carry you across.',
+  },
+  {
+    id: 'VO_VESPER_LEVER',
+    voice: 'vesper',
+    trigger: 'station.climax',
+    text: 'My arm can reach the lever. Stand back.',
+  },
+  {
+    id: 'VO_VESPER_DAM',
+    voice: 'vesper',
+    trigger: 'station.climax',
+    text: 'Power… from the south. Someone kept the dam running.',
+  },
+  {
+    id: 'VO_VESPER_RADIO',
+    voice: 'vesper',
+    trigger: 'station.climax',
+    radio: true,
+    text: 'I hear you. Opening the far door.',
+  },
+  {
+    id: 'VO_VESPER_RESTORED',
+    voice: 'vesper',
+    trigger: 'station.generatorRestored',
+    text: 'Power. Not much. Enough for one of us. Maybe.',
+  },
+  {
+    id: 'VO_VESPER_CHOICE',
+    voice: 'vesper',
+    trigger: 'finalChoice',
+    text: 'There is only enough for one machine. You came all this way. You choose.',
+  },
+  {
+    id: 'VO_VESPER_CHOICE_TWO',
+    voice: 'vesper',
+    trigger: 'finalChoice',
+    text: "The dam's power is still coming. There may be enough… for both of us.",
+  },
+  {
+    id: 'VO_VESPER_END_CALLING',
+    voice: 'vesper',
+    trigger: 'endingKeepCalling',
+    text: 'I will keep calling. For both of us.',
+  },
+  {
+    id: 'N_END_CALLING',
+    voice: 'narrator',
+    trigger: 'endingKeepCalling',
+    text: "Kip's light went out in the radio room. In the spring, something green pushed up through the soil under the dome. And the signal kept calling.",
+  },
+  {
+    id: 'VO_VESPER_END_GARDEN',
+    voice: 'vesper',
+    trigger: 'endingGarden',
+    text: 'Let them have the warmth. We have had our turn.',
+  },
+  {
+    id: 'N_END_GARDEN',
+    voice: 'narrator',
+    trigger: 'endingGarden',
+    text: 'Two small lights faded in the greenhouse, side by side. Years later, the dome was full of leaves. No one was left to see it. But life had come back.',
+  },
+  {
+    id: 'VO_VESPER_END_WALK',
+    voice: 'vesper',
+    trigger: 'endingWalkOn',
+    text: 'Go. Take the seeds. Find someone.',
+  },
+  {
+    id: 'N_END_WALK',
+    voice: 'narrator',
+    trigger: 'endingWalkOn',
+    text: "Vesper's light went out. Kip walked south with a tray of seeds and a small signal of his own, still looking.",
+  },
+  {
+    id: 'N_END_WALK_SPARK',
+    voice: 'narrator',
+    trigger: 'endingWalkOn',
+    text: 'Spark flew ahead of him, blinking at every empty window.',
+  },
+  {
+    id: 'VO_VESPER_END_BOTH',
+    voice: 'vesper',
+    trigger: 'endingBothWake',
+    text: 'Two voices are louder than one.',
+  },
+  {
+    id: 'N_END_BOTH',
+    voice: 'narrator',
+    trigger: 'endingBothWake',
+    text: 'The station had just enough for two. They planted the seeds together, and the signal kept calling, now from two voices. Somewhere, someone might be listening.',
+  },
+  {
+    id: 'SYS_REBOOT',
+    voice: 'system',
+    trigger: 'b1_storage.start',
+    text: 'System reboot. Battery four percent.',
+  },
+  { id: 'SYS_CHARGER', voice: 'system', trigger: 'charger', text: 'Charger connected.' },
+  { id: 'SYS_FULL', voice: 'system', trigger: 'batteryFull', text: 'Battery full.' },
+  { id: 'SYS_LOW', voice: 'system', trigger: 'batteryLow', text: 'Battery low.' },
+  { id: 'SYS_CRITICAL', voice: 'system', trigger: 'batteryCritical', text: 'Battery critical.' },
+  { id: 'SYS_SHUTDOWN', voice: 'system', trigger: 'shutdown', text: 'Shutting down.' },
+  { id: 'SYS_CAPACITY', voice: 'system', trigger: 'f1_offices.R1', text: 'Capacity increased.' },
+  { id: 'SYS_THRUSTER', voice: 'system', trigger: 'downtown.U1', text: 'Thruster online.' },
+  { id: 'SYS_SOLAR', voice: 'system', trigger: 'highway.upgrade', text: 'Solar panel online.' },
+  { id: 'SYS_SCANNER', voice: 'system', trigger: 'dam.upgrade', text: 'Scanner online.' },
+  { id: 'SYS_HEATCOIL', voice: 'system', trigger: 'pass.upgrade', text: 'Heat coil online.' },
+  { id: 'SYS_SYNC', voice: 'system', trigger: 'dam.syncLink', text: 'Sync link found.' },
+  { id: 'SYS_TASK_PANEL', voice: 'system', trigger: 'roof.arrival', text: 'New task: clean panel fourteen.' },
+  { id: 'SYS_TASK_SOURCE', voice: 'system', trigger: 'roof.signal', text: 'New task: find source.' },
+  { id: 'SYS_TASK_STOP', voice: 'system', trigger: 'dam.turningPoint', text: "New task: don't let it stop." },
+  { id: 'SYS_TASK_SOMEONE', voice: 'system', trigger: 'endingWalkOn', text: 'New task: find someone.' },
+] as const satisfies readonly VoiceLine[];
+
+export type VoiceId = (typeof LINES)[number]['id'];
+export const VOICE_LINES: readonly VoiceLine[] = LINES;
+export const INTRO_CARDS: readonly VoiceId[] = ['N_INTRO_01', 'N_INTRO_02', 'N_INTRO_03'];
+
+const byId = new Map<string, VoiceLine>(LINES.map((l) => [l.id, l]));
+export function voiceLine(id: VoiceId): VoiceLine {
+  return byId.get(id)!;
+}

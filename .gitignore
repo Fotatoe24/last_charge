@@ -3,3 +3,6 @@ dist
 *.local
 .DS_Store
 .claude/settings.local.json
+
+# Working copies of recordings; the game uses public/audio/voice/
+voice_over/

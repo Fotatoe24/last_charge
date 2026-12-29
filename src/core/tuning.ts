@@ -111,6 +111,16 @@ export const EFFECTS = {
 
 export const AUDIO = { master: 0.7, hum: 0.09, jet: 0.22, lowBatteryEvery: 1.4 } as const;
 
+export const VOICE = {
+  subtitleOnly: 5, // seconds a line stays up when it has no recording
+  loadTimeout: 4,
+  systemRepeat: 10, // the same system line is not repeated sooner than this
+  preloadReach: 10, // tiles from a terminal at which its recording starts loading
+  duck: 0.4, // ambience volume while someone speaks
+  static: 0.012,
+  cardGap: 1.5, // silence between the opening title cards
+} as const;
+
 export const CAMERA = { anchor: 0.42, follow: 6 } as const;
 
 export const FADE_RATE = 2;

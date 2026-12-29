@@ -20,7 +20,7 @@ Two modes:
 
 - **Vite + TypeScript**, no game engine. Render with the **Canvas 2D API** at a fixed logical size of **1280 × 720** (16:9), scaled to fit the window with letterboxing.
 - **No image files.** All art is drawn in code with canvas paths, like the prototype. Fonts come from Google Fonts only (Chakra Petch for display, Inter for UI text).
-- **Audio** is synthesized with the Web Audio API (no audio files).
+- **Audio**: sound effects are synthesized with the Web Audio API (no SFX files). **Exception: voice lines** are MP3 files in `public/audio/voice/`, named by the IDs in `docs/VOICE_SCRIPT.md`. Follow that file for when each line plays, subtitles and settings, and keep the game working if any file is missing.
 - **Tests**: Vitest. Lint: ESLint + Prettier.
 - Must run at 60 fps on a mid-range laptop and be playable on a phone (touch controls).
 - Deploys as a static site (`npm run build` → `dist/`), e.g. to Vercel or GitHub Pages.
@@ -29,6 +29,8 @@ Two modes:
 last-charge-web/
   CLAUDE.md
   reference/prototype.html        # the working prototype, read-only
+  docs/VOICE_SCRIPT.md            # every voice line: IDs, triggers, text, playback rules
+  public/audio/voice/             # voice MP3s named <ID>.mp3 (added over time)
   index.html
   src/
     main.ts                       # boot, canvas, resize, game loop
@@ -52,7 +54,7 @@ Commands: `npm run dev`, `npm run build`, `npm test`, `npm run lint`.
 
 1. **One milestone at a time.** Finish its checklist, run `npm test` and `npm run build`, then commit with a message like `M3: interaction and story flags`. Don't start the next milestone in the same commit.
 2. **All tunable numbers live in `src/core/tuning.ts`.** No magic numbers in gameplay code.
-3. **All player-facing text lives in `src/story/dialogue.ts`**, keyed by id, so it can be edited in one place.
+3. **All player-facing text lives in `src/story/dialogue.ts`**, keyed by id, so it can be edited in one place. Voiced lines must match `docs/VOICE_SCRIPT.md` word for word.
 4. **Levels are data.** Every area is an ASCII file in `src/levels/` parsed at load. Don't hard-code level geometry in TypeScript.
 5. **Every area must be completable.** The bot test (section 12) must pass for each area before its milestone is done.
 6. Keep the prototype's look: flat colors, 3 px dark outlines (`#1e2026`), no gradients except glows.
@@ -486,7 +488,7 @@ Do these in order. Each ends with a commit.
 **M2 · Story systems.** `dialogue.ts`, prompt bubble, message box, choice prompt, flags, task log, Logs viewer in the pause menu, shutdown and reboot screens.
 *Done when:* every Act 1 choice is saved and shown in the Logs, and the bot test passes.
 
-**M3 · Act 1 polish.** Darkness overlay, the roof signal scene, F3 sealed room (opens later), audio basics (steps, hop, land, charge hum, low-battery beep, ping, shutdown).
+**M3 · Act 1 polish.** Darkness overlay, the roof signal scene, F3 sealed room (opens later), audio basics (steps, hop, land, charge hum, low-battery beep, ping, shutdown), and the voice player with subtitles from `docs/VOICE_SCRIPT.md` (opening narration, `VO_ARCEO_01`, system lines).
 *Done when:* Act 1 is complete start to finish with sound, and reduced motion turns off shake and flicker.
 
 **M4 · Flooded downtown.** Water, shorted chargers, Spark (follow AI, light, chirps), thruster upgrade and its tutorial, the 6-tile bridge gap.

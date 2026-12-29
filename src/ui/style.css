@@ -101,6 +101,7 @@ canvas {
   color: var(--ink);
 }
 button:focus-visible,
+input:focus-visible,
 .entry:focus-visible {
   outline: 3px solid var(--teal);
   outline-offset: 3px;
@@ -269,4 +270,44 @@ kbd {
     animation: none !important;
     transition: none !important;
   }
+}
+.btn.small {
+  min-height: 36px;
+  margin-top: 8px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.settings {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 440px);
+}
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid #3a3f4a;
+  border-radius: 10px;
+  background: #1b1e26;
+}
+.setting span {
+  flex: 1;
+  text-align: left;
+}
+.setting input {
+  accent-color: var(--kip);
+}
+.setting input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+}
+.setting output {
+  min-width: 2em;
+  text-align: right;
 }

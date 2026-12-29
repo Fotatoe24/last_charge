@@ -1,7 +1,9 @@
 import { bindTouchButton, type Action, type Controls } from '../core/input';
+import type { Clip, VoiceBackend } from '../core/voice';
 import type { Ending, Game } from '../game';
 import { AREA_ORDER, hasNewlyReachable, isUnlocked } from '../levels/areas';
 import { AREA_NAMES, CONTROLS_HELP, HUD, SCREENS, TASKS, TOUCH_LABELS } from '../story/dialogue';
+import type { VoiceLine } from '../story/voice';
 import { collectLogs, type LogEntry } from '../systems/logs';
 
 type Child = Node | string;
@@ -21,7 +23,17 @@ export interface Screens {
   navigate(actions: Action[]): void;
 }
 
-export function createScreens(root: HTMLElement, game: Game, controls: Controls): Screens {
+export interface ScreenLinks {
+  voices: VoiceBackend; // for replaying logs while the game is paused
+  settingsChanged(): void;
+}
+
+export function createScreens(
+  root: HTMLElement,
+  game: Game,
+  controls: Controls,
+  links: ScreenLinks,
+): Screens {
   const overlay = el('section', 'over');
   const touch = createTouchButtons(controls);
   root.append(touch, overlay);
@@ -32,13 +44,18 @@ export function createScreens(root: HTMLElement, game: Game, controls: Controls)
     b.addEventListener('click', onClick);
     return b;
   };
+  let replay: Clip | null = null;
   const show = (title: string, heading: 'h1' | 'h2', ...content: Child[]) => {
+    replay?.stop();
+    replay = null;
     overlay.replaceChildren(el(heading, '', title), ...content);
     overlay.hidden = false;
     touch.classList.remove('on');
     overlay.querySelector<HTMLButtonElement>('button:enabled')?.focus();
   };
   const play = (start: () => void) => () => {
+    replay?.stop();
+    replay = null;
     overlay.hidden = true;
     touch.classList.add('on');
     start();
@@ -46,7 +63,7 @@ export function createScreens(root: HTMLElement, game: Game, controls: Controls)
 
   const endless = play(() => game.startEndless(Date.now()));
 
-  const startStory = play(() => game.startStory());
+  const startStory = play(() => game.newStory());
 
   let goBack = () => {};
 
@@ -75,6 +92,7 @@ export function createScreens(root: HTMLElement, game: Game, controls: Controls)
           : []),
         button(SCREENS.newStory, saved ? confirmNewStory : startStory, saved),
         button(SCREENS.endless, endless, true),
+        button(SCREENS.settings, () => showSettings(showMenu), true),
       ),
       ...(best ? [el('p', 'stat', SCREENS.best(best))] : []),
       el('div', 'keys', ...help),
@@ -105,9 +123,79 @@ export function createScreens(root: HTMLElement, game: Game, controls: Controls)
         'row',
         button(SCREENS.resume, resume),
         ...(game.inStory ? [button(SCREENS.map, showMap, true), button(SCREENS.logs, showLogs, true)] : []),
+        button(SCREENS.settings, () => showSettings(showPause), true),
         button(SCREENS.quit, showMenu, true),
       ),
     );
+  };
+
+  const showSettings = (from: () => void) => {
+    goBack = from;
+    const { settings } = game.save;
+    const changed = () => {
+      links.settingsChanged();
+      game.persist();
+    };
+    const volume = el('input');
+    volume.type = 'range';
+    volume.min = '0';
+    volume.max = '100';
+    volume.step = '5';
+    volume.value = String(settings.voiceVolume);
+    const shown = el('output', '', volume.value);
+    volume.addEventListener('input', () => {
+      settings.voiceVolume = Number(volume.value);
+      shown.textContent = volume.value;
+      changed();
+    });
+    const toggle = (text: string, key: 'subtitles' | 'systemVoice') => {
+      const box = el('input');
+      box.type = 'checkbox';
+      box.checked = settings[key];
+      box.addEventListener('change', () => {
+        settings[key] = box.checked;
+        changed();
+      });
+      return el('label', 'setting', el('span', '', text), box);
+    };
+    show(
+      SCREENS.settings,
+      'h2',
+      el(
+        'div',
+        'settings',
+        el('label', 'setting', el('span', '', SCREENS.voiceVolume), volume, shown),
+        toggle(SCREENS.subtitles, 'subtitles'),
+        toggle(SCREENS.systemVoice, 'systemVoice'),
+      ),
+      el('div', 'row', button(SCREENS.back, from, true)),
+    );
+    volume.focus();
+  };
+
+  /** Plays a found voice log again for free. */
+  const replayButton = (line: VoiceLine) => {
+    const b = button(
+      SCREENS.replay,
+      () => {
+        const wasPlaying = b.textContent === SCREENS.stopReplay;
+        replay?.stop();
+        replay = null;
+        if (wasPlaying) return;
+        const clip = links.voices.start(line);
+        replay = clip;
+        b.textContent = SCREENS.stopReplay;
+        const watch = setInterval(() => {
+          if (clip.state === 'loading' || clip.state === 'playing') return;
+          clearInterval(watch);
+          b.textContent = clip.state === 'failed' ? SCREENS.noRecording : SCREENS.replay;
+          b.disabled = clip.state === 'failed';
+        }, 100);
+      },
+      true,
+    );
+    b.classList.add('small');
+    return b;
   };
 
   const showLogs = () => {
@@ -119,6 +207,7 @@ export function createScreens(root: HTMLElement, game: Game, controls: Controls)
             el('h3', '', title),
             ...part.map((e) => {
               const entry = el('article', 'entry', el('h4', '', e.title), el('p', '', e.text));
+              if (e.line) entry.append(replayButton(e.line));
               entry.tabIndex = 0; // lets keyboards and gamepads scroll through the list
               return entry;
             }),
@@ -186,15 +275,25 @@ export function createScreens(root: HTMLElement, game: Game, controls: Controls)
   };
 
   const navigate = (actions: Action[]) => {
-    const buttons = [...overlay.querySelectorAll<HTMLElement>('button:enabled, [tabindex="0"]')];
-    if (!buttons.length) return;
+    const buttons = [...overlay.querySelectorAll<HTMLElement>('button:enabled, input, [tabindex="0"]')];
+    if (!buttons.length || overlay.hidden) return;
     const at = buttons.indexOf(document.activeElement as HTMLElement);
-    if (actions.includes('jump') || actions.includes('act')) buttons[Math.max(0, at)].click();
-    else if (actions.includes('right')) buttons[(at + 1) % buttons.length].focus();
+    if (actions.includes('jump') || actions.includes('act')) {
+      const target = buttons[Math.max(0, at)];
+      if (target instanceof HTMLInputElement && target.type === 'range') {
+        target.value = String((Number(target.value) + 10) % 110); // a gamepad steps through the volume
+        target.dispatchEvent(new Event('input'));
+      } else target.click();
+    } else if (actions.includes('right')) buttons[(at + 1) % buttons.length].focus();
     else if (actions.includes('left')) buttons.at(at <= 0 ? -1 : at - 1)!.focus();
   };
 
-  return { back: () => (game.playing ? showPause() : goBack()), showMenu, showEnding, navigate };
+  const back = () => {
+    if (game.mode === 'intro') game.skipIntro();
+    else if (game.playing) showPause();
+    else goBack();
+  };
+  return { back, showMenu, showEnding, navigate };
 }
 
 function createTouchButtons(controls: Controls): HTMLElement {

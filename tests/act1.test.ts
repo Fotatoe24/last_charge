@@ -11,7 +11,7 @@ describe('bot playthrough of Act 1', () => {
     expect(r.game.save).toMatchObject({
       capacity: 125,
       task: 'findSource',
-      flags: { salvageCount: 2, logsHeard: ['f2_arceo'] },
+      flags: { salvageCount: 2, logsHeard: ['VO_ARCEO_01'] },
     });
   });
 

@@ -36,3 +36,12 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **Reduced motion** follows the system setting. It stops screen shake, flickering lamps and server lights, the thruster flame's flicker and the low-battery blink. Settings gets its own switch in M10.
 - **Volume** has no in-game control until Settings (M10).
 - **Kip's extra animations** from the art section (squash, dust, shutdown slump, brush) are part of this milestone, since it polishes Act 1.
+
+### M3 addition: voice
+
+- **Spoken text lives in `src/story/voice.ts`**, as `docs/VOICE_SCRIPT.md` asks, not in `dialogue.ts`. A test compares it with the script word for word.
+- **Message box priority:** story subtitles, then the game's messages, then system subtitles. System lines mostly repeat what a message already says, so they only show in an empty box.
+- **Subtitles off** still shows a story line that has no recording, or it would be lost.
+- **Settings** starts with the three voice options, on the title and pause screens. The rest comes in M10.
+- **Low and critical battery, charger and shutdown lines** also play in Endless.
+- **Recordings** go in `public/audio/voice/`. The `voice_over/` working folder is not committed.

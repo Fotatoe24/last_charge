@@ -1,5 +1,5 @@
 import { newStorySave } from '../core/save';
-import { BATTERY, DRAIN, EFFECTS, REACH, STORY, VIEW } from '../core/tuning';
+import { BATTERY, DRAIN, EFFECTS, REACH, STORY, VIEW, VOICE } from '../core/tuning';
 import { createKip } from '../entities/kip';
 import { spawnObjects, type Obj } from '../entities/objects';
 import type { Game } from '../game';
@@ -42,6 +42,7 @@ export const newVisit = (): Visit => ({
 export function startStory(game: Game): void {
   game.save = newStorySave(game.save);
   enterArea(game, FIRST_AREA, { charge: BATTERY.storyStart });
+  game.voice.say('SYS_REBOOT');
 }
 
 export function hasStory(game: Game): boolean {
@@ -71,6 +72,7 @@ interface Arrival {
 
 function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   const { save } = game;
+  game.voice.stop();
   const level = LEVELS.get(id)!;
   game.world = {
     name: AREA_NAMES[id],
@@ -101,6 +103,8 @@ function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   game.fx.clear();
   game.fade = 1;
   game.mode = 'story';
+
+  if (id === 'roof' && game.task === 'cleanPanel') game.voice.say('SYS_TASK_PANEL');
 
   save.area = id;
   save.checkpoint = { area: id, x };
@@ -156,7 +160,10 @@ export function updateStory(game: Game, dt: number): void {
   }
 
   if (kip.charge <= 0) {
-    if (!kip.dead) game.emit('shutdown');
+    if (!kip.dead) {
+      game.emit('shutdown');
+      game.voice.say('SYS_SHUTDOWN');
+    }
     kip.dead = true;
     visit.deadT += dt;
     if (visit.deadT >= STORY.shutdownDelay) {
@@ -208,6 +215,9 @@ function interact(game: Game, o: Obj, dt: number): void {
         }
         game.charging = kip.charge < kip.cap - BATTERY.fullMargin;
         charge(kip, BATTERY.chargerRate * dt);
+        if (arrived) game.voice.say('SYS_CHARGER');
+        if (!game.charging && !o.full) game.voice.say('SYS_FULL');
+        o.full = !game.charging;
         if (arrived) {
           save.checkpoint = { area: save.area, x: o.x };
           game.persist();
@@ -232,14 +242,19 @@ function interact(game: Game, o: Obj, dt: number): void {
       break;
 
     case 'terminal':
+      if (!o.done && !o.wasNear && Math.abs(kip.x - o.x) < VOICE.preloadReach) {
+        o.wasNear = true;
+        game.voice.preload(o.voice);
+      }
       if (!o.done && near(game, o, REACH.use)) {
         showPrompt(game, o, 'play');
         if (act && kip.charge > DRAIN.voiceLog) {
           o.done = true;
           drain(kip, DRAIN.voiceLog);
-          if (!save.flags.logsHeard.includes(o.text)) save.flags.logsHeard.push(o.text);
+          if (!save.flags.logsHeard.includes(o.voice)) save.flags.logsHeard.push(o.voice);
           game.emit('read');
-          game.say(TEXT[o.text], 7);
+          game.msg.t = 0; // the subtitle takes over the message box
+          game.voice.say(o.voice);
           resolve(game, o);
         }
       }
@@ -328,6 +343,7 @@ function robotChoice(game: Game, o: Obj, who: 'cleaner' | 'crew'): void {
     if (who === 'cleaner') {
       kip.cap += BATTERY.cleanerCapacity;
       charge(kip, BATTERY.cleanerCharge);
+      game.voice.say('SYS_CAPACITY');
     } else {
       charge(kip, BATTERY.crewCharge);
     }

@@ -1,5 +1,6 @@
 import type { SaveData } from '../core/save';
 import type { TextId } from '../story/dialogue';
+import type { VoiceId } from '../story/voice';
 import { parseLevel, type Level } from '../world/parser';
 
 /** The whole route, south to north. Areas without a level file yet stay locked on the map. */
@@ -21,8 +22,10 @@ export const FIRST_AREA: AreaId = AREA_ORDER[0];
 export interface AreaMeta {
   /** Shown a few seconds after the intro on the first visit. */
   hint?: TextId;
-  /** Texts for notes, logs and terminals, by marker name. */
+  /** Texts for notes and logs, by marker name. */
   texts?: Record<string, TextId>;
+  /** Voice logs in terminals, by marker name. */
+  voices?: Record<string, VoiceId>;
   /** Things that need an upgrade from a later area. The map marks them once Kip has it. */
   secrets?: { marker: string; needs: keyof SaveData['upgrades'] }[];
 }
@@ -30,7 +33,7 @@ export interface AreaMeta {
 export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
   b1_storage: { hint: 'b1_hint' },
   f1_offices: { texts: { N1: 'f1_note' } },
-  f2_break: { texts: { T1: 'f2_arceo' } },
+  f2_break: { voices: { T1: 'VO_ARCEO_01' } },
   f3_server: { texts: { L1: 'f3_tasklog', Z1: 'f3_crew' }, secrets: [{ marker: 'Z1', needs: 'thruster' }] },
 };
 

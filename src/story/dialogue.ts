@@ -1,4 +1,6 @@
-// All player-facing text, keyed by id.
+// All player-facing text, keyed by id. Spoken lines are in voice.ts.
+
+import type { Voice, VoiceLine } from './voice';
 
 export const AREA_NAMES = {
   b1_storage: 'B1 · Storage room',
@@ -35,7 +37,6 @@ export const TEXT = {
 
   // Notes and logs
   f1_note: 'A cold coffee and a note: “Back Monday.” The date on it is years old.',
-  f2_arceo: 'VOICE LOG, Dr. Arceo: “If anyone hears this, come north. The station still has power.”',
   f3_tasklog: 'TASK LOG: “SYNC LINK: missing.” Something Kip used to have.',
   f3_sealed: 'A sealed room, high above. Too far to hop. Come back with a thruster.',
 
@@ -122,8 +123,21 @@ export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'roof.K1#leave': 'left your crew in peace',
 };
 
+/** Names in front of subtitles. The narrator and the system have none. */
+export const SPEAKERS: Partial<Record<Voice, string>> = {
+  arceo: 'Dr. Arceo',
+  tomas: 'Tomas',
+  mae: 'Mae',
+  vesper: 'Vesper',
+};
+export function subtitle(line: VoiceLine): string {
+  const speaker = SPEAKERS[line.voice];
+  return speaker ? `${speaker}: ${line.text}` : line.text;
+}
+export const SKIP_INTRO = 'E · skip';
+
 /** Headings in the Logs viewer. */
-export const LOG_KINDS = { note: 'Note', log: 'Wall log', terminal: 'Voice log', choice: 'Choice' } as const;
+export const LOG_KINDS = { note: 'Note', log: 'Wall log', voice: 'Voice log', choice: 'Choice' } as const;
 export const choiceSentence = (entry: string) => `You ${CHOICE_SUMMARY[entry]}.`;
 
 export const SCREENS = {
@@ -134,6 +148,13 @@ export const SCREENS = {
   newStory: 'New story',
   map: 'Map',
   back: 'Back',
+  settings: 'Settings',
+  voiceVolume: 'Voice volume',
+  subtitles: 'Subtitles',
+  systemVoice: 'System voice',
+  replay: 'Play',
+  stopReplay: 'Stop',
+  noRecording: 'No recording',
   endless: 'Endless rooftops',
   best: (m: number) => `Endless best: ${m} m`,
   retry: 'Try again',

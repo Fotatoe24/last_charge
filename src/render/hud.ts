@@ -1,7 +1,7 @@
 import { STORY } from '../core/tuning';
 import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
-import { HUD, PROMPTS, TASKS, type Prompt } from '../story/dialogue';
+import { HUD, PROMPTS, subtitle, TASKS, type Prompt } from '../story/dialogue';
 import { blinkedOff, fraction, level } from '../systems/battery';
 import { barsShown } from '../systems/signal';
 import { H, LEVEL_COLOR, P, rr, sx, TS, W, type Ctx, type View } from './draw';
@@ -13,7 +13,7 @@ export function drawHUD(v: View, game: Game): void {
   if (scene) drawBars(ctx, barsShown(scene));
   else drawStatus(v, game);
   drawPrompt(v, game);
-  drawMessage(v, game.msg);
+  drawMessages(v, game);
   if (fade > 0) {
     ctx.fillStyle = 'rgba(11,12,16,' + fade + ')';
     ctx.fillRect(0, 0, W, H);
@@ -63,19 +63,26 @@ function drawStatus(v: View, game: Game): void {
   }
 }
 
+/** Story subtitles come first, then the game's own messages. System subtitles only fill an empty box. */
+function drawMessages(v: View, game: Game): void {
+  const { msg, voice } = game;
+  if (voice.showsStoryLine) drawMessage(v, subtitle(voice.line!), 1);
+  else if (msg.t > 0 && msg.text) drawMessage(v, msg.text, Math.min(1, msg.t * 2));
+  else if (voice.showsSystemLine) drawMessage(v, subtitle(voice.line!), 1);
+}
+
 /**
  * The message box sits at the bottom. On touch screens it moves under the HUD with larger text,
  * because the buttons cover the bottom corners and the whole game is drawn smaller.
  */
-function drawMessage(v: View, msg: Game['msg']): void {
-  if (msg.t <= 0 || !msg.text) return;
+function drawMessage(v: View, text: string, opacity: number): void {
   const { ctx } = v;
   const [size, line, width] = v.touch ? [30, 40, 1080] : [21, 30, 960];
   ctx.save();
-  ctx.globalAlpha = Math.min(1, msg.t * 2);
+  ctx.globalAlpha = opacity;
   ctx.font = `500 ${size}px Inter, sans-serif`;
   ctx.textAlign = 'center';
-  const lines = wrapCached(ctx, msg.text, width - 60);
+  const lines = wrapCached(ctx, text, width - 60);
   const h = lines.length * line + 26;
   const top = v.touch ? 122 : H - 40 - h;
   rr(ctx, (W - width) / 2, top, width, h, 14, 'rgba(14,15,20,.85)', '#3a3f4a', 2);
@@ -156,7 +163,7 @@ const CARD_OFFSET: Partial<Record<Obj['kind'], number>> = { cleaner: 0.8, crew: 
 
 const wrapped = new Map<string, string[]>();
 /** Wrapping measures every word, so each text is only wrapped once per font and width. */
-function wrapCached(ctx: Ctx, text: string, maxW: number): string[] {
+export function wrapCached(ctx: Ctx, text: string, maxW: number): string[] {
   const key = `${ctx.font}|${Math.round(maxW)}|${text}`;
   let lines = wrapped.get(key);
   if (!lines) {

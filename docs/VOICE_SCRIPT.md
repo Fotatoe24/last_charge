@@ -1,0 +1,153 @@
+# VOICE_SCRIPT.md — Last Charge voice lines
+
+Every spoken line in the game, with the ID, the voice, when it plays and the exact text. The audio is generated outside the project (ElevenLabs) and dropped in as MP3 files named after the IDs. **Kip himself never speaks.** This file is the source of truth for voice: when a line's text changes here, update `src/story/dialogue.ts` to match.
+
+---
+
+## 1. How to implement it
+
+1. **Files.** Each line is `public/audio/voice/<ID>.mp3` (for example `public/audio/voice/VO_ARCEO_01.mp3`). Some may be missing while the recordings are in progress: the game must keep working and simply show the subtitle.
+2. **Manifest.** Create `src/story/voice.ts` with one entry per line in this file:
+   ```ts
+   export interface VoiceLine { id: string; voice: Voice; text: string; trigger: string; radio?: boolean; }
+   type Voice = 'narrator' | 'arceo' | 'tomas' | 'mae' | 'vesper' | 'system';
+   ```
+   The `text` is the subtitle and must match this file word for word.
+3. **Voice player** (`src/core/voice.ts`):
+   - Plays one line at a time through an `HTMLAudioElement` routed into the Web Audio graph (so it shares the master volume). Preload a line when the player gets near its trigger.
+   - **Priority**: story lines (narrator, logs, Vesper) interrupt nothing and queue; system lines are skipped if anything else is playing, and the same system line never plays twice within 10 seconds.
+   - **Ducking**: while a voice line plays, lower music and ambience to 40% and fade them back afterwards.
+   - **Subtitles**: show the text in the message box for the length of the clip (or 5 s if the file is missing), with the speaker's name in front, e.g. `Dr. Arceo: …`. Narrator and system lines have no name.
+   - **Pausing** the game pauses the voice. Leaving an area stops it.
+   - If `play()` is refused (no user gesture yet), show the subtitle only and try audio again on the next line.
+4. **Settings** (add to the existing Settings screen and the save file): Voice volume (0–100, default 90), Subtitles on/off (default on), System voice on/off (default on).
+5. **Voice logs cost battery.** Playing any `VO_*` log line from a terminal or radio costs 2% (see CLAUDE.md, section 5) and adds its ID to `logsHeard`. Logs can be replayed for free from the Logs screen in the pause menu, which lists each log's speaker, area and text.
+6. **Tests**: a unit test checks that every ID in `voice.ts` appears in this file and the reverse, that IDs are unique, and that each trigger names a real area or event. The game must not throw if any or all MP3 files are missing.
+
+---
+
+## 2. Voices
+
+| Voice key | Character | Notes for playback |
+|---|---|---|
+| `narrator` | Narrator | Intro and ending cards only. Clean, no effects. |
+| `arceo` | Dr. Lina Arceo, station scientist | Recording: `radio: true` (apply a light band-pass filter, 300 Hz–3.4 kHz, plus faint static, in code if the file is clean). |
+| `tomas` | Tomas, dam engineer | Recording: `radio: true`. |
+| `mae` | Mae, dam engineer | Recording: `radio: true`. |
+| `vesper` | Vesper (V-SPR), caretaker robot | Live in the room. Only the decoded signal lines are `radio: true`. |
+| `system` | Kip's operating system | Short announcements. Optional: controlled by the System voice setting. |
+
+---
+
+## 3. Opening narration
+
+Plays over black title cards before B1 starts, one line per card, 1.5 s of silence between them. Skippable with E or Esc.
+
+| ID | Voice | Trigger | Text |
+|---|---|---|---|
+| `N_INTRO_01` | narrator | New story, card 1 | The world didn't end in fire. It went quiet. |
+| `N_INTRO_02` | narrator | New story, card 2 | The people left the cities and walked north. The machines stayed, and kept doing their last jobs until their batteries ran out. |
+| `N_INTRO_03` | narrator | New story, card 3 | Years later, in a storage room at the bottom of a tower, one of them woke up. |
+
+---
+
+## 4. Voice logs (7 count towards `logsHeard`)
+
+| ID | Voice | Trigger | Text |
+|---|---|---|---|
+| `VO_ARCEO_01` | arceo | `f2_break`, terminal `T` | This is Dr. Lina Arceo, northern research station. If anyone hears this, come north. The cold slows the Quiet. The station still has power. We'll keep the lights on for you. |
+| `VO_ARCEO_02` | arceo | `highway`, car radio `T` | To anyone still in the cities: this is the northern station. Take the highway north, past the dam, over the pass. Bring water. Don't stop to rest in the cold. We are waiting for you. |
+| `VO_TOMAS_01` | tomas | `dam`, control room terminal | Day… I've stopped counting. Mae says I should log something useful, so: turbine three is singing again. That's useful. Power's still going north. Somebody up there owes us dinner. |
+| `VO_MAE_01` | mae | `dam`, gauge room terminal | Tomas thinks if he keeps joking, it won't be real. The roads are empty now. No more cars heading north. I keep checking the gauges like someone's going to thank us. |
+| `VO_MAE_02` | mae | `dam`, last terminal | The station called. They want us to come up while we still can. Tomas won't go, so I won't either. If we leave, the station goes dark. Somebody has to stay. |
+| `VO_SIGNAL_01` | vesper (`radio: true`, heavy static) | `dam`, turning-point terminal; afterwards the task becomes `DON'T LET IT STOP` | This is V-SPR, caretaker unit, northern station. Still here. Still here. Still waiting. Still here. |
+| `VO_ARCEO_03` | arceo | `station`, Vesper plays it during the radio-room conversation (free, counts as heard) | Vesper, listen to me. The cure didn't work, and I'm so tired. I need you to keep calling. Don't stop. Someone will come. And when they do… show them the seeds. |
+
+Not counted as a log:
+
+| ID | Voice | Trigger | Text |
+|---|---|---|---|
+| `VO_SIGNAL_02` | vesper (`radio: true`, very faint, under the music) | Final scene, only if `tookRadio` is false (the radio walker was left calling) | …still… here… |
+
+---
+
+## 5. Vesper
+
+### First meeting: exactly one plays
+Check in this order: wary first, then friend, else stranger.
+
+| ID | Voice | Trigger | Text |
+|---|---|---|---|
+| `VO_VESPER_GREET_WARY` | vesper | `station`, first meeting, `salvageCount >= 3` | Are you here for my parts?… I would understand. The cold makes us all hungry. |
+| `VO_VESPER_GREET_FRIEND` | vesper | `station`, first meeting, all 7 counted logs in `logsHeard` | K1P. Rooftop crew, tower seven. You heard her voice too, didn't you? Then you know why I stayed. |
+| `VO_VESPER_GREET_STRANGER` | vesper | `station`, first meeting, otherwise | A signal. After all this time… Identify yourself, small one. |
+
+### Conversation (in this order, right after the greeting)
+
+| ID | Voice | Trigger | Text |
+|---|---|---|---|
+| `VO_VESPER_THANKS` | vesper | Kip automatically shares 5% charge | Thank you. That is the first warmth I have felt in years. |
+| `VO_VESPER_ORDER` | vesper | Explains the signal (then `VO_ARCEO_03` plays) | She told me to keep calling. So I called. Every hour, for nine years. You are the first to answer. |
+| `VO_VESPER_SEEDS` | vesper | Opens its chest compartment | These are the last seeds from the greenhouse. I kept them warm with what I had left. |
+| `VO_VESPER_STORM` | vesper | The blizzard knocks out the generator (climax starts) | The generator. The storm has taken it. Without it, the seeds will freeze. And so will we. |
+
+### Climax
+
+| ID | Voice | Trigger | Text |
+|---|---|---|---|
+| `VO_VESPER_SYNC` | vesper | Climax start, `syncLink` true (two-robot mode begins) | A sync link? Then we do not have to do this alone. |
+| `VO_VESPER_DOOR` | vesper | Vesper starts holding the blast door | I will hold the door. Go. |
+| `VO_VESPER_CARRY` | vesper | Kip first stands on Vesper's head | Climb on. I can carry you across. |
+| `VO_VESPER_LEVER` | vesper | Vesper reaches a far lever | My arm can reach the lever. Stand back. |
+| `VO_VESPER_DAM` | vesper | Generator hall, `damFixed` true, when the extra chargers flicker on | Power… from the south. Someone kept the dam running. |
+| `VO_VESPER_RADIO` | vesper (`radio: true`) | `tookRadio` true, Kip uses the walker's radio at the far door | I hear you. Opening the far door. |
+| `VO_VESPER_RESTORED` | vesper | Generator restored | Power. Not much. Enough for one of us. Maybe. |
+| `VO_VESPER_CHOICE` | vesper | Final choice screen opens, power for one | There is only enough for one machine. You came all this way. You choose. |
+| `VO_VESPER_CHOICE_TWO` | vesper | Final choice screen opens, hidden ending available (`damFixed` and `salvageCount <= 1`) | The dam's power is still coming. There may be enough… for both of us. |
+
+---
+
+## 6. Endings
+
+Vesper's line plays during the ending scene; the narrator line plays over the closing text card.
+
+| ID | Voice | Trigger | Text |
+|---|---|---|---|
+| `VO_VESPER_END_CALLING` | vesper | Ending *Keep calling*, scene | I will keep calling. For both of us. |
+| `N_END_CALLING` | narrator | Ending *Keep calling*, card | Kip's light went out in the radio room. In the spring, something green pushed up through the soil under the dome. And the signal kept calling. |
+| `VO_VESPER_END_GARDEN` | vesper | Ending *The garden*, scene | Let them have the warmth. We have had our turn. |
+| `N_END_GARDEN` | narrator | Ending *The garden*, card | Two small lights faded in the greenhouse, side by side. Years later, the dome was full of leaves. No one was left to see it. But life had come back. |
+| `VO_VESPER_END_WALK` | vesper | Ending *Walk on*, scene | Go. Take the seeds. Find someone. |
+| `N_END_WALK` | narrator | Ending *Walk on*, card | Vesper's light went out. Kip walked south with a tray of seeds and a small signal of his own, still looking. |
+| `N_END_WALK_SPARK` | narrator | Ending *Walk on*, card, right after `N_END_WALK`, only if `sharedDrone` | Spark flew ahead of him, blinking at every empty window. |
+| `VO_VESPER_END_BOTH` | vesper | Hidden ending *Both wake*, scene | Two voices are louder than one. |
+| `N_END_BOTH` | narrator | Hidden ending *Both wake*, card | The station had just enough for two. They planted the seeds together, and the signal kept calling, now from two voices. Somewhere, someone might be listening. |
+
+---
+
+## 7. System voice (optional, controlled by the System voice setting)
+
+| ID | Voice | Trigger | Text |
+|---|---|---|---|
+| `SYS_REBOOT` | system | `b1_storage` start, after the intro cards | System reboot. Battery four percent. |
+| `SYS_CHARGER` | system | Touching a charger | Charger connected. |
+| `SYS_FULL` | system | Battery reaches 100% at a charger | Battery full. |
+| `SYS_LOW` | system | Battery drops below 25% (once per drop) | Battery low. |
+| `SYS_CRITICAL` | system | Battery drops below 10% (once per drop) | Battery critical. |
+| `SYS_SHUTDOWN` | system | Battery hits 0% | Shutting down. |
+| `SYS_CAPACITY` | system | Stripping the dead cleaner in `f1_offices` | Capacity increased. |
+| `SYS_THRUSTER` | system | Thruster upgrade picked up (`downtown`) | Thruster online. |
+| `SYS_SOLAR` | system | Bigger battery and solar panel picked up (`highway`) | Solar panel online. |
+| `SYS_SCANNER` | system | Scanner upgrade picked up (`dam`) | Scanner online. |
+| `SYS_HEATCOIL` | system | Insulated shell and heat coil picked up (`pass`) | Heat coil online. |
+| `SYS_SYNC` | system | Sync link found (`dam`) | Sync link found. |
+| `SYS_TASK_PANEL` | system | Arriving on the `roof` | New task: clean panel fourteen. |
+| `SYS_TASK_SOURCE` | system | After the signal ping on the roof | New task: find source. |
+| `SYS_TASK_STOP` | system | After `VO_SIGNAL_01` | New task: don't let it stop. |
+| `SYS_TASK_SOMEONE` | system | Ending *Walk on*, after `N_END_WALK` (and `N_END_WALK_SPARK` if it plays) | New task: find someone. |
+
+---
+
+## 8. Count
+
+52 lines in total: 3 opening, 8 logs and signals, 16 Vesper, 9 endings, 16 system (36 without the system voice).

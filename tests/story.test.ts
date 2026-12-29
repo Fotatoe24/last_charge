@@ -40,7 +40,7 @@ describe('logs', () => {
 
   it('lists every Act 1 note, log and choice after a full playthrough', () => {
     const entries = collectLogs(playAct1('act').game.save);
-    expect(entries.map((e) => e.kind)).toEqual(['note', 'choice', 'terminal', 'log', 'choice']);
+    expect(entries.map((e) => e.kind)).toEqual(['note', 'choice', 'voice', 'log', 'choice']);
     expect(entries.filter((e) => e.kind === 'choice').map((e) => e.text)).toEqual([
       'You stripped the cleaner.',
       'You stripped your old crew.',

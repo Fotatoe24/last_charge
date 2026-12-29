@@ -34,6 +34,7 @@ export function updateSignalScene(game: Game, scene: SignalScene, controls: Cont
   if (at(SIGNAL.messageAt)) {
     game.task = 'findSource';
     game.say(TEXT.signal, 7);
+    game.voice.say('SYS_TASK_SOURCE');
   }
   if (scene.t >= SIGNAL.length) {
     scene.panel.pingT ??= 0;

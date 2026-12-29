@@ -2,7 +2,8 @@ import { followCamera } from './core/camera';
 import type { Sound } from './core/audio';
 import { Controls } from './core/input';
 import { emptySave, type SaveData } from './core/save';
-import { AUDIO, BATTERY, DRAIN, EFFECTS, FADE_RATE, SIGNAL, STORY } from './core/tuning';
+import { AUDIO, BATTERY, DRAIN, EFFECTS, FADE_RATE, SIGNAL, STORY, VOICE } from './core/tuning';
+import { SILENT_BACKEND, VoicePlayer, type VoiceBackend } from './core/voice';
 import { createKip, updateKip, type Kip, type KipEvents } from './entities/kip';
 import { createObject, type Obj } from './entities/objects';
 import type { AreaId } from './levels/areas';
@@ -17,11 +18,12 @@ import {
   type Visit,
 } from './modes/story';
 import type { TaskId } from './story/dialogue';
+import { INTRO_CARDS } from './story/voice';
 import { fraction } from './systems/battery';
 import { Effects } from './systems/effects';
 import type { World } from './world/world';
 
-export type Mode = 'menu' | 'story' | 'endless' | 'paused' | 'ended';
+export type Mode = 'menu' | 'intro' | 'story' | 'endless' | 'paused' | 'ended';
 
 export interface Ending {
   kind: 'shutdown' | 'act' | 'run';
@@ -34,6 +36,12 @@ export interface GameHooks {
   ended?(ending: Ending): void;
   sound?(sound: Sound, strength: number): void;
   save?(save: SaveData): void;
+}
+
+/** The opening title cards: one spoken line each, with a short silence between them. */
+interface Intro {
+  card: number;
+  gap: number;
 }
 
 const BACKDROP_WIDTH = 40;
@@ -54,6 +62,9 @@ export class Game {
   fade = 0;
   task: TaskId = 'reachCharger';
   msg = { text: '', t: 0 };
+  intro: Intro | null = null;
+  readonly voice: VoicePlayer;
+  private lastPct = 1;
   charging = false; // standing at a working charger
   readonly fx = new Effects();
   private beepT = 0;
@@ -72,7 +83,9 @@ export class Game {
     readonly controls: Controls,
     readonly hooks: GameHooks = {},
     public save: SaveData = emptySave(),
+    voice: VoiceBackend = SILENT_BACKEND,
   ) {
+    this.voice = new VoicePlayer(voice, () => this.save.settings);
     this.showMenu();
   }
 
@@ -109,11 +122,13 @@ export class Game {
     if (!this.playing) return;
     this.pausedMode = this.mode;
     this.mode = 'paused';
+    this.voice.pause();
   }
   resume(): void {
     if (this.mode !== 'paused') return;
     this.controls.endStep();
     this.mode = this.pausedMode;
+    this.voice.resume();
   }
   /** Leaves a paused game for the title. A story continues from its last save. */
   quit(): void {
@@ -133,6 +148,8 @@ export class Game {
       deco: null,
       get: (x, y) => (y >= floor || x === 0 || x >= BACKDROP_WIDTH - 1 ? '#' : '.'),
     };
+    this.voice.stop();
+    this.intro = null;
     this.fx.clear();
     this.charging = false;
     this.objs = [createObject('menu.C1', { kind: 'charger' }, 14, floor)];
@@ -142,7 +159,20 @@ export class Game {
     this.mode = 'menu';
   }
 
+  /** A new story, starting with the opening narration. The old save stays until the story itself begins. */
+  newStory(): void {
+    this.controls.endStep();
+    this.voice.stop();
+    this.mode = 'intro';
+    this.intro = { card: 0, gap: 0 };
+    for (const id of INTRO_CARDS) this.voice.preload(id);
+    this.voice.say(INTRO_CARDS[0]);
+  }
+  skipIntro(): void {
+    if (this.mode === 'intro') this.startStory();
+  }
   startStory(): void {
+    this.intro = null;
     this.controls.endStep();
     startStory(this);
   }
@@ -172,7 +202,10 @@ export class Game {
   update(dt: number): void {
     if (this.mode === 'paused') return this.controls.endStep();
     this.time += dt;
-    if (this.msg.t > 0) this.msg.t -= dt;
+    this.voice.update(dt);
+    if (this.mode === 'intro') return this.updateIntro(dt);
+    // A message that arrives while a story line is on screen waits for its turn.
+    if (this.msg.t > 0 && !this.voice.showsStoryLine) this.msg.t -= dt;
     this.fade = Math.max(0, this.fade - dt * FADE_RATE);
 
     this.fx.update(dt);
@@ -199,9 +232,30 @@ export class Game {
     this.controls.endStep();
   }
 
+  private updateIntro(dt: number): void {
+    const intro = this.intro!;
+    if (this.controls.pressed('act')) return this.startStory();
+    this.controls.endStep();
+    if (this.voice.speaking) return;
+    intro.gap += dt;
+    if (intro.gap < VOICE.cardGap) return;
+    intro.gap = 0;
+    intro.card++;
+    if (intro.card >= INTRO_CARDS.length) this.startStory();
+    else this.voice.say(INTRO_CARDS[intro.card]);
+  }
+
   private warnLowBattery(dt: number): void {
+    const pct = fraction(this.kip);
+    const dropped = (below: number) => this.lastPct >= below && pct < below;
+    if (pct > 0) {
+      if (dropped(BATTERY.critical)) this.voice.say('SYS_CRITICAL');
+      else if (dropped(BATTERY.low)) this.voice.say('SYS_LOW');
+    }
+    this.lastPct = pct;
+
     this.beepT -= dt;
-    const low = fraction(this.kip) < BATTERY.critical && !this.kip.dead && !this.charging;
+    const low = pct < BATTERY.critical && !this.kip.dead && !this.charging;
     if (!low || this.beepT > 0) return;
     this.beepT = AUDIO.lowBatteryEvery;
     this.emit('lowBattery');
