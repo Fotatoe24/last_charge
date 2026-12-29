@@ -567,8 +567,121 @@ kbd {
   font-size: 13px;
   white-space: nowrap;
 }
+/* Pause and settings: the same list, on a panel with the slant of the marker. */
+.over.side {
+  --edge: 47%;
+  container-type: size;
+  align-items: flex-start;
+  gap: 0;
+  padding: 2.5cqh 0 2.5cqh 7%;
+  text-align: left;
+  background: linear-gradient(100deg, rgb(22 25 38 / 0.96) var(--edge), rgb(11 12 16 / 0.45) var(--edge));
+}
+.over.side.home {
+  background: linear-gradient(100deg, rgb(22 25 38 / 0.96) var(--edge), transparent var(--edge));
+}
+.side h2 {
+  margin-bottom: 2.4cqh;
+  font-size: 5.6cqw;
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+.side .gauge {
+  margin: 0 0 2.4cqh;
+}
+.side .task {
+  margin-bottom: 2.4cqh;
+  color: var(--ink);
+  font:
+    700 max(14px, 1.6cqw) / 1.2 'Chakra Petch',
+    sans-serif;
+}
+.side .hint {
+  width: 33cqw;
+  color: var(--mute);
+  font-size: max(13px, 1.15cqw);
+}
+.side .menu + .hint {
+  margin-top: 2.4cqh;
+}
+.side .hint + .menu {
+  margin-top: 1.6cqh;
+}
+.side .options {
+  width: 37cqw;
+}
+.side .options > * {
+  min-height: max(38px, 6.6cqh);
+}
+.side .setting {
+  gap: 1.2cqw;
+  padding: 0 2.6cqw 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #cdd2de;
+  font:
+    700 max(16px, 1.75cqw) / 1 'Chakra Petch',
+    sans-serif;
+  cursor: pointer;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 1.6cqw) 100%, 0 100%);
+  transition: padding 0.12s ease-out;
+}
+.side .options .item {
+  font-size: max(16px, 1.75cqw);
+}
+.side .setting:focus-within,
+.side .setting:focus {
+  padding-left: 1.6cqw;
+  background: var(--kip);
+  color: #1b1206;
+}
+/* The marker shows the focus. The clear outline is for forced colours. */
+.side .setting:focus-visible,
+.side .setting input:focus-visible {
+  outline: 3px solid transparent;
+}
+.side .setting input[type='range'] {
+  width: 12cqw;
+}
+.side .setting:focus-within input[type='range'] {
+  accent-color: #1b1206;
+}
+/* A switch made of two battery cells. */
+.side .setting input[type='checkbox'] {
+  appearance: none;
+  display: grid;
+  width: 48px;
+  height: 20px;
+  margin: 0;
+  padding: 3px;
+  border-radius: 4px;
+  background: #39405a;
+  cursor: pointer;
+}
+.side .setting input[type='checkbox']::before {
+  content: '';
+  width: 20px;
+  border-radius: 2px;
+  background: #8d94aa;
+}
+.side .setting input[type='checkbox']:checked::before {
+  justify-self: end;
+  background: var(--teal);
+}
+.side .setting:focus-within input[type='checkbox'] {
+  background: #1b1206;
+}
 /* Phones */
 @container (width < 760px) {
+  .side .hint {
+    width: 44cqw;
+  }
+  .side .options {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 2cqw;
+    width: 88cqw;
+  }
   .title h1 {
     font-size: 8cqw;
   }
@@ -584,6 +697,12 @@ kbd {
   .title .foot {
     display: none;
   }
+  .side .options {
+    grid-template-columns: 1fr;
+  }
+  .side .setting input[type='range'] {
+    width: 30cqw;
+  }
   .item {
     min-height: 34px;
   }
@@ -591,4 +710,10 @@ kbd {
 .radio-on {
   color: #50e2c8;
   font-style: italic;
+}
+/* Where the picture is narrower than 760px, the two columns need the whole width. */
+@media (width < 760px), (height < 428px) {
+  .over.side:has(.options) {
+    --edge: 110%;
+  }
 }

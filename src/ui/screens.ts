@@ -80,10 +80,13 @@ export function createScreens(
   overlay.addEventListener('click', (e) => {
     if ((e.target as Element).closest('button')) game.emit('menuPick');
   });
-  // On the title the mouse moves the same marker as the keys, so only one thing is ever lit.
+  // The mouse moves the same marker as the keys, so only one row is ever lit.
   overlay.addEventListener('pointerover', (e) => {
-    const item = (e.target as Element).closest<HTMLElement>('.item');
-    if (item && item !== document.activeElement) item.focus();
+    // Not while a slider is dragged or a new key is being chosen
+    if (e.buttons || overlay.querySelector('.waiting')) return;
+    const row = (e.target as Element).closest<HTMLElement>('.item, .side .setting');
+    const item = row?.querySelector('input') ?? row;
+    if (item && item !== document.activeElement) item.focus({ preventScroll: true });
   });
   overlay.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
@@ -96,9 +99,30 @@ export function createScreens(
     replay = null;
     overlay.replaceChildren(el(heading, '', title), ...content);
     overlay.hidden = false;
-    overlay.classList.remove('title');
+    overlay.classList.remove('title', 'side', 'home');
     touch.classList.remove('on');
     focusQuietly(overlay.querySelector<HTMLButtonElement>('button:enabled'));
+  };
+  /** A screen in the style of the title: a list on a panel at the left, the picture beside it. */
+  const showSide = (title: string, ...content: Child[]) => {
+    show(title, 'h2', ...content);
+    overlay.classList.add('side');
+    overlay.classList.toggle('home', game.mode === 'menu');
+    overlay.scrollTop = 0;
+    focusQuietly(overlay.querySelector<HTMLElement>('.item, .setting input, .key'));
+  };
+  /** One line of a menu, with an optional detail at its right end. */
+  const item = (text: string, onClick: () => void, detail = '') => {
+    const b = el('button', 'item', el('span', '', text));
+    b.type = 'button';
+    if (detail) b.append(el('small', '', detail));
+    b.addEventListener('click', onClick);
+    return b;
+  };
+  const batteryGauge = () => {
+    const charge = Math.ceil(fraction(game.kip) * 100);
+    const cells = Array.from({ length: 5 }, (_, i) => el('i', i * 20 < charge ? 'full' : ''));
+    return el('div', `gauge ${level(charge / 100)}`, ...cells, el('span', '', SCREENS.battery(charge)));
   };
   const play = (start: () => void) => () => {
     replay?.stop();
@@ -135,21 +159,6 @@ export function createScreens(
     const help = CONTROLS_HELP.map(([keys, what]) =>
       el('span', '', ...keys.flatMap((k) => [el('kbd', '', withKeys(k, game.keyName)), ' ']), what),
     );
-    const item = (text: string, onClick: () => void, detail = '') => {
-      const b = el('button', 'item', el('span', '', text));
-      b.type = 'button';
-      if (detail) b.append(el('small', '', detail));
-      b.addEventListener('click', onClick);
-      return b;
-    };
-    const charge = Math.round(fraction(game.kip) * 100);
-    const cells = Array.from({ length: 5 }, (_, i) => el('i', i * 20 < charge ? 'full' : ''));
-    const gauge = el(
-      'div',
-      `gauge ${level(charge / 100)}`,
-      ...cells,
-      el('span', '', SCREENS.battery(charge)),
-    );
     const items = [
       item(SCREENS.newStory, saved ? confirmNewStory : startStory),
       item(SCREENS.endless, showEndless),
@@ -164,7 +173,7 @@ export function createScreens(
     show(
       SCREENS.title,
       'h1',
-      gauge,
+      batteryGauge(),
       el('nav', 'menu', ...items),
       el('div', 'foot', el('div', 'keys', ...help), ...(game.save.endingsSeen.length ? [endingsList()] : [])),
     );
@@ -312,18 +321,20 @@ export function createScreens(
   const showPause = () => {
     game.pause();
     goBack = resume;
-    show(
+    const { inStory } = game;
+    showSide(
       SCREENS.pauseTitle,
-      'h2',
-      ...(game.inStory ? [el('p', 'stat', HUD.task(TASKS[game.task])), el('p', '', SCREENS.pauseText)] : []),
+      batteryGauge(),
+      ...(inStory ? [el('p', 'task', HUD.task(TASKS[game.task]))] : []),
       el(
-        'div',
-        'row',
-        button(SCREENS.resume, resume),
-        ...(game.inStory ? [button(SCREENS.map, showMap, true), button(SCREENS.logs, showLogs, true)] : []),
-        button(SCREENS.settings, () => showSettings(showPause), true),
-        button(SCREENS.quit, showMenu, true),
+        'nav',
+        'menu',
+        item(SCREENS.resume, resume),
+        ...(inStory ? [item(SCREENS.map, showMap), item(SCREENS.logs, showLogs)] : []),
+        item(SCREENS.settings, () => showSettings(showPause)),
+        item(SCREENS.quit, showMenu),
       ),
+      ...(inStory ? [el('p', 'hint', SCREENS.pauseText)] : []),
     );
   };
 
@@ -360,22 +371,22 @@ export function createScreens(
       });
       return el('label', 'setting', el('span', '', text), box);
     };
-    const size = button(
-      `${SCREENS.touchSize}: ${SCREENS.touchSizes[settings.touchSize]}`,
+    const sizeName = () => SCREENS.touchSizes[settings.touchSize];
+    const size = item(
+      SCREENS.touchSize,
       () => {
         const at = (TOUCH_SIZES as readonly string[]).indexOf(settings.touchSize);
         settings.touchSize = TOUCH_SIZES[(at + 1) % TOUCH_SIZES.length];
-        size.textContent = `${SCREENS.touchSize}: ${SCREENS.touchSizes[settings.touchSize]}`;
+        size.querySelector('small')!.textContent = sizeName();
         changed();
       },
-      true,
+      sizeName(),
     );
-    show(
+    showSide(
       SCREENS.settings,
-      'h2',
       el(
         'div',
-        'settings wide',
+        'menu options',
         slider(SCREENS.masterVolume, 'masterVolume'),
         slider(SCREENS.effectsVolume, 'effectsVolume'),
         slider(SCREENS.voiceVolume, 'voiceVolume'),
@@ -384,12 +395,8 @@ export function createScreens(
         toggle(SCREENS.shake, 'shake'),
         toggle(SCREENS.reducedMotion, 'reducedMotion'),
         toggle(SCREENS.highContrast, 'highContrast'),
-      ),
-      el(
-        'div',
-        'row',
-        button(SCREENS.back, from),
-        coarse.matches ? size : button(SCREENS.keys, () => showKeys(() => showSettings(from)), true),
+        coarse.matches ? size : item(SCREENS.keys, () => showKeys(() => showSettings(from))),
+        item(SCREENS.back, from),
       ),
     );
   };
@@ -407,6 +414,7 @@ export function createScreens(
       const cap = el('kbd', '', keyLabel(mainKey(settings.keys, action)));
       const b = button('', () => {
         cap.textContent = SCREENS.keyWaiting;
+        b.classList.add('waiting');
         const listen = (e: KeyboardEvent) => {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -420,6 +428,7 @@ export function createScreens(
           cap.textContent = keyLabel(mainKey(settings.keys, action));
         };
         const stop = () => {
+          b.classList.remove('waiting');
           removeEventListener('keydown', listen, true);
           b.removeEventListener('blur', cancel);
         };
@@ -430,23 +439,18 @@ export function createScreens(
       b.append(el('span', '', ACTION_NAMES[action]), cap);
       return b;
     });
-    show(
+    showSide(
       SCREENS.keys,
-      'h2',
-      el('p', '', SCREENS.keysText),
-      el('div', 'settings wide', ...list),
+      el('p', 'hint', SCREENS.keysText),
       el(
         'div',
-        'row',
-        button(SCREENS.back, from),
-        button(
-          SCREENS.keysReset,
-          () => {
-            save(defaultKeys());
-            showKeys(from);
-          },
-          true,
-        ),
+        'menu options',
+        ...list,
+        item(SCREENS.keysReset, () => {
+          save(defaultKeys());
+          showKeys(from);
+        }),
+        item(SCREENS.back, from),
       ),
     );
   };
@@ -573,12 +577,13 @@ export function createScreens(
     const buttons = [...overlay.querySelectorAll<HTMLElement>('button:enabled, input, [tabindex="0"]')];
     if (!buttons.length || overlay.hidden) return;
     const at = buttons.indexOf(document.activeElement as HTMLElement);
-    if (actions.includes('jump') || actions.includes('act')) {
-      const target = buttons[Math.max(0, at)];
-      if (target instanceof HTMLInputElement && target.type === 'range') {
-        target.value = String((Number(target.value) + 10) % 110); // a gamepad steps through the volume
-        target.dispatchEvent(new Event('input'));
-      } else target.click();
+    const target = buttons[Math.max(0, at)];
+    const slider = target instanceof HTMLInputElement && target.type === 'range' ? target : null;
+    if (slider && (actions.includes('left') || actions.includes('right'))) {
+      slider.valueAsNumber += actions.includes('right') ? 10 : -10; // the browser keeps it within 0 to 100
+      slider.dispatchEvent(new Event('input'));
+    } else if (actions.includes('jump') || actions.includes('act')) {
+      if (!slider) target.click();
     } else if (actions.includes('right') || actions.includes('down'))
       buttons[(at + 1) % buttons.length].focus();
     else if (actions.includes('left') || actions.includes('up')) buttons.at(at <= 0 ? -1 : at - 1)!.focus();

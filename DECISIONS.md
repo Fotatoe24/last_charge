@@ -179,3 +179,9 @@ Choices made where the brief was unclear, or where code differs from it for now.
 
 - **Practical notices are a small toast in the top middle:** chargers, battery warnings, not enough charge, falls, hazards and things that are locked or missing. Those about the battery show it at its current charge.
 - **The message box at the bottom is only for the story:** narration, subtitles, notes, choices and tutorials. It has not changed. A toast can show at the same time, so a battery warning never waits for a voice line.
+
+## After M14: pause and settings
+
+- **Pause, Settings and Keys look like the title:** a list with the slanted orange marker on a dark panel, with the game or the rooftop beside it. The panel's hard edge is one CSS gradient stop, not a soft gradient.
+- **The marker follows the mouse, the keys and the gamepad,** except while a slider is dragged or a new key is being chosen.
+- **On a gamepad, left and right change a volume.** Before, A stepped it up and wrapped round to 0.
