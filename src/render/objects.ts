@@ -4,6 +4,7 @@ import type { Game } from '../game';
 import type { EndlessState } from '../modes/endless';
 import { LABELS } from '../story/dialogue';
 import { drawCell, drawDeliveryShop, drawHospitalDoor, drawRoadSign, drawStuckSpark } from './downtown';
+import { drawGasStation, drawHouse, drawRadioCar, drawUtilityRobot } from './highway';
 import { drawZaps } from './spark';
 import { H, label, P, rr, sx, TS, W, type Ctx, type View } from './draw';
 
@@ -14,6 +15,7 @@ export function drawObjects(v: View, game: Game): void {
     const x = sx(v, o.x);
     if (x < -300 || x > W + 300) continue;
     const g = o.floor * TS;
+    if (o.look === 'gasStation') drawGasStation(ctx, x, g);
     if (o.kind === 'charger') {
       drawCharger(v, o.x, o.floor, !o.wet);
       if (o.wet) {
@@ -23,7 +25,10 @@ export function drawObjects(v: View, game: Game): void {
     }
     if (o.kind === 'cell' && !o.done) drawCell(v, o.x + 0.5, o.floor - 0.8);
     if (o.kind === 'spark') drawStuckSpark(v, o);
-    if (o.kind === 'upgrade') drawDeliveryShop(v, o);
+    if (o.kind === 'upgrade') {
+      if (o.upgrade === 'solar') drawUtilityRobot(v, o);
+      else drawDeliveryShop(v, o);
+    }
     if (o.kind === 'exit') {
       if (o.style === 'escape') {
         ctx.strokeStyle = '#6a7080';
@@ -40,8 +45,8 @@ export function drawObjects(v: View, game: Game): void {
           ctx.lineTo(x + TS * 1.4, y);
           ctx.stroke();
         }
-      } else if (o.style === 'road') {
-        drawRoadSign(ctx, x, g);
+      } else if (o.style === 'road' || o.style === 'damRoad') {
+        drawRoadSign(ctx, x, g, LABELS[o.style]);
       } else if (o.style === 'hatch') {
         rr(ctx, x, g - 3.4 * TS, 2 * TS, 3.4 * TS, 6, '#22252c', '#50e2c8', 3);
         ctx.fillStyle = '#50e2c8';
@@ -58,15 +63,17 @@ export function drawObjects(v: View, game: Game): void {
         ctx.lineWidth = 3;
         ctx.strokeRect(x, g - 3.2 * TS, 2.5 * TS, 3.2 * TS);
       }
-      if (o.style !== 'road') label(ctx, LABELS[o.style], x + TS, g - 3.6 * TS);
+      if (o.style !== 'road' && o.style !== 'damRoad') label(ctx, LABELS[o.style], x + TS, g - 3.6 * TS);
     }
     if (o.kind === 'note' && o.look === 'hospital') drawHospitalDoor(ctx, x, g);
+    else if (o.kind === 'note' && o.look) drawHouse(ctx, x, g, o.look === 'drawing');
     else if (o.kind === 'note') {
       rr(ctx, x, g - 1.15 * TS, TS * 0.9, TS * 0.2, 2, '#8a6a46');
       rr(ctx, x + 0.2 * TS, g - 1.55 * TS, 0.32 * TS, 0.4 * TS, 3, '#e6e2d6', P.out, 2);
       rr(ctx, x + 0.55 * TS, g - 1.4 * TS, 0.3 * TS, 0.25 * TS, 1, '#d6cdb2');
     }
-    if (o.kind === 'log' || o.kind === 'terminal') {
+    if (o.look === 'radio') drawRadioCar(v, x, g, o.done);
+    else if (o.kind === 'log' || o.kind === 'terminal') {
       rr(ctx, x - 0.3 * TS, g - 3.4 * TS, 1.6 * TS, 1.2 * TS, 6, '#4a5060', P.out, 3);
       rr(ctx, x - 0.15 * TS, g - 3.25 * TS, 1.3 * TS, 0.9 * TS, 3, '#141820');
       ctx.fillStyle = o.done ? '#3a3f48' : P.teal;

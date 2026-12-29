@@ -1,9 +1,11 @@
 import { EFFECTS } from '../core/tuning';
 import type { Game } from '../game';
+import { nightness } from '../systems/daylight';
 import { drawBackground } from './background';
 import { drawDarkness } from './darkness';
 import { H, sx, TS, W, type Ctx, type View } from './draw';
 import { drawHUD } from './hud';
+import { drawReflectors } from './highway';
 import { drawIntroCard } from './intro';
 import { drawKip } from './kip';
 import { drawEndlessObjects, drawObjects } from './objects';
@@ -37,7 +39,8 @@ export function render(ctx: Ctx, game: Game, { touch = false, calm = false }: Re
     ctx.scale(zoom, zoom);
     ctx.translate(-W / 2, -H / 2);
   }
-  drawBackground(view, game.world);
+  const night = nightness(game.world, game.kip.x);
+  drawBackground(view, game.world, night);
   drawTiles(view, game.world);
   if (game.world.theme === 'endless') drawEndlessObjects(view, game.endless!);
   else drawObjects(view, game);
@@ -46,7 +49,9 @@ export function render(ctx: Ctx, game: Game, { touch = false, calm = false }: Re
   if (game.spark) drawSpark(view, game.spark);
   if (game.world.theme === 'downtown') drawWater(view, game.world);
   if (game.wet) drawZaps(view, game.kip.x + 0.5, game.kip.y + 1);
-  if (game.world.dark && game.mode !== 'menu') drawDarkness(view, game);
+  const darkness = game.world.dark ? 1 : night;
+  if (darkness > 0 && game.mode !== 'menu') drawDarkness(view, game, darkness);
+  if (night > 0) drawReflectors(view, game.world, night);
   ctx.restore();
 
   if (game.mode !== 'menu') drawHUD(view, game);

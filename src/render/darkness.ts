@@ -14,6 +14,7 @@ const GLOWS: Partial<Record<Obj['kind'], [up: number, radius: number, strength: 
 const SCALE = 0.5; // the overlay is blurry anyway, so half size is enough
 const SPOT = 256;
 
+let nightShade: CanvasGradient | null = null;
 let layer: Ctx | null = null;
 let spot: HTMLCanvasElement | null = null;
 
@@ -37,8 +38,18 @@ function makeSpot(): HTMLCanvasElement {
   return c.canvas;
 }
 
-/** Near-black over everything, with soft holes around Kip and around things that glow. */
-export function drawDarkness(v: View, game: Game): void {
+/** The sky stays lighter than the ground, so the stars are visible. Drawn once. */
+function makeNightShade(ctx: Ctx): CanvasGradient {
+  const g = ctx.createLinearGradient(0, 0, 0, H * SCALE);
+  g.addColorStop(0, `rgba(5,6,14,${LIGHT.nightSky})`);
+  g.addColorStop(0.3, `rgba(5,6,14,${LIGHT.nightSky})`);
+  g.addColorStop(0.7, `rgba(5,6,14,${LIGHT.night})`);
+  g.addColorStop(1, `rgba(5,6,14,${LIGHT.night})`);
+  return g;
+}
+
+/** Near-black over everything, with soft holes around Kip and around things that glow. `amount` 0 to 1. */
+export function drawDarkness(v: View, game: Game, amount: number): void {
   layer ??= canvas(W * SCALE, H * SCALE);
   spot ??= makeSpot();
   const { kip } = game;
@@ -46,7 +57,8 @@ export function drawDarkness(v: View, game: Game): void {
   layer.globalCompositeOperation = 'source-over';
   layer.globalAlpha = 1;
   layer.clearRect(0, 0, W * SCALE, H * SCALE);
-  layer.fillStyle = 'rgba(5,6,9,.95)';
+  nightShade ??= makeNightShade(layer);
+  layer.fillStyle = game.world.night ? nightShade : 'rgba(5,6,9,.95)';
   layer.fillRect(0, 0, W * SCALE, H * SCALE);
   layer.globalCompositeOperation = 'destination-out';
 
@@ -61,7 +73,9 @@ export function drawDarkness(v: View, game: Game): void {
     if (glow) shine(v, o.x + (o.kind === 'exit' ? 1 : 0.5), o.floor - glow[0], glow[1], glow[2]);
     if (o.kind === 'sealed' && o.done) shine(v, o.x + 0.5, o.floor - 1.5, 2.4, 0.8);
   }
+  v.ctx.globalAlpha = amount;
   v.ctx.drawImage(layer.canvas, 0, 0, W, H);
+  v.ctx.globalAlpha = 1;
 }
 
 function shine(v: View, x: number, y: number, radius: number, strength: number): void {

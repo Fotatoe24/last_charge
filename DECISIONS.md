@@ -55,3 +55,12 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **Spark** needs more than 10% charge to be freed; otherwise the choice stays open. It leans toward and chirps near uncollected cells and the sealed room.
 - **The thruster** is taken with E. Falling at the broken bridge without it gives a hint to look in the shops.
 - **Test bot:** it now tries hops out with the real movement code before choosing one, because a full-length hop often overshoots small platforms.
+
+## M5
+
+- **Night falls by place, not by clock.** A level's `night: 84-97` header gives the columns between which dusk turns to night. Slow and fast players get the same challenge, and walking back south brings the dusk back.
+- **Night uses the dark-area overlay**, with a lighter sky so the stars show. Amber road reflectors mark the edges of gaps, so a fall is never a surprise.
+- **Solar charging** is +3% a second before the usual 0.2% standing drain, only while Kip stands completely still on the ground in an `s` column.
+- **The bigger battery** adds 25 capacity but no charge. The sunny patch right after it shows how to fill it.
+- **Two chargers in 156 tiles** (columns 30 and 106), with sunlight between them. The second is the gas station, the only one at night.
+- **Battery cells:** the first sits on an overhead sign that needs the thruster. The second is a hop from a car roof, in the dark.

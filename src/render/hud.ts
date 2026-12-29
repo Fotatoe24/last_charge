@@ -48,7 +48,12 @@ function drawStatus(v: View, game: Game): void {
     ctx.fillStyle = '#a7adba';
     ctx.fillText(HUD.capacity(k.cap), 232, 80);
   }
-  if (game.save.upgrades.thruster && !run) drawThrusterIcon(ctx, 40, 94);
+  if (!run) {
+    let x = 40;
+    if (game.save.upgrades.thruster) drawThrusterIcon(ctx, x, 94);
+    if (game.save.upgrades.thruster) x += 40;
+    if (game.save.upgrades.solar) drawSolarIcon(ctx, x, 94);
+  }
   // task + area
   ctx.textAlign = 'right';
   ctx.font = '600 17px Inter, sans-serif';
@@ -73,6 +78,12 @@ function drawThrusterIcon(ctx: Ctx, x: number, y: number): void {
   ctx.lineTo(x + 7, y + 20);
   ctx.lineTo(x + 1, y + 30);
   ctx.fill();
+}
+
+function drawSolarIcon(ctx: Ctx, x: number, y: number): void {
+  rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
+  ctx.fillStyle = '#6f9ec4';
+  for (let i = 0; i < 6; i++) ctx.fillRect(x - 10 + (i % 3) * 8, y + 9 + (i > 2 ? 9 : 0), 6, 7);
 }
 
 /** Story subtitles come first, then the game's own messages. System subtitles only fill an empty box. */

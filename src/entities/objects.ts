@@ -1,4 +1,4 @@
-import { AREA_META, type AreaId, type Upgrade } from '../levels/areas';
+import { AREA_META, type AreaId, type Look, type Upgrade } from '../levels/areas';
 import type { TextId } from '../story/dialogue';
 import type { VoiceId } from '../story/voice';
 import type { Level, Marker } from '../world/parser';
@@ -6,13 +6,14 @@ import type { Level, Marker } from '../world/parser';
 type Shape =
   | { kind: 'charger' | 'cleaner' | 'crew' | 'panel' | 'cell' | 'spark' }
   | { kind: 'upgrade'; upgrade: Upgrade }
-  | { kind: 'note' | 'log' | 'sealed'; text: TextId; look?: 'hospital' }
+  | { kind: 'note' | 'log' | 'sealed'; text: TextId }
   | { kind: 'terminal'; voice: VoiceId }
-  | { kind: 'exit'; style: 'stairs' | 'hatch' | 'escape' | 'road' };
+  | { kind: 'exit'; style: 'stairs' | 'hatch' | 'escape' | 'road' | 'damRoad' };
 
 export type Obj = Shape & {
   id: string; // unique in the whole game, such as "f1_offices.R1"
   x: number;
+  look?: Look;
   floor: number; // row of the surface it stands on
   done: boolean;
   stripped: boolean;
@@ -61,7 +62,7 @@ function shapeOf(level: Level, m: Marker): Shape {
     case 'Z': {
       const text = meta?.texts?.[m.name];
       if (!text) throw new Error(`Level ${level.id}: no text for ${m.name} in areas.ts`);
-      return { kind: TEXT_KINDS[m.char], text, look: meta?.looks?.[m.name] };
+      return { kind: TEXT_KINDS[m.char], text };
     }
     default:
       throw new Error(`Level ${level.id}: object "${m.char}" is not built yet`);
@@ -88,6 +89,7 @@ export function createObject(id: string, shape: Shape, x: number, floor: number)
 export function spawnObjects(level: Level, resolved: readonly string[]): Obj[] {
   return level.markers.map((m) => {
     const o = createObject(`${level.id}.${m.name}`, shapeOf(level, m), m.x, m.y + 1);
+    o.look = AREA_META[level.id as AreaId]?.looks?.[m.name];
     o.wet = level.grid[m.y][m.x] === '~';
     o.stripped = resolved.includes(`${o.id}#strip`);
     o.left = resolved.includes(`${o.id}#leave`);

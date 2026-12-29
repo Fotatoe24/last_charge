@@ -4,7 +4,16 @@ import { createKip } from '../entities/kip';
 import { spawnObjects, type Obj } from '../entities/objects';
 import { createSpark, updateSpark } from '../entities/spark';
 import type { Game } from '../game';
-import { AREA_META, areaIndex, FIRST_AREA, isAreaId, isUnlocked, LEVELS, type AreaId } from '../levels/areas';
+import {
+  AREA_META,
+  areaIndex,
+  FIRST_AREA,
+  isAreaId,
+  isUnlocked,
+  LEVELS,
+  type AreaId,
+  type Upgrade,
+} from '../levels/areas';
 import {
   AREA_NAMES,
   leaveWarning,
@@ -17,7 +26,9 @@ import {
   type TaskId,
   type TextId,
 } from '../story/dialogue';
+import type { VoiceId } from '../story/voice';
 import { charge, drain, fraction } from '../systems/battery';
+import { nightness, updateDaylight } from '../systems/daylight';
 import { repeatPing, startSignalScene, updateSignalScene, type SignalScene } from '../systems/signal';
 import { updateWater } from '../systems/water';
 import { makeDeco } from '../world/deco';
@@ -30,6 +41,7 @@ export interface Visit {
   hint: TextId | null;
   deadT: number;
   toldWater: boolean;
+  toldNight: boolean;
   target: Obj | null; // the object the prompt is about
   ledge: { x: number; y: number }; // where Kip returns after a fall
 }
@@ -39,6 +51,7 @@ export const newVisit = (): Visit => ({
   hint: null,
   deadT: 0,
   toldWater: false,
+  toldNight: false,
   target: null,
   ledge: { x: 0, y: 0 },
 });
@@ -83,6 +96,7 @@ function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
     width: level.width,
     theme: level.theme,
     dark: level.dark,
+    night: level.night,
     outdoor: OUTDOOR.has(level.theme),
     deco: makeDeco(level.theme, level.width, 7 + areaIndex(id)),
     get: (x, y) => level.grid[y]?.[x] ?? '#',
@@ -94,6 +108,7 @@ function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   const x = charger?.x ?? level.spawn.x;
   game.kip = createKip(x, charger?.floor ?? level.spawn.y + 1, arrival.charge, save.capacity);
   game.visit = newVisit();
+  game.visit.toldNight = nightness(game.world, x) > 0.5;
   game.wet = false;
   game.visit.ledge = { x, y: game.kip.y };
 
@@ -147,6 +162,7 @@ export function updateStory(game: Game, dt: number): void {
   }
 
   updateWater(game, dt);
+  updateDaylight(game, dt);
   if (kip.ground && !game.wet && isSafeLedge(game)) {
     visit.ledge.x = kip.x;
     visit.ledge.y = kip.y;
@@ -157,7 +173,7 @@ export function updateStory(game: Game, dt: number): void {
     kip.vx = kip.vy = 0;
     const hint = AREA_META[game.save.area as AreaId]?.fallHint;
     if (hint && !game.save.upgrades[hint.without]) game.say(TEXT[hint.text], 5);
-    else game.say(TEXT.fell, 3);
+    else game.say(game.world.outdoor ? TEXT.fell_outside : TEXT.fell, 3);
     game.emit('fall');
     game.fx.bump(EFFECTS.shakeFall);
   }
@@ -314,13 +330,14 @@ function interact(game: Game, o: Obj, dt: number): void {
 
     case 'upgrade':
       if (o.done || !near(game, o, REACH.use)) break;
-      showPrompt(game, o, 'takeThruster');
+      showPrompt(game, o, UPGRADES[o.upgrade]!.prompt);
       if (!act) break;
       o.done = true;
       save.upgrades[o.upgrade] = true;
+      kip.cap += UPGRADES[o.upgrade]!.capacity ?? 0;
       game.emit('upgrade');
-      game.voice.say('SYS_THRUSTER');
-      game.say(TEXT.thruster_got, 8);
+      game.voice.say(UPGRADES[o.upgrade]!.voice);
+      game.say(TEXT[UPGRADES[o.upgrade]!.text], 8);
       resolve(game, o);
       break;
 
@@ -378,6 +395,18 @@ function interact(game: Game, o: Obj, dt: number): void {
     }
   }
 }
+
+interface UpgradeInfo {
+  prompt: PromptId;
+  voice: VoiceId;
+  text: TextId;
+  capacity?: number;
+}
+/** What happens when Kip takes each upgrade. */
+const UPGRADES: Partial<Record<Upgrade, UpgradeInfo>> = {
+  thruster: { prompt: 'takeThruster', voice: 'SYS_THRUSTER', text: 'thruster_got' },
+  solar: { prompt: 'takeSolar', voice: 'SYS_SOLAR', text: 'solar_got', capacity: BATTERY.solarCapacity },
+};
 
 function robotChoice(game: Game, o: Obj, who: 'cleaner' | 'crew'): void {
   const { kip, save, controls } = game;

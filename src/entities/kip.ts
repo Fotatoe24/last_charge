@@ -20,6 +20,7 @@ export interface Kip extends Body, Battery {
   squash: number; // above 0 stretched, below 0 squashed
   slump: number; // 0 upright, 1 fully shut down
   cleaning: boolean;
+  solar: number; // how far the solar panel is folded out, 0 to 1
 }
 
 export function createKip(x: number, floorRow: number, charge: number, cap: number): Kip {
@@ -46,6 +47,7 @@ export function createKip(x: number, floorRow: number, charge: number, cap: numb
     squash: 0,
     slump: 0,
     cleaning: false,
+    solar: 0,
   };
 }
 

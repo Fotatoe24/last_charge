@@ -1,5 +1,5 @@
 import { VIEW } from '../core/tuning';
-import { THEMES, type Theme } from './world';
+import { THEMES, type Night, type Theme } from './world';
 
 /** Characters that stay in the tile grid. */
 export const TILES = '#=bdc%~^._sw';
@@ -22,6 +22,7 @@ export interface Level {
   theme: Theme;
   dark: boolean;
   cold: boolean;
+  night: Night | null;
   /** Ids of texts in dialogue.ts. */
   task: string;
   intro: string;
@@ -45,6 +46,12 @@ export function parseLevel(source: string): Level {
   const flag = (key: string): boolean => {
     const value = header.get(key) ?? 'false';
     return value === 'true' || (value !== 'false' && fail(`"${key}" must be true or false`));
+  };
+
+  const parseNight = (value: string): Night => {
+    const match = /^(\d+)-(\d+)$/.exec(value);
+    const [from, to] = [Number(match?.[1]), Number(match?.[2])];
+    return from < to ? { from, to } : fail('"night" must be two columns, such as 80-95');
   };
 
   if (split < 0) fail('missing the --- line');
@@ -88,6 +95,7 @@ export function parseLevel(source: string): Level {
     theme,
     dark: flag('dark'),
     cold: flag('cold'),
+    night: header.has('night') ? parseNight(header.get('night')!) : null,
     task: required('task'),
     intro: required('intro'),
     next: header.get('next') || null,

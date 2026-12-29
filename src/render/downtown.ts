@@ -109,7 +109,7 @@ export function drawDeliveryShop(v: View, o: Obj): void {
   ctx.fill();
 }
 
-export function drawRoadSign(ctx: Ctx, x: number, g: number): void {
+export function drawRoadSign(ctx: Ctx, x: number, g: number, text: string): void {
   ctx.fillStyle = '#59645f';
   ctx.fillRect(x + 0.4 * TS, g - 3 * TS, 9, 3 * TS);
   ctx.fillRect(x + 2.1 * TS, g - 3 * TS, 9, 3 * TS);
@@ -117,5 +117,5 @@ export function drawRoadSign(ctx: Ctx, x: number, g: number): void {
   ctx.strokeStyle = '#d6dcd2';
   ctx.lineWidth = 3;
   ctx.strokeRect(x - 0.2 * TS + 8, g - 3.7 * TS + 8, 3.1 * TS - 16, 1.3 * TS - 16);
-  label(ctx, LABELS.road, x + 1.35 * TS, g - 2.95 * TS);
+  label(ctx, text, x + 1.35 * TS, g - 2.95 * TS);
 }

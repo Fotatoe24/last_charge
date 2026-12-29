@@ -41,8 +41,8 @@ function setup(save = start()) {
 
 describe('bot playthrough of Flooded downtown', () => {
   it.each(['act', 'alt'] as const)('reaches the exit dry, answering with %s', (choice) => {
-    const r = playStory({ choice, save: start() });
-    expect(r.ending?.kind).toBe('act');
+    const r = playStory({ choice, save: start(), stopAfter: 'downtown' });
+    expect(r.game.save.area).toBe('highway');
     expect(r.minCharge).toBeGreaterThan(10);
     expect(r.wetSeconds).toBe(0);
     expect(r.game.save.upgrades.thruster).toBe(true);

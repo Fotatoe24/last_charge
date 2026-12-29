@@ -47,6 +47,8 @@ export const BATTERY = {
   fullMargin: 0.5, // this close to capacity counts as full, so the charging hum stops
   leaveWarning: 0.6, // warn when leaving a charger below this fraction
   cell: 14,
+  solarCapacity: 25,
+  solarRate: 3, // per second, standing still in sunlight
   cleanerCapacity: 25,
   cleanerCharge: 10,
   crewCharge: 15,
@@ -80,6 +82,8 @@ export const LIGHT = {
   base: 2.2,
   perCharge: 4,
   spark: 1.5, // extra radius when Spark is along
+  night: 0.93, // how dark the ground gets at night (0 to 1)
+  nightSky: 0.35, // the sky stays lighter, so the stars show
   softEdge: 1.2, // the light is half gone at the listed radius and ends a little past it
 } as const;
 
@@ -125,6 +129,7 @@ export const EFFECTS = {
   landSquash: 0.2,
   squashRecover: 0.00002, // squash × this^dt
   slumpTime: 0.7,
+  panelFold: 0.4, // seconds the solar panel takes to fold out
   maxDust: 24,
   dustLife: 0.45,
   brushEvery: 0.24,

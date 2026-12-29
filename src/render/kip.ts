@@ -52,6 +52,7 @@ export function drawKip(v: View, k: Kip): void {
   ctx.arc(tipX, tipY, 0.07 * t, 0, 7);
   ctx.fill();
   ctx.restore();
+  if (k.solar > 0) drawSolarPanel(ctx, k.solar);
   // legs/boots
   const s1 = walking ? Math.max(0, Math.sin(k.walkT * Math.PI)) * 0.1 : 0,
     s2 = walking ? Math.max(0, -Math.sin(k.walkT * Math.PI)) * 0.1 : 0;
@@ -143,5 +144,19 @@ function drawBrushArm(ctx: Ctx, time: number): void {
   ctx.fillRect(-0.18 * t, 0.63 * t, 0.36 * t, 0.08 * t);
   ctx.fillStyle = '#78b0c4';
   for (let i = 0; i < 5; i++) ctx.fillRect((-0.17 + i * 0.075) * t, 0.71 * t, 3, 0.1 * t);
+  ctx.restore();
+}
+
+/** Two blue wings that fold out of the backpack. */
+function drawSolarPanel(ctx: Ctx, open: number): void {
+  const t = TS;
+  ctx.save();
+  ctx.translate(-0.15 * t, 0.3 * t);
+  ctx.rotate(-0.35);
+  const w = 1.5 * t * open;
+  rr(ctx, -w / 2 - 0.2 * t, -0.2 * t, w, 0.2 * t, 3, '#33567a', P.out, 3);
+  ctx.fillStyle = '#6f9ec4';
+  for (let i = 0; i < 5; i++)
+    ctx.fillRect(-w / 2 - 0.2 * t + (w / 5) * i + 3, -0.16 * t, Math.max(0, w / 5 - 5), 0.1 * t);
   ctx.restore();
 }

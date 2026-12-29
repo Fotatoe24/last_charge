@@ -33,6 +33,10 @@ export function drawTiles(v: View, world: World): void {
           ctx.fillStyle = P.out;
           ctx.fillRect(px, py + 12, TS + 1, 3);
         }
+        if (topOpen && world.theme === 'highway' && x % 4 < 2) {
+          ctx.fillStyle = 'rgba(214,204,160,.4)'; // faded lane line
+          ctx.fillRect(px + 8, py + 5, TS - 16, 4);
+        }
         ctx.fillStyle = tile.seam;
         ctx.fillRect(px, py + TS / 2, TS + 1, 2);
         if ((x + y) % 2) ctx.fillRect(px + TS / 2, py + TS / 2, 2, TS / 2);
@@ -71,6 +75,14 @@ export function drawTiles(v: View, world: World): void {
         if (x % 2 === 0) {
           ctx.fillStyle = '#5c6270';
           ctx.fillRect(px + 22, py + 16, 8, TS * 1.6);
+        }
+      } else if (c === 's') {
+        ctx.fillStyle = 'rgba(255,214,140,.16)';
+        const left = Math.floor(px);
+        ctx.fillRect(left, py, Math.floor(px + TS) - left, TS);
+        if (isSolid(world, x, y + 1)) {
+          ctx.fillStyle = 'rgba(255,226,160,.5)';
+          ctx.fillRect(left, py + TS - 4, Math.floor(px + TS) - left, 4);
         }
       } else if (c === 'b') {
         rr(ctx, px + 2, py + 2, TS - 4, TS - 2, 5, P.box, P.out, 3);
