@@ -1,8 +1,10 @@
-import { isSolid, type World } from '../world/world';
-import { P, ROWS, rr, sx, TS, W, type View } from './draw';
+import { WATER } from '../core/tuning';
+import { isSolid, isWater, type World } from '../world/world';
+import { P, ROWS, rr, sx, tileColors, TS, W, type View } from './draw';
 
 export function drawTiles(v: View, world: World): void {
   const { ctx } = v;
+  const tile = tileColors(world.theme);
   const x0 = Math.floor(v.cam) - 1,
     x1 = x0 + Math.ceil(W / TS) + 2;
   for (let x = x0; x <= x1; x++) {
@@ -14,7 +16,7 @@ export function drawTiles(v: View, world: World): void {
         py = y * TS;
       if (c === '#') {
         const topOpen = y > 0 && !isSolid(world, x, y - 1) && world.get(x, y - 1) !== '#';
-        ctx.fillStyle = P.fill;
+        ctx.fillStyle = tile.fill;
         ctx.fillRect(px, py, TS + 1, TS + 1);
         if (!world.outdoor && y === 0) {
           ctx.fillStyle = '#353944';
@@ -24,14 +26,14 @@ export function drawTiles(v: View, world: World): void {
           continue;
         }
         if (topOpen || (y === 10 && world.get(x, 9) === '.')) {
-          ctx.fillStyle = P.top;
+          ctx.fillStyle = tile.top;
           ctx.fillRect(px, py, TS + 1, 12);
-          ctx.fillStyle = P.topHi;
+          ctx.fillStyle = tile.topHi;
           ctx.fillRect(px, py, TS + 1, 3);
           ctx.fillStyle = P.out;
           ctx.fillRect(px, py + 12, TS + 1, 3);
         }
-        ctx.fillStyle = P.seam;
+        ctx.fillStyle = tile.seam;
         ctx.fillRect(px, py + TS / 2, TS + 1, 2);
         if ((x + y) % 2) ctx.fillRect(px + TS / 2, py + TS / 2, 2, TS / 2);
         if (!isSolid(world, x - 1, y)) {
@@ -42,6 +44,17 @@ export function drawTiles(v: View, world: World): void {
           ctx.fillStyle = P.out;
           ctx.fillRect(px + TS - 3, py, 3, TS + 1);
         }
+      } else if (c === '=' && world.theme === 'downtown' && y < ROWS - 2) {
+        // Shop awning: striped cloth with a scalloped edge.
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = (x * 3 + i) % 2 ? '#a39f8d' : '#7c4f47';
+          ctx.fillRect(px + i * 20, py, 21, 16);
+          ctx.beginPath();
+          ctx.arc(px + i * 20 + 10, py + 16, 10, 0, Math.PI);
+          ctx.fill();
+        }
+        ctx.fillStyle = P.out;
+        ctx.fillRect(px, py, TS + 1, 3);
       } else if (c === '=') {
         ctx.fillStyle = P.metal;
         ctx.fillRect(px, py, TS + 1, 14);
@@ -70,6 +83,75 @@ export function drawTiles(v: View, world: World): void {
         rr(ctx, px + 10, py + 22, TS - 20, 14, 3, '#525a68');
         rr(ctx, px + 10, py + 40, TS - 20, 14, 3, '#525a68');
       }
+    }
+  }
+  drawCars(v, world, x0 - 5, x1);
+}
+
+const CAR_COLORS = ['#7d5a4c', '#5a6f7d', '#7b7a5c', '#6d6470'];
+
+/** One car per group of `c` tiles: a body, and a cabin where there is a shorter row on top. */
+function drawCars(v: View, world: World, x0: number, x1: number): void {
+  const { ctx } = v;
+  for (let y = 1; y < ROWS; y++) {
+    for (let x = Math.max(0, x0); x <= x1; x++) {
+      if (world.get(x, y) !== 'c' || world.get(x - 1, y) === 'c') continue;
+      let n = 1;
+      while (world.get(x + n, y) === 'c') n++;
+      const px = sx(v, x);
+      const py = y * TS;
+      const w = n * TS;
+      const cabin = world.get(x, y + 1) === 'c';
+      const color = CAR_COLORS[(cabin ? x - 1 : x) % CAR_COLORS.length];
+      if (cabin) {
+        ctx.beginPath();
+        ctx.moveTo(px + 2, py + TS + 2);
+        ctx.lineTo(px + 14, py + 2);
+        ctx.lineTo(px + w - 14, py + 2);
+        ctx.lineTo(px + w - 2, py + TS + 2);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = P.out;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        rr(ctx, px + 20, py + 12, w / 2 - 25, TS - 18, 4, '#27302f');
+        rr(ctx, px + w / 2 + 5, py + 12, w / 2 - 25, TS - 18, 4, '#27302f');
+      } else {
+        for (const wheel of [px + 0.7 * TS, px + w - 0.7 * TS]) {
+          ctx.fillStyle = '#1b1e22';
+          ctx.beginPath();
+          ctx.arc(wheel, py + TS - 6, 17, 0, 7);
+          ctx.fill();
+        }
+        rr(ctx, px + 2, py + 2, w - 4, TS - 16, 10, color, P.out, 3);
+        rr(ctx, px + w - 16, py + 14, 10, 12, 3, '#c9c3a2');
+        ctx.fillStyle = 'rgba(0,0,0,.18)';
+        ctx.fillRect(px + 5, py + TS - 28, w - 10, 11);
+      }
+    }
+  }
+}
+
+/** Water is drawn over Kip, so he stands in it. */
+export function drawWater(v: View, world: World): void {
+  const { ctx } = v;
+  const x0 = Math.max(0, Math.floor(v.cam) - 1);
+  const drop = WATER.surface * TS;
+  for (let x = x0; x <= x0 + Math.ceil(W / TS) + 2; x++) {
+    for (let y = 0; y < ROWS; y++) {
+      if (!isWater(world, x, y) && !(world.get(x, y) === 'c' && y === ROWS - 2)) continue;
+      const surface = !isWater(world, x, y - 1);
+      const px = Math.floor(sx(v, x));
+      const py = y * TS + (surface ? drop : 0);
+      ctx.fillStyle = 'rgba(60,80,96,.78)';
+      ctx.fillRect(px, py, TS + 1, (y + 1) * TS - py);
+      if (!surface) continue;
+      ctx.fillStyle = 'rgba(150,180,184,.75)';
+      ctx.fillRect(px, py, TS + 1, 3);
+      const drift = v.calm ? 0 : Math.sin(v.time * 1.3 + x * 1.7) * 9;
+      ctx.fillStyle = 'rgba(150,180,184,.3)';
+      ctx.fillRect(px + 14 + drift, py + 13, 26, 3);
     }
   }
 }

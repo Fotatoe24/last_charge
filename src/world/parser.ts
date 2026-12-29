@@ -66,7 +66,7 @@ export function parseLevel(source: string): Level {
         fail(`"${char}" at ${x},${y} has nothing to stand on`);
       }
       found.push({ char, x, y });
-      return '.';
+      return row[x - 1] === '~' || row[x + 1] === '~' ? '~' : '.'; // an object standing in water
     }).join('');
   });
 

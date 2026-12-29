@@ -1,7 +1,7 @@
 import { VIEW } from '../core/tuning';
 import type { Deco } from './deco';
 
-export const THEMES = ['storage', 'office', 'break', 'server', 'roof', 'endless'] as const;
+export const THEMES = ['storage', 'office', 'break', 'server', 'roof', 'downtown', 'endless'] as const;
 export type Theme = (typeof THEMES)[number];
 
 export interface World {
@@ -14,10 +14,17 @@ export interface World {
   get(x: number, y: number): string;
 }
 
+/** Areas under the open sky. */
+export const OUTDOOR: ReadonlySet<Theme> = new Set<Theme>(['roof', 'downtown', 'endless']);
+
 const SOLID = new Set(['#', '=', 'b', 'd', 'c', '^']);
 
 export function isSolid(world: World, x: number, y: number): boolean {
   if (y < 0 || y >= VIEW.rows) return false;
   if (x < 0) return true;
   return SOLID.has(world.get(x, y));
+}
+
+export function isWater(world: World, x: number, y: number): boolean {
+  return x >= 0 && y >= 0 && y < VIEW.rows && world.get(x, y) === '~';
 }

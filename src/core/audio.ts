@@ -17,7 +17,12 @@ export type Sound =
   | 'ping'
   | 'pingFaint'
   | 'shutdown'
-  | 'reboot';
+  | 'reboot'
+  | 'splash'
+  | 'zap'
+  | 'chirp'
+  | 'chirpHappy'
+  | 'upgrade';
 
 /** Sounds that keep going while something is true, set once per frame. */
 export interface Loops {
@@ -178,6 +183,25 @@ export class GameAudio {
         return;
       case 'shutdown':
         return this.tone({ from: 300, to: 38, length: 1.1, volume: 0.2, wave: 'sawtooth' });
+      case 'splash':
+        this.hiss(0.28, 0.35, 1300);
+        return this.tone({ from: 260, to: 90, length: 0.2, volume: 0.12 });
+      case 'zap':
+        this.hiss(0.07, 0.16, 5000);
+        return this.tone({ from: 1400, to: 200, length: 0.08, volume: 0.06, wave: 'square' });
+      case 'chirp':
+        this.tone({ from: 1500, to: 2100, length: 0.07, volume: 0.06 });
+        return this.tone({ from: 1800, to: 2500, length: 0.08, volume: 0.06, delay: 0.1 });
+      case 'chirpHappy':
+        [1300, 1650, 2100, 2600].forEach((from, i) =>
+          this.tone({ from, to: from * 1.15, length: 0.09, volume: 0.07, delay: i * 0.09 }),
+        );
+        return;
+      case 'upgrade':
+        [262, 330, 392, 523].forEach((from, i) =>
+          this.tone({ from, length: 0.3, volume: 0.12, wave: 'triangle', delay: i * 0.11 }),
+        );
+        return;
       case 'reboot':
         return this.tone({ from: 90, to: 360, length: 0.5, volume: 0.13, wave: 'triangle' });
     }

@@ -19,6 +19,8 @@ export const AREA_ORDER = [
 export type AreaId = (typeof AREA_ORDER)[number];
 export const FIRST_AREA: AreaId = AREA_ORDER[0];
 
+export type Upgrade = keyof SaveData['upgrades'];
+
 export interface AreaMeta {
   /** Shown a few seconds after the intro on the first visit. */
   hint?: TextId;
@@ -26,8 +28,16 @@ export interface AreaMeta {
   texts?: Record<string, TextId>;
   /** Voice logs in terminals, by marker name. */
   voices?: Record<string, VoiceId>;
+  /** What each upgrade pickup gives, by marker name. */
+  upgrades?: Record<string, Upgrade>;
+  /** Notes that hang on something other than a desk. */
+  looks?: Record<string, 'hospital'>;
+  /** How the final exit looks. A fire escape if left out. */
+  exit?: 'road';
+  /** Shown instead of the usual message when Kip falls without this upgrade. */
+  fallHint?: { without: Upgrade; text: TextId };
   /** Things that need an upgrade from a later area. The map marks them once Kip has it. */
-  secrets?: { marker: string; needs: keyof SaveData['upgrades'] }[];
+  secrets?: { marker: string; needs: Upgrade }[];
 }
 
 export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
@@ -35,6 +45,13 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
   f1_offices: { texts: { N1: 'f1_note' } },
   f2_break: { voices: { T1: 'VO_ARCEO_01' } },
   f3_server: { texts: { L1: 'f3_tasklog', Z1: 'f3_crew' }, secrets: [{ marker: 'Z1', needs: 'thruster' }] },
+  downtown: {
+    texts: { N1: 'hospital_note' },
+    looks: { N1: 'hospital' },
+    upgrades: { U1: 'thruster' },
+    exit: 'road',
+    fallHint: { without: 'thruster', text: 'gap_wide' },
+  },
 };
 
 const files = import.meta.glob<string>('./*.txt', { query: '?raw', import: 'default', eager: true });

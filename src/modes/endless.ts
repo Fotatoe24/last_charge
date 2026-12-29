@@ -1,5 +1,5 @@
 import { rng, type Rng } from '../core/rng';
-import { BATTERY, ENDLESS as T, STORY, VIEW, VIEW_COLS } from '../core/tuning';
+import { BATTERY, ENDLESS as T, REACH, STORY, VIEW, VIEW_COLS } from '../core/tuning';
 import { createKip } from '../entities/kip';
 import type { Game } from '../game';
 import { SCREENS, TEXT } from '../story/dialogue';
@@ -90,6 +90,8 @@ export function enterEndless(game: Game, seed: number): void {
   };
   game.voice.stop();
   game.objs = [];
+  game.spark = null;
+  game.wet = false;
   game.visit = newVisit();
   game.fx.clear();
   game.kip = createKip(T.spawnX, STORY.floorRow, BATTERY.endlessStart, BATTERY.startCapacity);
@@ -114,7 +116,7 @@ export function updateEndless(game: Game, dt: number): void {
   const midX = k.x + k.w / 2;
   const midY = k.y + k.h / 2;
   for (const c of E.cells) {
-    if (!c.taken && Math.abs(midX - c.x) < T.cellReach.x && Math.abs(midY - c.y) < T.cellReach.y) {
+    if (!c.taken && Math.abs(midX - c.x) < REACH.cell.x && Math.abs(midY - c.y) < REACH.cell.y) {
       c.taken = true;
       charge(k, BATTERY.cell);
       game.emit('cell');

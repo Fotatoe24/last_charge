@@ -2,6 +2,7 @@ import { newStorySave } from '../core/save';
 import { BATTERY, DRAIN, EFFECTS, REACH, STORY, VIEW, VOICE } from '../core/tuning';
 import { createKip } from '../entities/kip';
 import { spawnObjects, type Obj } from '../entities/objects';
+import { createSpark, updateSpark } from '../entities/spark';
 import type { Game } from '../game';
 import { AREA_META, areaIndex, FIRST_AREA, isAreaId, isUnlocked, LEVELS, type AreaId } from '../levels/areas';
 import {
@@ -18,8 +19,9 @@ import {
 } from '../story/dialogue';
 import { charge, drain, fraction } from '../systems/battery';
 import { repeatPing, startSignalScene, updateSignalScene, type SignalScene } from '../systems/signal';
+import { updateWater } from '../systems/water';
 import { makeDeco } from '../world/deco';
-import { isSolid } from '../world/world';
+import { isSolid, OUTDOOR } from '../world/world';
 
 /** What only matters while Kip is in the current area. Everything that lasts is in the save. */
 export interface Visit {
@@ -27,6 +29,7 @@ export interface Visit {
   scene: SignalScene | null;
   hint: TextId | null;
   deadT: number;
+  toldWater: boolean;
   target: Obj | null; // the object the prompt is about
   ledge: { x: number; y: number }; // where Kip returns after a fall
 }
@@ -35,6 +38,7 @@ export const newVisit = (): Visit => ({
   scene: null,
   hint: null,
   deadT: 0,
+  toldWater: false,
   target: null,
   ledge: { x: 0, y: 0 },
 });
@@ -79,7 +83,7 @@ function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
     width: level.width,
     theme: level.theme,
     dark: level.dark,
-    outdoor: level.theme === 'roof',
+    outdoor: OUTDOOR.has(level.theme),
     deco: makeDeco(level.theme, level.width, 7 + areaIndex(id)),
     get: (x, y) => level.grid[y]?.[x] ?? '#',
   };
@@ -90,6 +94,7 @@ function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   const x = charger?.x ?? level.spawn.x;
   game.kip = createKip(x, charger?.floor ?? level.spawn.y + 1, arrival.charge, save.capacity);
   game.visit = newVisit();
+  game.wet = false;
   game.visit.ledge = { x, y: game.kip.y };
 
   if (areaIndex(id) > areaIndex(save.furthest)) {
@@ -99,6 +104,7 @@ function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   }
   game.task = save.task as TaskId;
   game.say(arrival.greeting ? arrival.greeting(percent(game)) : TEXT[level.intro as TextId], 5.5);
+  game.spark = save.flags.sharedDrone ? createSpark(game.kip) : null;
   game.cam = 0;
   game.fx.clear();
   game.fade = 1;
@@ -119,7 +125,7 @@ function setTask(game: Game, task: TaskId): void {
 }
 
 /** Records that an object was used, and the answer if it was a choice. Saved at once: choices are permanent. */
-function resolve(game: Game, o: Obj, answer?: 'strip' | 'leave'): void {
+function resolve(game: Game, o: Obj, answer?: 'strip' | 'leave' | 'share'): void {
   const entry = answer ? `${o.id}#${answer}` : o.id;
   const { resolved } = game.save.flags;
   if (!resolved.includes(entry)) resolved.push(entry);
@@ -140,7 +146,8 @@ export function updateStory(game: Game, dt: number): void {
     visit.hint = null;
   }
 
-  if (kip.ground && isSafeLedge(game)) {
+  updateWater(game, dt);
+  if (kip.ground && !game.wet && isSafeLedge(game)) {
     visit.ledge.x = kip.x;
     visit.ledge.y = kip.y;
   } else if (kip.y > VIEW.rows + STORY.fallMargin) {
@@ -148,7 +155,9 @@ export function updateStory(game: Game, dt: number): void {
     kip.x = visit.ledge.x;
     kip.y = visit.ledge.y;
     kip.vx = kip.vy = 0;
-    game.say(TEXT.fell, 3);
+    const hint = AREA_META[game.save.area as AreaId]?.fallHint;
+    if (hint && !game.save.upgrades[hint.without]) game.say(TEXT[hint.text], 5);
+    else game.say(TEXT.fell, 3);
     game.emit('fall');
     game.fx.bump(EFFECTS.shakeFall);
   }
@@ -158,6 +167,8 @@ export function updateStory(game: Game, dt: number): void {
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
     if (visit.scene) return;
   }
+
+  if (game.spark) updateSpark(game, game.spark, dt);
 
   if (kip.charge <= 0) {
     if (!kip.dead) {
@@ -203,6 +214,13 @@ function interact(game: Game, o: Obj, dt: number): void {
 
   switch (o.kind) {
     case 'charger':
+      if (o.wet) {
+        if (!o.wasNear && near(game, o, REACH.charger)) {
+          o.wasNear = true;
+          game.say(TEXT.charger_wet, 4);
+        }
+        break;
+      }
       if (near(game, o, REACH.charger)) {
         const arrived = !o.wasNear;
         o.wasNear = true;
@@ -283,6 +301,33 @@ function interact(game: Game, o: Obj, dt: number): void {
       }
       break;
 
+    case 'cell': {
+      const dx = kip.x + kip.w / 2 - (o.x + 0.5);
+      const dy = kip.y + kip.h / 2 - (o.floor - 0.5);
+      if (o.done || Math.abs(dx) >= REACH.cell.x || Math.abs(dy) >= REACH.cell.y) break;
+      o.done = true;
+      charge(kip, BATTERY.cell);
+      game.emit('cell');
+      resolve(game, o);
+      break;
+    }
+
+    case 'upgrade':
+      if (o.done || !near(game, o, REACH.use)) break;
+      showPrompt(game, o, 'takeThruster');
+      if (!act) break;
+      o.done = true;
+      save.upgrades[o.upgrade] = true;
+      game.emit('upgrade');
+      game.voice.say('SYS_THRUSTER');
+      game.say(TEXT.thruster_got, 8);
+      resolve(game, o);
+      break;
+
+    case 'spark':
+      if (!o.done && near(game, o, REACH.robot)) sparkChoice(game, o);
+      break;
+
     case 'cleaner':
     case 'crew':
       if (!o.done && near(game, o, REACH.robot)) robotChoice(game, o, o.kind);
@@ -354,6 +399,26 @@ function robotChoice(game: Game, o: Obj, who: 'cleaner' | 'crew'): void {
     o.done = true;
     game.emit('leave');
     game.say(TEXT[`${who}_leave`], 4);
+    resolve(game, o, 'leave');
+  }
+}
+
+function sparkChoice(game: Game, o: Obj): void {
+  const { kip, save, controls } = game;
+  showPrompt(game, o, 'spark');
+  if (controls.pressed('act')) {
+    if (kip.charge <= DRAIN.shareSpark) return game.say(TEXT.spark_poor, 4);
+    o.done = true;
+    drain(kip, DRAIN.shareSpark);
+    save.flags.sharedDrone = true;
+    game.spark = createSpark(kip, o.x + 0.5, o.floor - 1.1);
+    game.emit('chirpHappy');
+    game.say(TEXT.spark_share, 6);
+    resolve(game, o, 'share');
+  } else if (controls.pressed('alt')) {
+    o.done = o.left = true;
+    game.emit('leave');
+    game.say(TEXT.spark_leave, 5);
     resolve(game, o, 'leave');
   }
 }

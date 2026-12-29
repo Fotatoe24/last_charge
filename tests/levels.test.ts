@@ -29,10 +29,10 @@ describe.each([...LEVELS.values()])('level $id', (level) => {
   });
 });
 
-it('links Act 1 from the storage room to the roof', () => {
+it('links the areas in order', () => {
   const route = [];
   for (let id: string | null | undefined = FIRST_AREA; id; id = LEVELS.get(id)?.next) route.push(id);
-  expect(route).toEqual(['b1_storage', 'f1_offices', 'f2_break', 'f3_server', 'roof']);
+  expect(route).toEqual(['b1_storage', 'f1_offices', 'f2_break', 'f3_server', 'roof', 'downtown']);
 });
 
 describe('parser', () => {

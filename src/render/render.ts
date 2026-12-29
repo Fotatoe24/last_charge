@@ -7,7 +7,8 @@ import { drawHUD } from './hud';
 import { drawIntroCard } from './intro';
 import { drawKip } from './kip';
 import { drawEndlessObjects, drawObjects } from './objects';
-import { drawTiles } from './tiles';
+import { drawSpark, drawZaps } from './spark';
+import { drawTiles, drawWater } from './tiles';
 
 export interface RenderOptions {
   touch?: boolean;
@@ -42,6 +43,9 @@ export function render(ctx: Ctx, game: Game, { touch = false, calm = false }: Re
   else drawObjects(view, game);
   drawDust(view, game);
   drawKip(view, game.kip);
+  if (game.spark) drawSpark(view, game.spark);
+  if (game.world.theme === 'downtown') drawWater(view, game.world);
+  if (game.wet) drawZaps(view, game.kip.x + 0.5, game.kip.y + 1);
   if (game.world.dark && game.mode !== 'menu') drawDarkness(view, game);
   ctx.restore();
 

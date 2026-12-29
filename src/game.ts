@@ -6,6 +6,7 @@ import { AUDIO, BATTERY, DRAIN, EFFECTS, FADE_RATE, SIGNAL, STORY, VOICE } from 
 import { SILENT_BACKEND, VoicePlayer, type VoiceBackend } from './core/voice';
 import { createKip, updateKip, type Kip, type KipEvents } from './entities/kip';
 import { createObject, type Obj } from './entities/objects';
+import type { Spark } from './entities/spark';
 import type { AreaId } from './levels/areas';
 import { enterEndless, recordBest, updateEndless, type EndlessState } from './modes/endless';
 import {
@@ -65,6 +66,9 @@ export class Game {
   intro: Intro | null = null;
   readonly voice: VoicePlayer;
   private lastPct = 1;
+  spark: Spark | null = null; // the drone, once Kip has shared charge with it
+  wet = false; // standing in deep water
+  zapT = 0;
   charging = false; // standing at a working charger
   readonly fx = new Effects();
   private beepT = 0;
@@ -150,6 +154,8 @@ export class Game {
     };
     this.voice.stop();
     this.intro = null;
+    this.spark = null;
+    this.wet = false;
     this.fx.clear();
     this.charging = false;
     this.objs = [createObject('menu.C1', { kind: 'charger' }, 14, floor)];

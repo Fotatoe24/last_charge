@@ -35,6 +35,8 @@ export const TEXT = {
   f3_intro: 'F3. The lights are out. Kip’s own glow is the only light, and it fades with the battery.',
   roof_intro: 'The roof. Your old job is still waiting: panel 14.',
 
+  downtown_intro: 'Flooded downtown. The streets are under water. The signal comes from the north.',
+
   // Notes and logs
   f1_note: 'A cold coffee and a note: “Back Monday.” The date on it is years old.',
   f3_tasklog: 'TASK LOG: “SYNC LINK: missing.” Something Kip used to have.',
@@ -42,13 +44,23 @@ export const TEXT = {
 
   f3_crew: 'CREW LOG: “Crew K1–K4: rooftop array, tower 7. K1P sent for repair.”',
 
+  hospital_note: 'A note taped to the hospital door: “No more beds.”',
+
   // Choices
   cleaner_strip: '+25% battery capacity. It feels wrong. And necessary.',
   cleaner_leave: 'You straighten its brush and move on.',
   crew_strip: '+15% charge. Sorry, team.',
   crew_leave: 'You leave them facing the sunrise.',
 
+  spark_share: 'The drone shakes off its wires. It chirps, circles once, and stays close. −10% charge.',
+  spark_leave: 'You leave it in its wires. Its eye follows you for a long time.',
+  spark_poor: 'Not enough charge to share. Find a charger first.',
+
   // Events
+  water: 'Water. It drains 10% a second. Hop over it, or get out fast.',
+  charger_wet: 'Shorted out. Water and chargers don’t mix.',
+  thruster_got: 'Press jump again in the air and hold it. Burns 14% a second.',
+  gap_wide: 'Too wide to hop. −3% battery. The shops behind may hold something useful.',
   charger: 'Charger: save point. Stand still here until the battery is full.',
   fell: 'Kip fell a floor and climbed back up. −3% battery.',
   panel_clean: 'Panel 14: clean.',
@@ -81,6 +93,14 @@ export const PROMPTS = {
   read: { options: [{ key: 'E', text: 'read' }] },
   open: { options: [{ key: 'E', text: 'force the door' }] },
   play: { options: [{ key: 'E', text: 'play voice log (−2%)' }] },
+  takeThruster: { options: [{ key: 'E', text: 'take its thruster' }] },
+  spark: {
+    title: 'A scout drone, tangled in wires at 2%. Its one eye follows you.',
+    options: [
+      { key: 'E', text: 'share 10% of your charge' },
+      { key: 'Q', text: 'leave it' },
+    ],
+  },
   clean: { options: [{ key: 'E', text: 'hold to clean panel 14', hold: true }] },
   cleaner: {
     title: 'A cleaning unit, frozen mid-hallway at 0%. Its cell still holds charge.',
@@ -103,6 +123,10 @@ export const LABELS = {
   stairs: 'Stairs up',
   hatch: 'Roof hatch',
   escape: 'Fire escape',
+  road: 'Highway north',
+  wet: 'Shorted out',
+  hospital: 'HOSPITAL',
+  shop: 'SKY PARCEL',
   sealed: 'Needs thruster',
   panel: 'Panel 14',
 } as const;
@@ -121,6 +145,8 @@ export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'f1_offices.R1#leave': 'left the cleaner whole',
   'roof.K1#strip': 'stripped your old crew',
   'roof.K1#leave': 'left your crew in peace',
+  'downtown.D1#share': 'shared your charge with a drone',
+  'downtown.D1#leave': 'left a drone in its wires',
 };
 
 /** Names in front of subtitles. The narrator and the system have none. */
@@ -192,11 +218,13 @@ export const SCREENS = {
   runText: (m: number, best: number, isBest: boolean) =>
     `Kip made it ${m} m across the rooftops.` + (isBest ? ' New best!' : ` Best: ${best} m.`),
 
-  actTitle: 'Act 1 complete',
+  // Shown where the finished part of the story ends, until the next area is built.
+  actTitle: 'To be continued',
   actText: (resolved: readonly string[], logs: number) => {
-    const made = resolved.flatMap((id) => CHOICE_SUMMARY[id] ?? []).join(' and ');
+    const list = resolved.flatMap((id) => CHOICE_SUMMARY[id] ?? []);
+    const made = [list.slice(0, -1).join(', '), ...list.slice(-1)].filter(Boolean).join(' and ');
     return (
-      'Kip climbs down the fire escape and heads north, toward the signal. ' +
+      'Kip leaves the city behind. The signal is still far to the north. ' +
       (made ? `You ${made}. ` : '') +
       `Voice logs heard: ${logs}.`
     );

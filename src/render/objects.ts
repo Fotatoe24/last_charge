@@ -3,6 +3,8 @@ import type { Kip } from '../entities/kip';
 import type { Game } from '../game';
 import type { EndlessState } from '../modes/endless';
 import { LABELS } from '../story/dialogue';
+import { drawCell, drawDeliveryShop, drawHospitalDoor, drawRoadSign, drawStuckSpark } from './downtown';
+import { drawZaps } from './spark';
 import { H, label, P, rr, sx, TS, W, type Ctx, type View } from './draw';
 
 export function drawObjects(v: View, game: Game): void {
@@ -12,7 +14,16 @@ export function drawObjects(v: View, game: Game): void {
     const x = sx(v, o.x);
     if (x < -300 || x > W + 300) continue;
     const g = o.floor * TS;
-    if (o.kind === 'charger') drawCharger(v, o.x, o.floor, true);
+    if (o.kind === 'charger') {
+      drawCharger(v, o.x, o.floor, !o.wet);
+      if (o.wet) {
+        drawZaps(v, o.x + 0.5, o.floor - 1.7);
+        label(ctx, LABELS.wet, x + 0.5 * TS, g - 2.8 * TS);
+      }
+    }
+    if (o.kind === 'cell' && !o.done) drawCell(v, o.x + 0.5, o.floor - 0.8);
+    if (o.kind === 'spark') drawStuckSpark(v, o);
+    if (o.kind === 'upgrade') drawDeliveryShop(v, o);
     if (o.kind === 'exit') {
       if (o.style === 'escape') {
         ctx.strokeStyle = '#6a7080';
@@ -29,6 +40,8 @@ export function drawObjects(v: View, game: Game): void {
           ctx.lineTo(x + TS * 1.4, y);
           ctx.stroke();
         }
+      } else if (o.style === 'road') {
+        drawRoadSign(ctx, x, g);
       } else if (o.style === 'hatch') {
         rr(ctx, x, g - 3.4 * TS, 2 * TS, 3.4 * TS, 6, '#22252c', '#50e2c8', 3);
         ctx.fillStyle = '#50e2c8';
@@ -45,9 +58,10 @@ export function drawObjects(v: View, game: Game): void {
         ctx.lineWidth = 3;
         ctx.strokeRect(x, g - 3.2 * TS, 2.5 * TS, 3.2 * TS);
       }
-      label(ctx, LABELS[o.style], x + TS, g - 3.6 * TS);
+      if (o.style !== 'road') label(ctx, LABELS[o.style], x + TS, g - 3.6 * TS);
     }
-    if (o.kind === 'note') {
+    if (o.kind === 'note' && o.look === 'hospital') drawHospitalDoor(ctx, x, g);
+    else if (o.kind === 'note') {
       rr(ctx, x, g - 1.15 * TS, TS * 0.9, TS * 0.2, 2, '#8a6a46');
       rr(ctx, x + 0.2 * TS, g - 1.55 * TS, 0.32 * TS, 0.4 * TS, 3, '#e6e2d6', P.out, 2);
       rr(ctx, x + 0.55 * TS, g - 1.4 * TS, 0.3 * TS, 0.25 * TS, 1, '#d6cdb2');
@@ -135,18 +149,10 @@ function drawSealedRoom(ctx: Ctx, x: number, g: number, open: boolean): void {
 }
 
 export function drawEndlessObjects(v: View, endless: EndlessState): void {
-  const { ctx } = v;
   for (const c of endless.chargers) if (onScreen(v, c.x)) drawCharger(v, c.x, c.top, !c.used);
   for (const c of endless.cells) {
     if (c.taken || !onScreen(v, c.x)) continue;
-    const x = sx(v, c.x),
-      y = c.y * TS + Math.sin(v.time * 3 + c.x) * 6;
-    ctx.save();
-    ctx.shadowColor = P.teal;
-    ctx.shadowBlur = 18;
-    rr(ctx, x - 12, y - 20, 24, 40, 6, P.pack, P.out, 3);
-    ctx.restore();
-    rr(ctx, x - 6, y - 12, 12, 26, 3, P.teal);
+    drawCell(v, c.x, c.y);
   }
 }
 const onScreen = (v: View, x: number) => sx(v, x) > -120 && sx(v, x) < W + 120;

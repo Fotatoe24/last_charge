@@ -8,6 +8,7 @@ export function drawBackground(v: View, world: World): void {
   if (world.outdoor) {
     ctx.fillStyle = th.wall;
     ctx.fillRect(0, 0, W, H);
+    if (world.theme === 'downtown') return drawFloodedCity(v);
     // moon
     ctx.fillStyle = '#3a3f52';
     ctx.beginPath();
@@ -154,3 +155,31 @@ export function drawBackground(v: View, world: World): void {
     rr(ctx, x - 10, 2.0 * TS, 20, 8, 3, on ? '#ffeebe' : '#7a7f8a');
   }
 }
+
+/** Grey-green haze: the farther a building is, the closer it is to the colour of the sky. */
+function drawFloodedCity(v: View): void {
+  const { ctx } = v;
+  ctx.fillStyle = 'rgba(190,200,180,.10)';
+  ctx.fillRect(0, 250, W, 90);
+  for (const [far, speed, color, window] of CITY_LAYERS) {
+    const off = (v.cam * TS * speed) % SKYLINE_WIDTH;
+    for (const b of skyline) {
+      if (b.far !== far) continue;
+      const height = b.h * (far ? 1.15 : 0.95);
+      for (let x = b.x - off; x < W; x += SKYLINE_WIDTH) {
+        if (x + b.w < 0) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, 640 - height, b.w, H);
+        ctx.fillStyle = window;
+        for (let wy = 640 - height + 24; wy < 600; wy += 44)
+          for (let wx = x + 16; wx < x + b.w - 22; wx += 36) ctx.fillRect(wx, wy, 16, 22);
+      }
+    }
+    ctx.fillStyle = 'rgba(102,115,108,.35)';
+    ctx.fillRect(0, 440, W, H);
+  }
+}
+const CITY_LAYERS = [
+  [true, 0.12, '#5b6861', '#54605a'],
+  [false, 0.3, '#4f5b55', '#46514c'],
+] as const;

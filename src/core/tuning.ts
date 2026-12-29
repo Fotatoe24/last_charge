@@ -30,6 +30,8 @@ export const DRAIN = {
   hop: 1,
   thruster: 14,
   voiceLog: 2,
+  water: 10,
+  shareSpark: 10,
   fall: 3,
   story: { idle: 0.2, walk: 1.6 },
   endless: { idle: 0.8, walk: 1.4 },
@@ -60,6 +62,7 @@ export const REACH = {
   robot: 1.8,
   panel: 1.5,
   exit: 0.3,
+  cell: { x: 0.9, y: 1.4 },
   height: 3, // how far above or below an object Kip can still use it
 } as const;
 
@@ -76,6 +79,7 @@ export const STORY = {
 export const LIGHT = {
   base: 2.2,
   perCharge: 4,
+  spark: 1.5, // extra radius when Spark is along
   softEdge: 1.2, // the light is half gone at the listed radius and ends a little past it
 } as const;
 
@@ -90,6 +94,23 @@ export const SIGNAL = {
   beeps: [0, 0.5, 1],
   ringLife: 1.6,
   repeatEvery: 7,
+} as const;
+
+export const WATER = {
+  surface: 0.2, // the water line sits this far below the top of its tile
+  zapEvery: 0.45,
+} as const;
+
+export const SPARK = {
+  behind: 1.15, // where it hovers, relative to Kip
+  above: 0.55,
+  pull: 14, // spring strength and damping of the follow movement
+  damping: 5.5,
+  snap: 12, // farther away than this it jumps to Kip
+  secretReach: 7,
+  chirpEvery: 4,
+  idleChirp: 14,
+  excited: 1.2, // seconds the "!" shows
 } as const;
 
 export const EFFECTS = {
@@ -147,6 +168,5 @@ export const ENDLESS = {
   thrusterAt: 250,
   initialTiles: 60,
   lookahead: 40,
-  cellReach: { x: 0.9, y: 1.4 },
   chargerReach: 1.1,
 } as const;

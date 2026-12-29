@@ -50,9 +50,13 @@ export function drawDarkness(v: View, game: Game): void {
   layer.fillRect(0, 0, W * SCALE, H * SCALE);
   layer.globalCompositeOperation = 'destination-out';
 
-  const radius = (LIGHT.base + LIGHT.perCharge * fraction(kip)) * LIGHT.softEdge;
+  const radius =
+    (LIGHT.base + LIGHT.perCharge * fraction(kip) + (game.spark ? LIGHT.spark : 0)) * LIGHT.softEdge;
   shine(v, kip.x + 0.5, kip.y + 0.6, radius * (1 - 0.6 * kip.slump), 1);
+  if (game.spark) shine(v, game.spark.x, game.spark.y, 1.6, 0.9);
   for (const o of game.objs) {
+    if (o.wet) continue;
+    if (o.kind === 'cell' && !o.done) shine(v, o.x + 0.5, o.floor - 0.5, 1.4, 0.9);
     const glow = GLOWS[o.kind];
     if (glow) shine(v, o.x + (o.kind === 'exit' ? 1 : 0.5), o.floor - glow[0], glow[1], glow[2]);
     if (o.kind === 'sealed' && o.done) shine(v, o.x + 0.5, o.floor - 1.5, 2.4, 0.8);

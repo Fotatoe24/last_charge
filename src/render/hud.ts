@@ -48,6 +48,7 @@ function drawStatus(v: View, game: Game): void {
     ctx.fillStyle = '#a7adba';
     ctx.fillText(HUD.capacity(k.cap), 232, 80);
   }
+  if (game.save.upgrades.thruster && !run) drawThrusterIcon(ctx, 40, 94);
   // task + area
   ctx.textAlign = 'right';
   ctx.font = '600 17px Inter, sans-serif';
@@ -61,6 +62,17 @@ function drawStatus(v: View, game: Game): void {
     ctx.fillStyle = '#ffb648';
     ctx.fillText(HUD.thruster, W - 30, 98);
   }
+}
+
+function drawThrusterIcon(ctx: Ctx, x: number, y: number): void {
+  rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
+  rr(ctx, x - 6, y + 6, 14, 13, 3, '#9aa0ae');
+  ctx.fillStyle = P.amber;
+  ctx.beginPath();
+  ctx.moveTo(x - 5, y + 20);
+  ctx.lineTo(x + 7, y + 20);
+  ctx.lineTo(x + 1, y + 30);
+  ctx.fill();
 }
 
 /** Story subtitles come first, then the game's own messages. System subtitles only fill an empty box. */
@@ -159,7 +171,7 @@ function drawPrompt(v: View, game: Game): void {
   }
 }
 /** Tiles from an object's column to the middle of its drawing. */
-const CARD_OFFSET: Partial<Record<Obj['kind'], number>> = { cleaner: 0.8, crew: 1.45 };
+const CARD_OFFSET: Partial<Record<Obj['kind'], number>> = { cleaner: 0.8, crew: 1.45, spark: 0.5 };
 
 const wrapped = new Map<string, string[]>();
 /** Wrapping measures every word, so each text is only wrapped once per font and width. */

@@ -1,48 +1,137 @@
-import { ACTIONS, Controls, type Action } from '../src/core/input';
-import { LOOP, STORY } from '../src/core/tuning';
+import { Controls, type Action } from '../src/core/input';
+import { emptySave, type SaveData } from '../src/core/save';
+import { DRAIN, LOOP } from '../src/core/tuning';
+import { updateKip, type Kip } from '../src/entities/kip';
 import { Game, type Ending } from '../src/game';
-import { isSolid } from '../src/world/world';
+import { isWater } from '../src/world/world';
 
 export interface BotResult {
   ending: Ending | null;
   seconds: number;
   minCharge: number;
+  wetSeconds: number;
+  falls: number;
   areas: string[];
   game: Game;
 }
 
-/** Holds right, hops walls and gaps, fills up at chargers, answers every choice with `choice`. */
-export function playAct1(choice: 'act' | 'alt', limit = 240): BotResult {
+/** A hop the bot has tried out in its head: how long to hold right, and when to use the thruster. */
+interface Hop {
+  right: number;
+  boost: number;
+  landing: number;
+}
+const RIGHT_TIMES = [1.7, 1.2, 0.75, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1];
+const BOOST_START = 0.35;
+const SILENT = { step() {}, hop() {}, land() {} };
+
+function holdFor(hop: Pick<Hop, 'right' | 'boost'>, t: number) {
+  const right = t < hop.right;
+  const jump = t < BOOST_START - 0.05 || (t >= BOOST_START && t < BOOST_START + hop.boost);
+  return { right, jump };
+}
+
+const set = (c: Controls, action: Action, on: boolean) => (on ? c.press(action) : c.release(action));
+
+/** Runs the real movement code on a copy of Kip. Returns where he lands, or null if that is wet or a fall. */
+function tryOut(game: Game, move: (t: number) => { right: boolean; jump: boolean }, minTime: number) {
+  const kip: Kip = { ...game.kip };
+  const controls = new Controls();
+  const rules = { canBoost: game.save.upgrades.thruster, drain: DRAIN.story };
+  const start = kip.x;
+  for (let t = 0; t < 3; t += LOOP.step) {
+    const { right, jump } = move(t);
+    set(controls, 'right', right);
+    set(controls, 'jump', jump);
+    updateKip(kip, controls, game.world, rules, SILENT, LOOP.step);
+    controls.endStep();
+    if (kip.y > 12) return null;
+    const row = Math.floor(kip.y + kip.h - 0.21);
+    const wet = [0.1, 0.9].some((dx) => isWater(game.world, Math.floor(kip.x + dx), row));
+    if (wet) return null;
+    if (t > minTime && kip.ground && Math.abs(kip.vx) < 6) {
+      if (right && t < minTime + 0.2) continue;
+      return { x: kip.x, gain: kip.x - start };
+    }
+  }
+  return null;
+}
+
+function planHop(game: Game): Hop | null {
+  let best: (Hop & { score: number }) | null = null;
+  for (const boost of game.save.upgrades.thruster ? [0, 0.3, 0.6, 0.9] : [0]) {
+    for (const right of RIGHT_TIMES) {
+      const end = tryOut(game, (t) => holdFor({ right, boost }, t), 0.15);
+      if (!end || end.gain < 0.4) continue;
+      const score = end.gain - boost * 12;
+      if (!best || score > best.score) best = { right, boost, landing: end.x, score };
+    }
+  }
+  return best;
+}
+
+export interface BotOptions {
+  choice: 'act' | 'alt';
+  save?: SaveData; // start from here instead of a new story
+  limit?: number; // game seconds
+  stopAfter?: string; // stop when Kip leaves this area
+}
+
+/** Heads right, hops safely, fills up at chargers and answers every choice with `choice`. */
+export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions): BotResult {
   let ending: Ending | null = null;
   const controls = new Controls();
-  const game = new Game(controls, { ended: (e) => (ending = e) });
-  game.startStory();
+  const game = new Game(controls, { ended: (e) => (ending = e) }, save ? structuredClone(save) : emptySave());
+  if (save) game.continueStory();
+  else game.startStory();
 
-  const set = (action: Action, on: boolean) => (on ? controls.press(action) : controls.release(action));
-  const result: BotResult = { ending: null, seconds: 0, minCharge: Infinity, areas: [], game };
+  const result = { minCharge: Infinity, wetSeconds: 0, falls: 0, areas: [] as string[] };
+  let hop: Hop | null = null;
+  let hopT = 0;
   let steps = 0;
-  while (!ending && steps * LOOP.step < limit) {
-    const { kip: k, world } = game;
-    if (result.areas.at(-1) !== game.save.area) result.areas.push(game.save.area);
+  for (; !ending && steps * LOOP.step < limit; steps++) {
+    const k = game.kip;
+    const { area } = game.save;
+    if (result.areas.at(-1) !== area) {
+      if (stopAfter && result.areas.at(-1) === stopAfter) break;
+      result.areas.push(area);
+      hop = null;
+    }
     result.minCharge = Math.min(result.minCharge, k.charge);
+    if (game.wet) result.wetSeconds += LOOP.step;
+    if (k.y > 12.9 && k.vy > 0) result.falls += LOOP.step * 10;
 
-    const charging = game.objs.some((o) => o.kind === 'charger' && o.wasNear) && k.charge < k.cap - 0.5;
+    const charging =
+      game.objs.some((o) => o.kind === 'charger' && !o.wet && o.wasNear) && k.charge < k.cap - 0.5;
     const cleaning = game.objs.some((o) => o.kind === 'panel' && !o.done && Math.abs(k.x - o.x) < 1);
-    set('right', !charging && !cleaning);
+    const upgrade = game.objs.find((o) => o.kind === 'upgrade' && !o.done && Math.abs(k.x - o.x) < 1);
+    const wait = charging || cleaning || !!upgrade || !!game.visit.scene;
 
-    const ahead = Math.floor(k.x + k.w + 0.6);
-    const feet = Math.floor(k.y + k.h - 0.01);
-    const wall = isSolid(world, ahead, feet);
-    const gap = !isSolid(world, Math.floor(k.x + k.w + 0.1), STORY.floorRow) && feet === STORY.floorRow - 1;
-    set('jump', k.ground && !charging && !cleaning && !controls.held('jump') && (wall || gap));
+    if (hop && hopT > 0.2 && k.ground) hop = null;
+    if (!hop && k.ground && !wait) {
+      const canWalk = tryOut(game, () => ({ right: true, jump: false }), 0.25);
+      if (!canWalk || canWalk.gain < 0.5) {
+        hop = planHop(game);
+        hopT = 0;
+      }
+    }
+    if (hop) {
+      const { right, jump } = holdFor(hop, hopT);
+      set(controls, 'right', right);
+      set(controls, 'jump', jump);
+      hopT += LOOP.step;
+    } else {
+      set(controls, 'right', !wait);
+      set(controls, 'jump', false);
+    }
 
     const tap = steps % 20 === 0;
-    set('act', cleaning || (choice === 'act' && tap && !!k.prompt));
-    set('alt', choice === 'alt' && tap && !!k.prompt);
-
+    set(controls, 'act', cleaning || (tap && !!k.prompt && (choice === 'act' || !!upgrade)));
+    set(controls, 'alt', choice === 'alt' && tap && !!k.prompt);
     game.update(LOOP.step);
-    steps++;
   }
-  for (const a of ACTIONS) controls.release(a);
-  return { ...result, ending, seconds: steps * LOOP.step };
+  return { ...result, ending, game, seconds: steps * LOOP.step };
 }
+
+/** Act 1 only: from waking up to leaving the roof. */
+export const playAct1 = (choice: 'act' | 'alt') => playStory({ choice, stopAfter: 'roof' });

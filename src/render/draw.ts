@@ -1,4 +1,5 @@
 import { VIEW } from '../core/tuning';
+import type { Theme } from '../world/world';
 
 export const { width: W, height: H, tile: TS, rows: ROWS } = VIEW;
 
@@ -42,8 +43,22 @@ export const THEME_COLORS = {
   break: { wall: '#3a424e', seam: '#323944' },
   server: { wall: '#1a1c22', seam: '#15171c' },
   roof: { wall: '#1e2230', seam: '#1e2230' },
+  downtown: { wall: '#66736c', seam: '#66736c' },
   endless: { wall: '#221f2e', seam: '#221f2e' },
 } as const;
+
+interface TileColors {
+  top: string;
+  topHi: string;
+  fill: string;
+  seam: string;
+}
+const CONCRETE: TileColors = P;
+/** Themes whose ground is not plain concrete. */
+const TILE_COLORS: Partial<Record<Theme, TileColors>> = {
+  downtown: { top: '#6f7c77', topHi: '#93a19a', fill: '#3b4643', seam: '#303a37' },
+};
+export const tileColors = (theme: Theme): TileColors => TILE_COLORS[theme] ?? CONCRETE;
 
 export const sx = (v: View, x: number) => (x - v.cam) * TS;
 

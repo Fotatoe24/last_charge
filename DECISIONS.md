@@ -45,3 +45,13 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **Settings** starts with the three voice options, on the title and pause screens. The rest comes in M10.
 - **Low and critical battery, charger and shutdown lines** also play in Endless.
 - **Recordings** go in `public/audio/voice/`. The `voice_over/` working folder is not committed.
+
+## M4
+
+- **Leaving the roof** now leads straight into Flooded downtown. The summary screen moved to the end of the newest area and says "To be continued".
+- **Deep water** drains while Kip's feet are below the water line. He can still walk and hop in it, so a mistake costs charge, not the run.
+- **An object with water beside it** in a level file stands in water. That is how the shorted charger is placed.
+- **Battery cells** in story areas are taken once and stay taken.
+- **Spark** needs more than 10% charge to be freed; otherwise the choice stays open. It leans toward and chirps near uncollected cells and the sealed room.
+- **The thruster** is taken with E. Falling at the broken bridge without it gives a hint to look in the shops.
+- **Test bot:** it now tries hops out with the real movement code before choosing one, because a full-length hop often overshoots small platforms.
