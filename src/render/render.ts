@@ -26,7 +26,7 @@ export interface RenderOptions {
   contrast?: boolean;
 }
 
-const WATER_THEMES: ReadonlySet<string> = new Set(['downtown', 'metro', 'dam', 'station']);
+const WATER_THEMES: ReadonlySet<string> = new Set(['downtown', 'metro', 'dam', 'halden', 'station']);
 const view: View = {
   ctx: null as unknown as Ctx,
   cam: 0,
@@ -85,7 +85,7 @@ export function render(
   if (darkness > 0) drawDarkness(view, game, darkness);
   if (night > 0) drawReflectors(view, game.world, night);
   if (game.world.theme === 'relay') drawStorm(view, game);
-  if (game.world.theme === 'pass') drawSnowfall(view, game);
+  if (game.world.theme === 'pass' || game.world.theme === 'halden') drawSnowfall(view, game);
   if (game.scanning) drawScan(view, game);
   ctx.restore();
 

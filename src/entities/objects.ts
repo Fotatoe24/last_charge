@@ -17,7 +17,9 @@ type Shape =
         | 'radioWalker'
         | 'rook'
         | 'anchor'
-        | 'relay';
+        | 'relay'
+        | 'recorder'
+        | 'pip';
     }
   | { kind: 'vesper' | 'fuse' | 'generator' | 'junction' | 'lever' | 'swing' | 'doorPanel' }
   | { kind: 'walker'; text: TextId; charged: boolean }
@@ -33,6 +35,8 @@ type Shape =
         | 'road'
         | 'damRoad'
         | 'relayRoad'
+        | 'haldenRoad'
+        | 'cableCar'
         | 'passRoad'
         | 'stationRoad'
         | 'hall'
@@ -66,7 +70,7 @@ function shapeOf(level: Level, m: Marker): Shape {
     case 'C':
       return { kind: 'charger' };
     case 'R':
-      return { kind: 'cleaner' };
+      return { kind: level.id === 'halden' ? 'pip' : 'cleaner' };
     case 'K':
       return { kind: 'crew' };
     case 'P':
@@ -114,6 +118,7 @@ function shapeOf(level: Level, m: Marker): Shape {
       return { kind: 'upgrade', upgrade };
     }
     case 'T': {
+      if (meta?.recorder) return { kind: 'recorder' };
       const voice = meta?.voices?.[m.name];
       if (!voice) throw new Error(`Level ${level.id}: no voice log for ${m.name} in areas.ts`);
       return { kind: 'terminal', voice };

@@ -12,7 +12,7 @@ import {
   type VoiceSettings,
 } from '../src/core/voice';
 import { Game } from '../src/game';
-import { AREA_ORDER, LEVELS, PLANNED_AREAS } from '../src/levels/areas';
+import { AREA_ORDER, LEVELS } from '../src/levels/areas';
 import { VOICE_EVENTS, VOICE_LINES, voiceLine } from '../src/story/voice';
 
 describe('voice.ts and VOICE_SCRIPT.md', () => {
@@ -26,7 +26,7 @@ describe('voice.ts and VOICE_SCRIPT.md', () => {
     for (const { id, trigger } of VOICE_LINES) {
       const [area, moment] = trigger.split('.');
       if (!moment) expect(VOICE_EVENTS, id).toContain(trigger);
-      else expect([...AREA_ORDER, ...PLANNED_AREAS], id).toContain(area);
+      else expect(AREA_ORDER, id).toContain(area);
       const level = LEVELS.get(area);
       if (level && /^[A-Z]\d+$/.test(moment))
         expect(

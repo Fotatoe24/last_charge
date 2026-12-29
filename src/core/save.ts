@@ -39,6 +39,7 @@ export interface SaveData {
     damFixed: boolean;
     tookRadio: boolean;
     relayOn: boolean;
+    pipCarried: boolean;
     rookState: string; // one of ROOK_STATES
     logsHeard: string[];
     resolved: string[]; // used object ids; choices also record the answer, as in "f1_offices.R1#strip"
@@ -74,6 +75,7 @@ export function emptySave(): SaveData {
       damFixed: false,
       tookRadio: false,
       relayOn: false,
+      pipCarried: false,
       rookState: 'none',
       logsHeard: [],
       resolved: [],

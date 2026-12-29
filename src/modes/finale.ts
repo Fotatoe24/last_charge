@@ -418,7 +418,10 @@ function finish(game: Game, f: Finale): void {
   game.end({
     kind: 'finale',
     title: ENDINGS[f.id].title,
-    text: choicesSummary(game.save.flags, COUNTED_LOGS.length),
+    text: choicesSummary(
+      { ...game.save.flags, logsHeard: COUNTED_LOGS.filter((l) => game.save.flags.logsHeard.includes(l)) },
+      COUNTED_LOGS.length,
+    ),
   });
 }
 

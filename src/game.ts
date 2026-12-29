@@ -279,7 +279,8 @@ export class Game {
 
     if (this.mode === 'story') {
       const { visit } = this;
-      const scene = visit.scene !== null || visit.talk !== null || visit.swing !== null;
+      const scene =
+        visit.scene !== null || visit.talk !== null || visit.swing !== null || visit.ride !== null;
       const handsOff = scene || visit.asVesper;
       this.rules.canBoost = this.save.upgrades.thruster;
       this.rules.drain = scene ? NO_DRAIN : DRAIN.story;

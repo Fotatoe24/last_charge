@@ -16,12 +16,11 @@ export const AREA_ORDER = [
   'dam',
   'relay',
   'pass',
+  'halden',
   'station',
 ] as const;
 /** Levels that belong to an area on the map without being a stop of their own. */
 const PARTS = { hall: 'station', hall_duo: 'station' } as const;
-/** Areas of the new storyline that are still to come. Their voice lines are already in voice.ts. */
-export const PLANNED_AREAS: readonly string[] = ['halden'];
 export type AreaId = (typeof AREA_ORDER)[number] | keyof typeof PARTS;
 /** The stop on the map a level belongs to. */
 export const mapArea = (id: string): string => (PARTS as Record<string, string>)[id] ?? id;
@@ -40,7 +39,9 @@ export type Look =
   | 'greenhouse'
   | 'chalk'
   | 'row'
-  | 'sign';
+  | 'sign'
+  | 'camp'
+  | 'tent';
 
 export interface AreaMeta {
   /** Shown a few seconds after the intro on the first visit. */
@@ -49,6 +50,8 @@ export interface AreaMeta {
   texts?: Record<string, TextId>;
   /** Voice logs in terminals, by marker name. */
   voices?: Record<string, VoiceId>;
+  /** Messages on the toy recorder, in order. They do not count as voice logs. */
+  recorder?: readonly VoiceId[];
   /** What each upgrade pickup gives, by marker name. */
   upgrades?: Record<string, Upgrade>;
   /** Objects that do not look like the usual one of their kind, by marker name. */
@@ -60,7 +63,17 @@ export interface AreaMeta {
   /** Chargers that only work with power from the dam, by marker name. */
   damPower?: readonly string[];
   /** How the final exit looks. A fire escape if left out. */
-  exit?: 'metro' | 'relayRoad' | 'shaft' | 'road' | 'damRoad' | 'passRoad' | 'stationRoad' | 'hall';
+  exit?:
+    | 'metro'
+    | 'haldenRoad'
+    | 'cableCar'
+    | 'relayRoad'
+    | 'shaft'
+    | 'road'
+    | 'damRoad'
+    | 'passRoad'
+    | 'stationRoad'
+    | 'hall';
   /** The final exit stays shut without this upgrade. */
   exitNeeds?: { upgrade: Upgrade; text: TextId };
   /** Shown instead of the usual message when Kip falls without this upgrade. */
@@ -89,30 +102,32 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
     exitNeeds: { upgrade: 'arm', text: 'shaft_stuck' },
   },
   highway: {
-    texts: { N1: 'house_note', N2: 'house_drawing' },
+    texts: { N1: 'house_note', N2: 'house_drawing', N3: 'highway_chalk' },
     voices: { T1: 'VO_ARCEO_02' },
-    looks: { N1: 'house', N2: 'drawing', T1: 'radio', C2: 'gasStation' },
+    looks: { N1: 'house', N2: 'drawing', N3: 'chalk', T1: 'radio', C2: 'gasStation' },
     upgrades: { U1: 'solar' },
     exit: 'damRoad',
   },
   dam: {
-    texts: { N1: 'dam_note', L1: 'dam_warning' },
+    texts: { N1: 'dam_note', N2: 'dam_chalk', L1: 'dam_warning' },
     voices: { T1: 'VO_TOMAS_01', T2: 'VO_MAE_01', T3: 'VO_MAE_02', T4: 'VO_SIGNAL_01' },
-    looks: { T4: 'signal' },
+    looks: { T4: 'signal', N2: 'chalk' },
     upgrades: { U1: 'scanner', U2: 'syncLink' },
     exit: 'relayRoad',
   },
   relay: {
     hint: 'relay_hint',
-    texts: { N1: 'relay_sign' },
-    looks: { N1: 'sign' },
+    texts: { N1: 'relay_sign', N2: 'relay_chalk' },
+    looks: { N1: 'sign', N2: 'chalk' },
     voices: { T1: 'VO_VOS_01', T2: 'VO_VOS_02', T3: 'VO_VOS_03' },
     hidden: ['T3'],
     upgrades: { U1: 'booster' },
     exit: 'passRoad',
   },
   pass: {
+    looks: { N1: 'chalk' },
     texts: {
+      N1: 'pass_chalk',
       W1: 'walker_1',
       W2: 'walker_2',
       W3: 'walker_3',
@@ -122,7 +137,13 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
     },
     charged: ['W3', 'W5'],
     upgrades: { U1: 'heatCoil' },
-    exit: 'stationRoad',
+    exit: 'haldenRoad',
+  },
+  halden: {
+    texts: { N1: 'halden_camp', N2: 'halden_tent', N3: 'halden_chalk' },
+    looks: { N1: 'camp', N2: 'tent', N3: 'chalk' },
+    recorder: ['VO_NELL_01', 'VO_NELL_02', 'VO_NELL_03'],
+    exit: 'cableCar',
   },
   station: {
     texts: { N1: 'station_beds', N2: 'station_greenhouse', L1: 'station_log' },

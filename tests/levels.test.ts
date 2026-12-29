@@ -44,6 +44,7 @@ it('links the areas in order', () => {
     'dam',
     'relay',
     'pass',
+    'halden',
     'station',
     'hall',
   ]);

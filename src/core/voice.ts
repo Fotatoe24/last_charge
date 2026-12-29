@@ -31,6 +31,8 @@ export function subtitleTime({ text }: VoiceLine): number {
 export const voiceLevel = ({ voice, faint }: VoiceLine): number =>
   VOICE.levels[voice] * (faint ? VOICE.faint : 1);
 
+const filterOf = ({ radio, toy }: VoiceLine) => (radio ? 'radio' : toy ? 'toy' : null);
+
 const SILENT_CLIP: Clip = { state: 'failed', pause() {}, resume() {}, stop() {} };
 export const SILENT_BACKEND: VoiceBackend = { preload() {}, start: () => SILENT_CLIP };
 
@@ -144,18 +146,20 @@ export class RecordedVoice implements VoiceBackend {
     if (this.missing.has(line.id)) return SILENT_CLIP;
     const file = this.file(line.id);
     const { el } = file;
-    if (!file.connected) file.connected = this.audio.connectVoice(el, !!line.radio, voiceLevel(line));
+    if (!file.connected) file.connected = this.audio.connectVoice(el, filterOf(line), voiceLevel(line));
 
     let state: Clip['state'] = 'loading';
     let paused = false;
     const setStatic = (on: boolean) => {
-      if (!line.radio) return;
+      if (!filterOf(line)) return;
       // The decoded signal comes from far away; the recordings are close.
-      const level = line.faint
-        ? VOICE.static * VOICE.faint
-        : line.voice === 'vesper'
-          ? VOICE.heavyStatic
-          : VOICE.static;
+      const level = line.toy
+        ? VOICE.toyHiss
+        : line.faint
+          ? VOICE.static * VOICE.faint
+          : line.voice === 'vesper'
+            ? VOICE.heavyStatic
+            : VOICE.static;
       this.audio.setStatic(on ? level : 0);
     };
     const finish = (how: 'ended' | 'failed') => {

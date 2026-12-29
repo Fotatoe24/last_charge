@@ -14,6 +14,7 @@ export const AREA_NAMES = {
   dam: 'Hydro dam',
   relay: 'Relay hill',
   pass: 'Frozen pass',
+  halden: 'Port Halden',
   station: 'Research station',
   hall: 'Generator hall',
   hall_duo: 'Generator hall',
@@ -48,6 +49,8 @@ export const TEXT = {
   relay_intro: 'Relay hill. The storm here never stops. It keeps the chargers full, for free.',
   relay_hint: 'Lightning runs through anything metal. It hums before a strike. Be off it by then.',
   pass_intro: 'The frozen pass. The cold doubles every drain. Look for warm vents, and keep moving.',
+  halden_intro:
+    'Port Halden. Thousands waited here, under the light of the station. The lanterns are still on.',
   station_intro: 'The research station. Snow up to the windows. Inside, one light is still on.',
   hall_intro: 'The generator hall. Dark and freezing. Find three fuses and bring the power back.',
 
@@ -65,6 +68,16 @@ export const TEXT = {
 
   house_note: 'A note on the front door: “Gone north to the station.”',
   house_drawing: 'A child’s drawing on the door: a family, a house, and a little robot holding their hands.',
+
+  highway_chalk: 'Chalk on the road barrier: the girl and the round robot in a car. “Pip is driving.”',
+  dam_chalk: 'Chalk on the wall: the round robot under an umbrella. “Pip doesn’t like water.”',
+  relay_chalk: 'Chalk on a slab: the girl and the robot under a blanket. “Don’t look up, Pip.”',
+  pass_chalk: 'Chalk on a rock: the girl is riding on the robot. “My feet are cold. Pip says hop on.”',
+
+  halden_camp: 'PORT HALDEN. “Station full. Please wait for a free bed.” Someone kept count: 6,212 people.',
+  halden_tent: 'A note pinned to a tent: “Papa slept nineteen hours. He says the cold is helping.”',
+  halden_chalk:
+    'The last chalk drawing: the round robot on a big box, with a lamp on top. The road ends here, and so does the chalk.',
 
   dam_note: 'A note by the coffee machine: “T., your turn to check the gates. They stick. Love, M.”',
   dam_warning: 'MAINTENANCE: “Lower tunnel flooded. Turbine room sealed. Units below 80% charge, keep out.”',
@@ -105,6 +118,11 @@ export const TEXT = {
     'The relay clicks, hums, and holds. The signal runs south again, past the dam, past the city. −40% charge.',
   relay_leave: 'You leave the switch where Vos left it. The ping stops at the dam.',
   relay_poor: 'Not enough charge. The relay would take 40%. Find a charger first.',
+
+  pip_carry:
+    'The chip is smaller than a fingernail. Kip will keep it warm. It takes a little charge, all the time.',
+  pip_leave: 'You button up the coat, so the wind can’t take it. Pip keeps waiting.',
+  cable_poor: 'Not enough charge for the cable car. The charger is right behind you.',
 
   gate_fix: 'The gates grind open. Far to the north, something just got brighter. −30% charge.',
   gate_leave: 'You leave the wheel. The needle on the gauge keeps sinking.',
@@ -198,6 +216,15 @@ export const PROMPTS = {
       { key: 'Q', text: 'leave it off' },
     ],
   },
+  recorder: { options: [{ key: 'E', text: 'press play' }] },
+  cableCar: { options: [{ key: 'E', text: 'power the cable car (−5%)' }] },
+  pip: {
+    title: 'A small round robot, frozen at the door, holding out a child’s coat. Its memory chip is intact.',
+    options: [
+      { key: 'E', text: 'carry its memory chip' },
+      { key: 'Q', text: 'leave it waiting' },
+    ],
+  },
   takeSolar: { options: [{ key: 'E', text: 'take its battery and solar panel' }] },
   takeHeatCoil: { options: [{ key: 'E', text: 'open the supply crate' }] },
   walker: {
@@ -264,6 +291,8 @@ export const LABELS = {
   shaft: 'Air shaft',
   damRoad: 'Hydro dam',
   relayRoad: 'Relay hill',
+  haldenRoad: 'Port Halden',
+  cableCar: 'Cable car',
   passRoad: 'Mountain pass',
   stationRoad: 'Research station',
   hall: 'Generator hall',
@@ -307,6 +336,8 @@ export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'pass.W5#leave': 'left the walker who wanted to answer',
   'pass.O1#take': 'took a dead robot’s radio',
   'pass.O1#leave': 'left a radio calling in the snow',
+  'halden.R1#carry': 'carried Pip’s memory north',
+  'halden.R1#leave': 'left Pip waiting at the door',
 };
 
 /** Names in front of subtitles. The narrator and the system have none. */
@@ -380,6 +411,8 @@ export const CREDITS: readonly (readonly [string, string])[] = [
   ['At the relay', 'Dr. Henrik Vos'],
   ['Scouting ahead', 'Spark'],
   ['Recovering all usable parts', 'Rook'],
+  ['Drawing the way', 'Nell'],
+  ['Waiting', 'Pip'],
   ['Still walking', 'everyone who went north'],
   ['Thank you for playing', 'Last Charge'],
 ];
@@ -391,6 +424,7 @@ interface SummaryFlags {
   sharedDrone: boolean;
   tookRadio: boolean;
   relayOn: boolean;
+  pipCarried: boolean;
 }
 export function choicesSummary(f: SummaryFlags, logs: number): string {
   const robots = f.salvageCount === 1 ? '1 robot' : `${f.salvageCount} robots`;
@@ -399,6 +433,7 @@ export function choicesSummary(f: SummaryFlags, logs: number): string {
     `You heard ${f.logsHeard.length} of ${logs} voice logs.`,
     f.damFixed ? 'You fixed the dam.' : 'You left the dam as it was.',
     f.relayOn ? 'You switched the relay back on.' : 'You left the relay off.',
+    f.pipCarried ? 'You carried Pip’s memory.' : 'You left Pip waiting.',
     f.sharedDrone ? 'You shared your charge with Spark.' : 'You left Spark behind.',
     f.tookRadio ? 'You took the walker’s radio.' : 'You left the radio walker calling.',
   ].join(' ');

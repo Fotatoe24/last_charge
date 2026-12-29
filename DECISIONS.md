@@ -152,3 +152,15 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **The booster's hidden terminal** is invisible without it, not just locked. Dr. Vos's sealed terminal at the station (M14) will use the same rule.
 - **The friend greeting now needs ten logs.** Older saves past relay hill can travel back for the three new ones, but the magnet grip or the thruster is needed for the climb.
 - **High platforms:** when there is no room above an object, its choice card hangs below the floor.
+
+## M13
+
+- **Pip's chip costs 0.15% a second,** less than standing still, everywhere from then on (also when Kip travels back). It stops while Kip is charging. A small chip icon in the HUD shows why the battery drains faster.
+- **Pip is not salvage.** Taking the chip never counts as stripping a robot.
+- **Nell's three messages** are free, play one per press in order, and start over after the third. They are kept in the Logs but do not count among the ten.
+- **The recorder comes before Pip** on the path, so most players know who Pip is before they are asked.
+- **Nell's drawings:** one each in the metro, on the highway, in the dam, on relay hill, on the pass and in the port. Outdoors they are on a slab of their own.
+- **The cable car costs 5%** and has a charger next to it. The ride takes 5.5 s, uses no charge and can be skipped.
+- **The cold** is still on in Port Halden, but every player has the heat coil by then.
+- **New tile `k`:** a shipping container, solid, painted in lengths of five tiles.
+- **All 26 capital letters** of the level format are taken, so a few letters mean something else in one area: `M` is Rook's place at the relay tower, `R` is Pip and `T` the recorder in Port Halden.

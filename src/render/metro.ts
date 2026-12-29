@@ -76,46 +76,6 @@ export function drawRobotRow(ctx: Ctx, x: number, g: number): void {
   }
 }
 
-/** Nell's drawing: a girl, a round robot and an arrow north. */
-export function drawChalk(ctx: Ctx, x: number, g: number): void {
-  ctx.save();
-  ctx.translate(x, g - 2.6 * TS);
-  ctx.strokeStyle = 'rgba(240,236,220,.85)';
-  ctx.lineWidth = 4;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  // The girl
-  ctx.moveTo(14, 18);
-  ctx.arc(0, 18, 14, 0, 7);
-  ctx.moveTo(0, 32);
-  ctx.lineTo(-16, 66);
-  ctx.lineTo(16, 66);
-  ctx.closePath();
-  ctx.moveTo(-7, 66);
-  ctx.lineTo(-7, 84);
-  ctx.moveTo(7, 66);
-  ctx.lineTo(7, 84);
-  ctx.moveTo(5, 44);
-  ctx.lineTo(34, 54);
-  // Pip
-  ctx.moveTo(78, 58);
-  ctx.arc(54, 58, 24, 0, 7);
-  ctx.moveTo(49, 54);
-  ctx.arc(46, 54, 3, 0, 7);
-  ctx.moveTo(65, 54);
-  ctx.arc(62, 54, 3, 0, 7);
-  ctx.moveTo(54, 34);
-  ctx.lineTo(54, 22);
-  // The way north
-  ctx.moveTo(96, 40);
-  ctx.lineTo(146, 40);
-  ctx.moveTo(130, 26);
-  ctx.lineTo(148, 40);
-  ctx.lineTo(130, 54);
-  ctx.stroke();
-  ctx.restore();
-}
-
 /** The maintenance depot: a workbench with a spare arm for Kip's model. */
 export function drawDepot(v: View, o: Obj): void {
   const { ctx } = v;

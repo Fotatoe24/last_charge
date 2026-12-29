@@ -26,6 +26,7 @@ export function collectLogs(save: SaveData): LogEntry[] {
     }
     for (const id of [
       ...Object.values(meta?.voices ?? {}),
+      ...(meta?.recorder ?? []),
       ...(area === 'station' ? (['VO_ARCEO_03'] as const) : []),
     ]) {
       if (!save.flags.logsHeard.includes(id)) continue;

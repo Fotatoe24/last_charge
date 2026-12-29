@@ -150,22 +150,22 @@ export class GameAudio {
   }
 
   /** Routes a recording into the mix. Returns false if there is no audio graph yet. */
-  connectVoice(el: HTMLAudioElement, radio: boolean, level: number): boolean {
+  connectVoice(el: HTMLAudioElement, filter: 'radio' | 'toy' | null, level: number): boolean {
     if (!this.ctx) return false;
     const source = this.ctx.createMediaElementSource(el);
     const gain = this.ctx.createGain();
     gain.gain.value = level;
     gain.connect(this.voice);
-    if (!radio) {
+    if (!filter) {
       source.connect(gain);
       return true;
     }
     const low = this.ctx.createBiquadFilter();
     low.type = 'highpass';
-    low.frequency.value = 300;
+    low.frequency.value = filter === 'toy' ? 500 : 300;
     const high = this.ctx.createBiquadFilter();
     high.type = 'lowpass';
-    high.frequency.value = 3400;
+    high.frequency.value = filter === 'toy' ? 4000 : 3400;
     source.connect(low).connect(high).connect(gain);
     return true;
   }

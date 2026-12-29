@@ -64,6 +64,8 @@ function drawStatus(v: View, game: Game): void {
       x += 40;
     }
   }
+  if (!run && game.save.flags.pipCarried)
+    drawChipIcon(ctx, 40 + 40 * UPGRADE_ICONS.filter(([name]) => game.save.upgrades[name]).length, 94);
   const glowing = isGlowing(game);
   const danger = inDanger(game);
   if (k.strain > 1 || glowing || danger) {
@@ -174,6 +176,15 @@ function drawBoosterIcon(ctx: Ctx, x: number, y: number): void {
   }
   ctx.fillStyle = '#c3a6ff';
   ctx.fillRect(x - 8, y + 20, 5, 5);
+}
+
+/** Pip's memory chip: not an upgrade, but it needs its place and its warmth. */
+function drawChipIcon(ctx: Ctx, x: number, y: number): void {
+  rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
+  ctx.fillStyle = '#8fa9a4';
+  for (let i = 0; i < 3; i++) ctx.fillRect(x - 9, y + 9 + i * 7, 20, 3);
+  rr(ctx, x - 6, y + 7, 14, 20, 3, '#8fa9a4');
+  rr(ctx, x - 2, y + 13, 6, 8, 2, P.amber);
 }
 
 function drawHeatIcon(ctx: Ctx, x: number, y: number): void {

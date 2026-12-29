@@ -63,7 +63,7 @@ function setup(save = start()) {
 describe('bot playthrough of the frozen pass', () => {
   it.each(['act', 'alt'] as const)('reaches the exit with %s', (choice) => {
     const r = playStory({ choice, save: start(), stopAfter: 'pass' });
-    expect(r.game.save.area).toBe('station');
+    expect(r.game.save.area).toBe('halden');
     expect(r.minCharge).toBeGreaterThan(10);
     expect(r.falls).toBe(0);
     expect(r.game.save.upgrades.heatCoil).toBe(true);

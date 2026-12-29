@@ -1,6 +1,7 @@
 import { WATER } from '../core/tuning';
 import type { HiddenRoom } from '../systems/scanner';
 import { isFalseWall, isSolid, isWater, type World } from '../world/world';
+import { drawContainerTile } from './halden';
 import { drawMetalTile } from './metro';
 import { P, ROWS, rr, sx, tileColors, TS, W, type Ctx, type View } from './draw';
 
@@ -39,7 +40,7 @@ export function drawTiles(v: View, world: World, room: HiddenRoom): void {
           ctx.fillStyle = P.out;
           ctx.fillRect(px, py + 12, TS + 1, 3);
         }
-        if (topOpen && theme === 'pass') {
+        if (topOpen && (theme === 'pass' || theme === 'halden')) {
           // Deep snow with an uneven edge
           ctx.fillStyle = tile.top;
           ctx.fillRect(px, py + 10, TS + 1, 10);
@@ -101,6 +102,8 @@ export function drawTiles(v: View, world: World, room: HiddenRoom): void {
         }
       } else if (c === '|' || c === ':') {
         drawDoorTile(ctx, px, py, c === ':');
+      } else if (c === 'k') {
+        drawContainerTile(ctx, world, x, y, px, py);
       } else if (c === 'm') {
         drawMetalTile(ctx, px, py);
       } else if (c === '^') {

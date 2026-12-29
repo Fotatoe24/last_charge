@@ -32,6 +32,14 @@ import { charge, drain, fraction } from '../systems/battery';
 import { updateCold } from '../systems/cold';
 import { nightness, updateDaylight } from '../systems/daylight';
 import { repeatPing, startSignalScene, updateSignalScene, type SignalScene } from '../systems/signal';
+import {
+  updateCableCar,
+  updateChip,
+  updatePip,
+  updateRecorder,
+  updateRide,
+  type Ride,
+} from '../systems/halden';
 import { updateGlow } from '../systems/glow';
 import {
   newLightning,
@@ -65,6 +73,7 @@ export interface Visit {
   toldNight: boolean;
   toldStorm: boolean;
   lightning: Lightning;
+  ride: Ride | null; // in the cable car
   room: HiddenRoom;
   fetching: Obj | null; // the vent Spark is in
   turning: boolean; // the signal was just decoded: the task changes when it ends
@@ -87,6 +96,7 @@ export const newVisit = (): Visit => ({
   toldNight: false,
   toldStorm: false,
   lightning: newLightning(),
+  ride: null,
   room: { from: 0, to: 0, shown: 0 },
   fetching: null,
   turning: false,
@@ -204,7 +214,7 @@ function setTask(game: Game, task: TaskId): void {
 export function resolve(
   game: Game,
   o: Obj,
-  answer?: 'strip' | 'leave' | 'share' | 'fix' | 'take' | 'free' | 'repair',
+  answer?: 'strip' | 'leave' | 'share' | 'fix' | 'take' | 'free' | 'repair' | 'carry',
 ): void {
   const entry = answer ? `${o.id}#${answer}` : o.id;
   const { resolved } = game.save.flags;
@@ -220,6 +230,7 @@ export function updateStory(game: Game, dt: number): void {
   kip.cleaning = false;
   if (visit.scene) return updateSignalScene(game, visit.scene, game.controls, dt);
   if (visit.talk) return updateTalk(game, visit.talk, dt);
+  if (visit.ride) return updateRide(game, visit.ride, dt);
   updateDuo(game, dt);
   if (visit.swing) return;
 
@@ -231,6 +242,7 @@ export function updateStory(game: Game, dt: number): void {
 
   updateCold(game);
   updateGlow(game, dt);
+  updateChip(game, dt);
   updateLightning(game, dt);
   updateWater(game, dt);
   updateDaylight(game, dt);
@@ -262,7 +274,7 @@ export function updateStory(game: Game, dt: number): void {
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
     if (STATION_KINDS.has(o.kind)) interactStation(game, o);
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
-    if (visit.scene || visit.talk || visit.swing) return;
+    if (visit.scene || visit.talk || visit.swing || visit.ride) return;
   }
 
   if (game.spark) updateSpark(game, game.spark, dt);
@@ -451,6 +463,14 @@ function interact(game: Game, o: Obj, dt: number): void {
       updateRook(game, o, dt);
       break;
 
+    case 'recorder':
+      updateRecorder(game, o);
+      break;
+
+    case 'pip':
+      updatePip(game, o);
+      break;
+
     case 'anchor':
       updateAnchor(game, o);
       break;
@@ -513,6 +533,10 @@ function interact(game: Game, o: Obj, dt: number): void {
       break;
 
     case 'exit': {
+      if (o.style === 'cableCar') {
+        updateCableCar(game, o);
+        break;
+      }
       const edge = o.x + REACH.exit;
       if (kip.x + kip.w <= edge) break;
       if (game.objs.some((p) => p.kind === 'panel' && !p.done)) {

@@ -143,7 +143,11 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
     );
     const turning = (k.prompt === 'gate' || k.prompt === 'rook' || k.prompt === 'relay') && choice === 'act';
     const needed =
-      !!upgrade || k.prompt === 'insertFuses' || k.prompt === 'callVesper' || k.prompt === 'decide';
+      !!upgrade ||
+      k.prompt === 'insertFuses' ||
+      k.prompt === 'callVesper' ||
+      k.prompt === 'cableCar' ||
+      k.prompt === 'decide';
     const { scene, talk } = game.visit;
     const wait = charging || cleaning || turning || needed || !!scene || !!talk || stormAhead(game);
 

@@ -40,6 +40,9 @@ export const LIGHTNING = {
   throwBack: 4,
 } as const;
 
+/** The cable car from Port Halden up to the station. */
+export const RIDE = { length: 5.5, across: 13, up: 12, fade: 0.6, skipAfter: 0.6 } as const;
+
 /** Slippery ground. */
 export const ICE = { accel: 14, friction: 0.45 } as const;
 
@@ -56,6 +59,8 @@ export const DRAIN = {
   surge: 12, // lightning, while touching the frame on relay hill
   relay: 40, // repairing the relay, spread over the time it takes
   jack: 25, // freeing Rook, spread over the time it takes
+  chip: 0.15, // per second, keeping Pip's memory warm
+  cableCar: 5,
   gate: 30, // the whole job, spread over the time it takes
   fall: 3,
   story: { idle: 0.2, walk: 1.6 },
@@ -262,6 +267,7 @@ export const VOICE = {
   faint: 0.3, // for a line that comes from very far away
   duck: 0.4, // ambience volume while someone speaks
   static: 0.012,
+  toyHiss: 0.005, // Nell's toy recorder
   heavyStatic: 0.05,
   skipAfter: 0.3, // a line cannot be skipped sooner than this
   cardGap: 1.5, // silence between the opening title cards

@@ -13,6 +13,7 @@ export const THEMES = [
   'dam',
   'relay',
   'pass',
+  'halden',
   'station',
   'endless',
 ] as const;
@@ -45,10 +46,11 @@ export const OUTDOOR: ReadonlySet<Theme> = new Set<Theme>([
   'highway',
   'relay',
   'pass',
+  'halden',
   'endless',
 ]);
 
-const SOLID = new Set(['#', '=', 'b', 'd', 'c', '^', '|', ':', 'm']);
+const SOLID = new Set(['#', '=', 'b', 'd', 'c', '^', '|', ':', 'm', 'k']);
 
 /** 0 before the ramp, 1 after it. */
 export function rampAt(ramp: Ramp | null | undefined, x: number): number {

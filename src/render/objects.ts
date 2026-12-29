@@ -6,19 +6,22 @@ import { isHidden } from '../modes/story';
 import { LABELS } from '../story/dialogue';
 import { drawCell, drawDeliveryShop, drawHospitalDoor, drawRoadSign, drawStuckSpark } from './downtown';
 import { drawGate, drawInspector, drawTurbine, drawVent } from './dam';
-import { drawChalk, drawDepot, drawRobotRow, drawRook, drawShaftExit } from './metro';
+import { drawChalk } from './chalk';
+import { drawCableCar, drawCampSign, drawHome, drawPip, drawTent } from './halden';
+import { drawDepot, drawRobotRow, drawRook, drawShaftExit } from './metro';
 import { drawAnchor, drawBooster, drawRelay, drawWarningSign } from './relay';
 import { drawGasStation, drawHouse, drawRadioCar, drawUtilityRobot } from './highway';
 import { drawRadio, drawSupplyCrate, drawWalker } from './pass';
 import { drawBeds, drawGreenhouse, drawStationObject } from './station';
 import { drawZaps } from './spark';
-import { H, label, P, rr, sx, TS, W, type Ctx, type View } from './draw';
+import { H, label, P, rr, sx, tileColors, TS, W, type Ctx, type View } from './draw';
 
 const ROAD_SIGNS: ReadonlySet<string> = new Set([
   'metro',
   'road',
   'damRoad',
   'relayRoad',
+  'haldenRoad',
   'passRoad',
   'stationRoad',
 ]);
@@ -55,6 +58,8 @@ export function drawObjects(v: View, game: Game): void {
     if (o.kind === 'gate') drawGate(v, o);
     if (o.kind === 'rook') drawRook(v, o);
     if (o.kind === 'anchor' && game.save.flags.rookState === 'freed') drawAnchor(v, o, game.visit.lightning);
+    if (o.kind === 'recorder') drawHome(v, o);
+    if (o.kind === 'pip') drawPip(ctx, x, g, o.done && !o.left);
     if (o.kind === 'relay') {
       drawRelay(v, o);
       if (o.pingT !== null) drawRings(ctx, x + 0.5 * TS, g - 3 * TS, o.pingT, 150);
@@ -83,6 +88,8 @@ export function drawObjects(v: View, game: Game): void {
           ctx.lineTo(x + TS * 1.4, y);
           ctx.stroke();
         }
+      } else if (o.style === 'cableCar') {
+        drawCableCar(v, o, game.visit.ride);
       } else if (o.style === 'shaft') {
         drawShaftExit(ctx, x, g);
       } else if (ROAD_SIGNS.has(o.style)) {
@@ -103,10 +110,14 @@ export function drawObjects(v: View, game: Game): void {
         ctx.lineWidth = 3;
         ctx.strokeRect(x, g - 3.2 * TS, 2.5 * TS, 3.2 * TS);
       }
-      if (!ROAD_SIGNS.has(o.style) && o.style !== 'shaft') label(ctx, LABELS[o.style], x + TS, g - 3.6 * TS);
+      if (!ROAD_SIGNS.has(o.style) && o.style !== 'shaft' && o.style !== 'cableCar')
+        label(ctx, LABELS[o.style], x + TS, g - 3.6 * TS);
     }
     if (o.kind === 'note' && o.look === 'hospital') drawHospitalDoor(ctx, x, g);
-    else if (o.look === 'chalk') drawChalk(ctx, x, g);
+    else if (o.kind === 'note' && o.look === 'chalk')
+      drawChalk(ctx, x, g, o.text, game.world.outdoor ? tileColors(game.world.theme).fill : null);
+    else if (o.look === 'camp') drawCampSign(ctx, x, g);
+    else if (o.look === 'tent') drawTent(ctx, x, g);
     else if (o.look === 'sign') drawWarningSign(ctx, x, g);
     else if (o.look === 'row') drawRobotRow(ctx, x, g);
     else if (o.look === 'beds') drawBeds(ctx, x, g);
