@@ -99,7 +99,7 @@ export function createScreens(
     replay = null;
     overlay.replaceChildren(el(heading, '', title), ...content);
     overlay.hidden = false;
-    overlay.classList.remove('title', 'side', 'home');
+    overlay.classList.remove('title', 'side', 'home', 'down');
     touch.classList.remove('on');
     focusQuietly(overlay.querySelector<HTMLButtonElement>('button:enabled'));
   };
@@ -297,11 +297,10 @@ export function createScreens(
 
   const confirmNewStory = () => {
     goBack = showMenu;
-    show(
+    showSide(
       SCREENS.confirmTitle,
-      'h2',
-      el('p', '', SCREENS.confirmText),
-      el('div', 'row', button(SCREENS.confirmNo, showMenu), button(SCREENS.confirmYes, startStory, true)),
+      el('p', 'lead', SCREENS.confirmText),
+      el('nav', 'menu', item(SCREENS.confirmNo, showMenu), item(SCREENS.confirmYes, startStory)),
     );
   };
 
@@ -537,23 +536,37 @@ export function createScreens(
 
   const showEnding = ({ kind, title, text }: Ending) => {
     goBack = leaveCredits(showMenu);
-    const next = {
-      finale: () => button(SCREENS.otherEnding, leaveCredits(play(() => game.continueStory()))),
-      run: () => button(SCREENS.retry, game.endless?.day ? dailyRun : freeRun),
-      shutdown: () =>
-        button(
-          SCREENS.reboot,
-          play(() => game.reboot()),
-        ),
-    }[kind]();
+    if (kind !== 'finale') {
+      const next =
+        kind === 'run'
+          ? item(SCREENS.retry, game.endless?.day ? dailyRun : freeRun)
+          : item(
+              SCREENS.reboot,
+              play(() => game.reboot()),
+            );
+      showSide(
+        title,
+        batteryGauge(),
+        el('p', 'lead', text),
+        el('nav', 'menu', next, item(SCREENS.menu, showMenu)),
+      );
+      overlay.classList.add('down');
+      return;
+    }
     const credits = CREDITS.flatMap(([what, who]) => [el('dt', '', what), el('dd', '', who)]);
     show(
       title,
       'h2',
       el('p', '', text),
-      ...(kind === 'finale' ? [el('dl', 'credits', ...credits), endingsList()] : []),
+      el('dl', 'credits', ...credits),
+      endingsList(),
       ...(game.epilogueWaits ? [el('p', 'radio-on', SCREENS.radioOn)] : []),
-      el('div', 'row', next, button(SCREENS.menu, leaveCredits(showMenu), true)),
+      el(
+        'div',
+        'row',
+        button(SCREENS.otherEnding, leaveCredits(play(() => game.continueStory()))),
+        button(SCREENS.menu, leaveCredits(showMenu), true),
+      ),
     );
   };
 

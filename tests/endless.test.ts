@@ -217,3 +217,10 @@ describe('daily run', () => {
     });
   });
 });
+
+it('leaves the notices of the story behind', () => {
+  const game = new Game(new Controls());
+  game.toast('Back online.', 4);
+  game.startEndless(1);
+  expect(game.note.t).toBe(0);
+});

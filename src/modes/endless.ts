@@ -124,6 +124,7 @@ export function enterEndless(game: Game, seed: number, day = 0): void {
   game.cam = 0;
   game.fade = 1;
   game.mode = 'endless';
+  game.note.t = 0; // nothing left over from the story
   game.say(day ? TEXT.daily_intro : TEXT.endless_intro, 4.5);
 }
 

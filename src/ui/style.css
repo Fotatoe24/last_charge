@@ -585,6 +585,23 @@ kbd {
 .side .setting:focus-within input[type='checkbox'] {
   background: #1b1206;
 }
+.side .lead {
+  width: 33cqw;
+  margin-bottom: 2.4cqh;
+  font-size: max(14px, 1.4cqw);
+}
+/* The end of a run: a narrower panel, so Kip stays in view. */
+.over.side.down {
+  --edge: 41%;
+}
+.down h2,
+.down .lead,
+.down .menu {
+  width: 28cqw;
+}
+.down .item {
+  font-size: max(16px, 2cqw);
+}
 /* The map: stops along the road north. */
 .side .route {
   margin: 0;
@@ -694,6 +711,11 @@ kbd {
   .side .hint {
     width: 44cqw;
   }
+  .down h2,
+  .down .lead,
+  .down .menu {
+    width: 32cqw;
+  }
   .side .options {
     grid-template-columns: 1fr 1fr;
     column-gap: 2cqw;
@@ -728,6 +750,11 @@ kbd {
   .title .foot {
     display: none;
   }
+  .side .lead,
+  .down h2,
+  .down .menu {
+    width: 80cqw;
+  }
   .side .options {
     grid-template-columns: 1fr;
   }
@@ -749,6 +776,11 @@ kbd {
 /* Where the picture is narrower than 760px, the two columns need the whole width. */
 @media (width < 760px), (height < 428px) {
   .over.side:has(.options) {
+    --edge: 110%;
+  }
+}
+@media (width < 480px) {
+  .over.side:has(.lead) {
     --edge: 110%;
   }
 }
