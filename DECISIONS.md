@@ -5,10 +5,8 @@ Choices made where the brief was unclear, or where code differs from it for now.
 ## M0
 
 - **Project folder:** the project lives in this repository's root instead of a `last-charge-web/` subfolder.
-- **Esc / Start** returns to the title, as in the prototype, until the pause menu exists (M2). Touch gets a small menu button because phones have no Esc key.
 - **Title backdrop** is always the night rooftop. The prototype showed whichever room you had just left.
 - **Timers** (first hint, shutdown delay) count game time instead of using `setTimeout`, so the game runs without a browser in tests.
-- **Known issue:** on phones the touch buttons overlap the message box (also true in the prototype). Fix it with the M2 message box.
 - **`npm test` uses `scripts/test.mjs`** because Vitest fails when a Windows terminal starts in a lowercase `c:\` path, which VS Code does.
 
 ## M1
@@ -19,5 +17,12 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **Choices save at once**, so reloading cannot undo them. Position still returns to the last charger.
 - **The save holds no-story data too** (Endless best, endings), so an empty `area` means "no story to continue".
 - **Falling** returns Kip to the last ledge with solid floor half a tile past both sides.
-- **Map travel** starts at the area's entrance with the current charge. The task stays the one from the furthest area.
-- **Map location:** it opens from the title screen until the pause menu exists (M2).
+
+## M2
+
+- **Message box on touch screens** sits under the HUD with larger text. The buttons cover the bottom corners there.
+- **Prompts:** one action shows a bubble above Kip; a choice shows a card above the object, with a line saying what Kip is looking at. The cleaner's line is from the brief; the old crew's line is new.
+- **Pause menu** has no Settings yet: they come with M10, when there is something to set.
+- **The map** moved from the title to the pause menu, as in the brief. Travel starts at the area's entrance with Kip's current charge, so it cannot be used to refill. The task stays the one from the furthest area.
+- **Logs** are worked out from the save (`resolved` plus `areas.ts`), so nothing extra is stored. Notes appear once read.
+- **Quitting an Endless run** from the pause menu still counts its distance.

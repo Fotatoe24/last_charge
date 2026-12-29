@@ -70,6 +70,12 @@ canvas {
     sans-serif;
   color: var(--teal);
 }
+.over > * {
+  flex-shrink: 0;
+}
+.over > .logs {
+  flex-shrink: 1;
+}
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -94,9 +100,46 @@ canvas {
   border-color: #4a5060;
   color: var(--ink);
 }
-button:focus-visible {
+button:focus-visible,
+.entry:focus-visible {
   outline: 3px solid var(--teal);
   outline-offset: 3px;
+}
+.logs {
+  width: min(100%, 720px);
+  min-height: 0;
+  overflow: auto;
+  padding: 4px;
+  text-align: left;
+}
+.logs h3,
+.logs h4 {
+  margin: 0;
+}
+.logs h3 {
+  margin: 14px 0 8px;
+  color: var(--kip);
+  font:
+    700 18px/1.2 'Chakra Petch',
+    sans-serif;
+}
+.logs h3:first-child {
+  margin-top: 0;
+}
+.entry {
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border: 1px solid #3a3f4a;
+  border-radius: 10px;
+  background: #1b1e26;
+}
+.entry h4 {
+  color: var(--mute);
+  font-size: 13px;
+  font-weight: 600;
+}
+.entry p {
+  max-width: none;
 }
 .map {
   display: grid;

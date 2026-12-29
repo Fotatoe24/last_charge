@@ -131,11 +131,16 @@ export function updateEndless(game: Game, dt: number): void {
   }
 }
 
+/** Saves the distance if it beats the best. Also used when the player quits a run. */
+export function recordBest(game: Game): boolean {
+  const metres = Math.floor(game.endless!.maxX);
+  if (metres <= game.save.endlessBest) return false;
+  game.save.endlessBest = metres;
+  game.persist();
+  return true;
+}
+
 function endRun(game: Game, title: string, metres: number): void {
-  const isBest = metres > game.save.endlessBest;
-  if (isBest) {
-    game.save.endlessBest = metres;
-    game.persist();
-  }
+  const isBest = recordBest(game);
   game.end({ kind: 'run', title, text: SCREENS.runText(metres, game.save.endlessBest, isBest) });
 }

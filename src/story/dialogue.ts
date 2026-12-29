@@ -61,15 +61,36 @@ export type TextId = keyof typeof TEXT;
 
 export const resumed = (pct: number) => `Back online. Battery ${pct}%.`;
 
+export const rebooted = (pct: number) => `SYSTEM REBOOT. Battery ${pct}%.`;
+
 export const leaveWarning = (pct: number) =>
   `Battery only ${pct}%. The next charger may be far. Going back to top up is safer.`;
 
+/** What the action keys do near an object. With a `title` it is a choice, shown as a card above the object. */
+export interface Prompt {
+  title?: string;
+  options: readonly { key: string; text: string; hold?: boolean }[];
+}
 export const PROMPTS = {
-  read: 'E · read',
-  play: 'E · play voice log (−2%)',
-  strip: 'E · strip its battery    Q · leave it',
-  clean: 'Hold E · clean panel 14',
-} as const;
+  read: { options: [{ key: 'E', text: 'read' }] },
+  play: { options: [{ key: 'E', text: 'play voice log (−2%)' }] },
+  clean: { options: [{ key: 'E', text: 'hold to clean panel 14', hold: true }] },
+  cleaner: {
+    title: 'A cleaning unit, frozen mid-hallway at 0%. Its cell still holds charge.',
+    options: [
+      { key: 'E', text: 'strip its battery' },
+      { key: 'Q', text: 'leave it' },
+    ],
+  },
+  crew: {
+    title: 'Your old crew, powered down where they stood. Their cells still hold charge.',
+    options: [
+      { key: 'E', text: 'strip their batteries' },
+      { key: 'Q', text: 'leave them' },
+    ],
+  },
+} as const satisfies Record<string, Prompt>;
+export type PromptId = keyof typeof PROMPTS;
 
 export const LABELS = {
   stairs: 'Stairs up',
@@ -95,6 +116,10 @@ export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'roof.K1#leave': 'left your crew in peace',
 };
 
+/** Headings in the Logs viewer. */
+export const LOG_KINDS = { note: 'Note', log: 'Wall log', terminal: 'Voice log', choice: 'Choice' } as const;
+export const choiceSentence = (entry: string) => `You ${CHOICE_SUMMARY[entry]}.`;
+
 export const SCREENS = {
   title: 'Last Charge',
   titleText:
@@ -114,6 +139,17 @@ export const SCREENS = {
   confirmYes: 'Erase and start',
   confirmNo: 'Keep my story',
 
+  pauseTitle: 'Paused',
+  pauseText: 'Quitting brings Kip back to the last charger.',
+  resume: 'Resume',
+  logs: 'Logs',
+  quit: 'Quit to title',
+
+  logsTitle: 'Logs',
+  logsEmpty: 'Nothing recorded yet. Read notes and play terminals to fill this in.',
+  logsNotes: 'Notes and voice logs',
+  logsChoices: 'Choices',
+
   mapTitle: 'Map',
   mapText: 'South to north. Travel to any area Kip has reached.',
   mapHere: 'Kip is here',
@@ -121,7 +157,9 @@ export const SCREENS = {
   mapNew: 'Something new to reach',
 
   shutdownTitle: 'Kip shut down',
-  shutdownText: (area: string) => `The battery hit 0% on ${area}. Reboot at the last charger with 30%.`,
+  shutdownText: (area: string) =>
+    `The battery hit 0% on ${area}. The last charger can bring Kip back with 30%.`,
+  reboot: 'Reboot at last charger',
   fellTitle: 'Kip fell',
   powerTitle: 'Out of power',
   runText: (m: number, best: number, isBest: boolean) =>
@@ -144,7 +182,7 @@ export const CONTROLS_HELP: readonly (readonly [readonly string[], string])[] = 
   [['Space'], 'hop'],
   [['E'], 'use / strip'],
   [['Q'], 'leave it'],
-  [['Esc'], 'menu'],
+  [['Esc'], 'pause'],
 ];
 
 export const TOUCH_LABELS = {
@@ -153,5 +191,5 @@ export const TOUCH_LABELS = {
   act: ['E', 'Use'],
   alt: ['Q', 'Leave it'],
   jump: ['⤒', 'Jump'],
-  pause: ['II', 'Menu'],
+  pause: ['II', 'Pause'],
 } as const;

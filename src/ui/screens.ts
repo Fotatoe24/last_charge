@@ -1,7 +1,8 @@
 import { bindTouchButton, type Action, type Controls } from '../core/input';
 import type { Ending, Game } from '../game';
 import { AREA_ORDER, hasNewlyReachable, isUnlocked } from '../levels/areas';
-import { AREA_NAMES, CONTROLS_HELP, SCREENS, TOUCH_LABELS } from '../story/dialogue';
+import { AREA_NAMES, CONTROLS_HELP, HUD, SCREENS, TASKS, TOUCH_LABELS } from '../story/dialogue';
+import { collectLogs, type LogEntry } from '../systems/logs';
 
 type Child = Node | string;
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', ...children: Child[]) {
@@ -13,7 +14,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', ...ch
 
 export interface Screens {
   showMenu(): void;
-  /** Esc or Start: from a game or any other screen to the title. */
+  /** Esc or Start: pauses, resumes, or goes back one screen. */
   back(): void;
   showEnding(ending: Ending): void;
   /** Moves through and presses menu buttons with a gamepad. */
@@ -47,8 +48,11 @@ export function createScreens(root: HTMLElement, game: Game, controls: Controls)
 
   const startStory = play(() => game.startStory());
 
+  let goBack = () => {};
+
   const showMenu = () => {
-    game.showMenu();
+    game.quit();
+    goBack = () => {};
     const best = game.save.endlessBest;
     const saved = game.hasStory;
     const help = CONTROLS_HELP.map(([keys, what]) =>
@@ -70,7 +74,6 @@ export function createScreens(root: HTMLElement, game: Game, controls: Controls)
             ]
           : []),
         button(SCREENS.newStory, saved ? confirmNewStory : startStory, saved),
-        ...(saved ? [button(SCREENS.map, showMap, true)] : []),
         button(SCREENS.endless, endless, true),
       ),
       ...(best ? [el('p', 'stat', SCREENS.best(best))] : []),
@@ -78,19 +81,75 @@ export function createScreens(root: HTMLElement, game: Game, controls: Controls)
     );
   };
 
-  const confirmNewStory = () =>
+  const confirmNewStory = () => {
+    goBack = showMenu;
     show(
       SCREENS.confirmTitle,
       'h2',
       el('p', '', SCREENS.confirmText),
       el('div', 'row', button(SCREENS.confirmNo, showMenu), button(SCREENS.confirmYes, startStory, true)),
     );
+  };
+
+  const resume = play(() => game.resume());
+
+  const showPause = () => {
+    game.pause();
+    goBack = resume;
+    show(
+      SCREENS.pauseTitle,
+      'h2',
+      ...(game.inStory ? [el('p', 'stat', HUD.task(TASKS[game.task])), el('p', '', SCREENS.pauseText)] : []),
+      el(
+        'div',
+        'row',
+        button(SCREENS.resume, resume),
+        ...(game.inStory ? [button(SCREENS.map, showMap, true), button(SCREENS.logs, showLogs, true)] : []),
+        button(SCREENS.quit, showMenu, true),
+      ),
+    );
+  };
+
+  const showLogs = () => {
+    goBack = showPause;
+    const entries = collectLogs(game.save);
+    const section = (title: string, part: LogEntry[]) =>
+      part.length
+        ? [
+            el('h3', '', title),
+            ...part.map((e) => {
+              const entry = el('article', 'entry', el('h4', '', e.title), el('p', '', e.text));
+              entry.tabIndex = 0; // lets keyboards and gamepads scroll through the list
+              return entry;
+            }),
+          ]
+        : [];
+    const list = el(
+      'div',
+      'logs',
+      ...section(
+        SCREENS.logsNotes,
+        entries.filter((e) => e.kind !== 'choice'),
+      ),
+      ...section(
+        SCREENS.logsChoices,
+        entries.filter((e) => e.kind === 'choice'),
+      ),
+    );
+    show(
+      SCREENS.logsTitle,
+      'h2',
+      entries.length ? list : el('p', '', SCREENS.logsEmpty),
+      el('div', 'row', button(SCREENS.back, showPause, true)),
+    );
+  };
 
   const showMap = () => {
+    goBack = showPause;
     const { save } = game;
     const stops = AREA_ORDER.map((id) => {
       const open = isUnlocked(save, id);
-      const here = save.checkpoint.area === id;
+      const here = save.area === id;
       const fresh = hasNewlyReachable(save, id);
       const status = !open ? SCREENS.mapLocked : fresh ? SCREENS.mapNew : here ? SCREENS.mapHere : '';
       const stop = button(
@@ -107,29 +166,35 @@ export function createScreens(root: HTMLElement, game: Game, controls: Controls)
       'h2',
       el('p', '', SCREENS.mapText),
       el('ol', 'map', ...stops),
-      el('div', 'row', button(SCREENS.back, showMenu, true)),
+      el('div', 'row', button(SCREENS.back, showPause, true)),
     );
     overlay.querySelector<HTMLButtonElement>('.here')?.focus();
   };
 
   const showEnding = ({ kind, title, text }: Ending) => {
-    const next =
-      kind === 'act'
-        ? button(SCREENS.playEndless, endless)
-        : button(SCREENS.retry, kind === 'run' ? endless : play(() => game.reboot()));
+    goBack = showMenu;
+    const next = {
+      act: () => button(SCREENS.playEndless, endless),
+      run: () => button(SCREENS.retry, endless),
+      shutdown: () =>
+        button(
+          SCREENS.reboot,
+          play(() => game.reboot()),
+        ),
+    }[kind]();
     show(title, 'h2', el('p', '', text), el('div', 'row', next, button(SCREENS.menu, showMenu, true)));
   };
 
   const navigate = (actions: Action[]) => {
-    const buttons = [...overlay.querySelectorAll<HTMLButtonElement>('button:enabled')];
+    const buttons = [...overlay.querySelectorAll<HTMLElement>('button:enabled, [tabindex="0"]')];
     if (!buttons.length) return;
-    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const at = buttons.indexOf(document.activeElement as HTMLElement);
     if (actions.includes('jump') || actions.includes('act')) buttons[Math.max(0, at)].click();
     else if (actions.includes('right')) buttons[(at + 1) % buttons.length].focus();
     else if (actions.includes('left')) buttons.at(at <= 0 ? -1 : at - 1)!.focus();
   };
 
-  return { back: showMenu, showMenu, showEnding, navigate };
+  return { back: () => (game.playing ? showPause() : goBack()), showMenu, showEnding, navigate };
 }
 
 function createTouchButtons(controls: Controls): HTMLElement {

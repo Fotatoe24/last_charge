@@ -5,7 +5,7 @@ import { BATTERY, DRAIN, FADE_RATE, STORY } from './core/tuning';
 import { createKip, updateKip, type Kip } from './entities/kip';
 import { createObject, type Obj } from './entities/objects';
 import type { AreaId } from './levels/areas';
-import { enterEndless, updateEndless, type EndlessState } from './modes/endless';
+import { enterEndless, recordBest, updateEndless, type EndlessState } from './modes/endless';
 import {
   hasStory,
   newVisit,
@@ -18,7 +18,7 @@ import {
 import type { TaskId } from './story/dialogue';
 import type { World } from './world/world';
 
-export type Mode = 'menu' | 'story' | 'endless' | 'ended';
+export type Mode = 'menu' | 'story' | 'endless' | 'paused' | 'ended';
 
 export interface Ending {
   kind: 'shutdown' | 'act' | 'run';
@@ -38,6 +38,7 @@ const BACKDROP_WIDTH = 40;
 /** The whole game state. Has no DOM or canvas access, so it also runs in Node. */
 export class Game {
   mode: Mode = 'menu';
+  private pausedMode: Mode = 'menu';
   world!: World;
   kip!: Kip;
   objs: Obj[] = [];
@@ -77,6 +78,27 @@ export class Game {
     this.hooks.save?.(this.save);
   }
 
+  /** True in a story, playing or paused. */
+  get inStory(): boolean {
+    return (this.mode === 'paused' ? this.pausedMode : this.mode) === 'story';
+  }
+
+  pause(): void {
+    if (!this.playing) return;
+    this.pausedMode = this.mode;
+    this.mode = 'paused';
+  }
+  resume(): void {
+    if (this.mode !== 'paused') return;
+    this.controls.endStep();
+    this.mode = this.pausedMode;
+  }
+  /** Leaves a paused game for the title. A story continues from its last save. */
+  quit(): void {
+    if (this.mode === 'paused' && this.pausedMode === 'endless') recordBest(this);
+    this.showMenu();
+  }
+
   /** Title backdrop: Kip on a rooftop at night. */
   showMenu(): void {
     const floor = STORY.floorRow;
@@ -107,7 +129,7 @@ export class Game {
   /** After a shutdown: back to the last checkpoint with a little charge. */
   reboot(): void {
     this.controls.endStep();
-    resumeStory(this, BATTERY.rebootCharge);
+    resumeStory(this, true);
   }
   travelTo(area: AreaId): void {
     this.controls.endStep();
@@ -124,6 +146,7 @@ export class Game {
   }
 
   update(dt: number): void {
+    if (this.mode === 'paused') return this.controls.endStep();
     this.time += dt;
     if (this.msg.t > 0) this.msg.t -= dt;
     this.fade = Math.max(0, this.fade - dt * FADE_RATE);

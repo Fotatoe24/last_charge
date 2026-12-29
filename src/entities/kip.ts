@@ -1,5 +1,6 @@
 import type { Controls } from '../core/input';
 import { DRAIN, KIP, THRUSTER } from '../core/tuning';
+import type { PromptId } from '../story/dialogue';
 import { drain, type Battery } from '../systems/battery';
 import { moveBody, type Body } from '../world/collision';
 import type { World } from '../world/world';
@@ -13,7 +14,7 @@ export interface Kip extends Body, Battery {
   walkT: number;
   blink: number;
   holdE: number;
-  prompt: string | null;
+  prompt: PromptId | null;
   dead: boolean;
 }
 

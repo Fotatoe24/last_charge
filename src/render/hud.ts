@@ -1,7 +1,9 @@
+import { STORY } from '../core/tuning';
+import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
-import { HUD, TASKS } from '../story/dialogue';
+import { HUD, PROMPTS, TASKS, type Prompt } from '../story/dialogue';
 import { blinkedOff, fraction, level } from '../systems/battery';
-import { H, label, LEVEL_COLOR, P, rr, sx, TS, W, type Ctx, type View } from './draw';
+import { H, LEVEL_COLOR, P, rr, sx, TS, W, type Ctx, type View } from './draw';
 
 export function drawHUD(v: View, game: Game): void {
   const { ctx } = v;
@@ -36,27 +38,115 @@ export function drawHUD(v: View, game: Game): void {
     ctx.fillStyle = '#ffb648';
     ctx.fillText(HUD.thruster, W - 30, 98);
   }
-  // prompt
-  if (k.prompt) {
-    label(ctx, k.prompt, sx(v, k.x + 0.5), (k.y - 0.9) * TS);
-  }
-  // message
-  if (msg.t > 0 && msg.text) {
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, msg.t * 2);
-    ctx.font = '500 21px Inter, sans-serif';
-    ctx.textAlign = 'center';
-    const lines = wrap(ctx, msg.text, 900);
-    const h = lines.length * 30 + 26;
-    rr(ctx, W / 2 - 480, H - 40 - h, 960, h, 14, 'rgba(14,15,20,.85)', '#3a3f4a', 2);
-    ctx.fillStyle = '#eef0f3';
-    lines.forEach((l, i) => ctx.fillText(l, W / 2, H - 40 - h + 36 + i * 30));
-    ctx.restore();
-  }
+  drawPrompt(v, game);
+  drawMessage(v, msg);
   if (fade > 0) {
     ctx.fillStyle = 'rgba(11,12,16,' + fade + ')';
     ctx.fillRect(0, 0, W, H);
   }
+}
+
+/**
+ * The message box sits at the bottom. On touch screens it moves under the HUD with larger text,
+ * because the buttons cover the bottom corners and the whole game is drawn smaller.
+ */
+function drawMessage(v: View, msg: Game['msg']): void {
+  if (msg.t <= 0 || !msg.text) return;
+  const { ctx } = v;
+  const [size, line, width] = v.touch ? [30, 40, 1080] : [21, 30, 960];
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, msg.t * 2);
+  ctx.font = `500 ${size}px Inter, sans-serif`;
+  ctx.textAlign = 'center';
+  const lines = wrapCached(ctx, msg.text, width - 60);
+  const h = lines.length * line + 26;
+  const top = v.touch ? 122 : H - 40 - h;
+  rr(ctx, (W - width) / 2, top, width, h, 14, 'rgba(14,15,20,.85)', '#3a3f4a', 2);
+  ctx.fillStyle = '#eef0f3';
+  for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], W / 2, top + 6 + line * (i + 1));
+  ctx.restore();
+}
+
+const BUBBLE = 'rgba(14,15,20,.9)';
+const EDGE = '#4a5060';
+
+/** A bubble above Kip for a single action, or a card above the object for a choice. */
+function drawPrompt(v: View, game: Game): void {
+  const { kip } = game;
+  const { target } = game.visit;
+  if (!kip.prompt || !target || !game.inStory) return;
+  const { ctx } = v;
+  const prompt: Prompt = PROMPTS[kip.prompt];
+  const s = v.touch ? 1.4 : 1;
+  const optionFont = `600 ${18 * s}px Inter, sans-serif`;
+  const row = 40 * s;
+  const pad = 14 * s;
+
+  ctx.font = optionFont;
+  let options = -24 * s;
+  for (const o of prompt.options) options += 24 * s + 36 * s + ctx.measureText(o.text).width;
+
+  let w = options + pad * 2;
+  let title: readonly string[] = [];
+  if (prompt.title) {
+    ctx.font = `400 ${17 * s}px Inter, sans-serif`;
+    title = wrapCached(ctx, prompt.title, Math.max(options, 330 * s));
+    for (const line of title) w = Math.max(w, ctx.measureText(line).width + pad * 2);
+  }
+  const titleH = title.length ? title.length * 23 * s + 10 * s : 0;
+  const h = titleH + row + 8 * s;
+
+  const anchorX = prompt.title ? sx(v, target.x + CARD_OFFSET[target.kind]!) : sx(v, kip.x + 0.5);
+  const tip = prompt.title ? (target.floor - 2.75) * TS : (kip.y - 0.65) * TS;
+  const x = Math.max(16, Math.min(W - 16 - w, anchorX - w / 2));
+  const top = tip - 12 - h;
+
+  rr(ctx, x, top, w, h, 12, BUBBLE, EDGE, 2);
+  ctx.beginPath();
+  ctx.moveTo(anchorX - 11, top + h - 1);
+  ctx.lineTo(anchorX, tip);
+  ctx.lineTo(anchorX + 11, top + h - 1);
+  ctx.fillStyle = BUBBLE;
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#d7dae0';
+  if (title.length) ctx.font = `400 ${17 * s}px Inter, sans-serif`;
+  for (let i = 0; i < title.length; i++) ctx.fillText(title[i], x + w / 2, top + (30 + i * 23) * s);
+
+  ctx.font = optionFont;
+  let ox = x + (w - options) / 2;
+  const cy = top + titleH + 4 * s + row / 2;
+  for (const o of prompt.options) {
+    const cap = 27 * s;
+    const held = o.hold ? Math.min(1, kip.holdE / STORY.panelHold) : 0;
+    rr(ctx, ox, cy - cap / 2, cap, cap, 6, '#2c2f37', '#8a909c', 2);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#eef0f3';
+    ctx.fillText(o.key, ox + cap / 2, cy + 6.5 * s);
+    ctx.textAlign = 'left';
+    ctx.fillText(o.text, ox + 36 * s, cy + 6.5 * s);
+    if (o.hold) {
+      rr(ctx, x + pad, top + h - 9 * s, w - pad * 2, 5 * s, 2, '#2c2f37');
+      if (held > 0) rr(ctx, x + pad, top + h - 9 * s, (w - pad * 2) * held, 5 * s, 2, P.teal);
+    }
+    ox += 36 * s + ctx.measureText(o.text).width + 24 * s;
+  }
+}
+/** Tiles from an object's column to the middle of its drawing. */
+const CARD_OFFSET: Partial<Record<Obj['kind'], number>> = { cleaner: 0.8, crew: 1.45 };
+
+const wrapped = new Map<string, string[]>();
+/** Wrapping measures every word, so each text is only wrapped once per font and width. */
+function wrapCached(ctx: Ctx, text: string, maxW: number): string[] {
+  const key = `${ctx.font}|${Math.round(maxW)}|${text}`;
+  let lines = wrapped.get(key);
+  if (!lines) {
+    if (wrapped.size > 50) wrapped.clear();
+    wrapped.set(key, (lines = wrap(ctx, text, maxW)));
+  }
+  return lines;
 }
 
 function wrap(ctx: Ctx, t: string, maxW: number): string[] {

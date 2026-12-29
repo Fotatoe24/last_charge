@@ -8,6 +8,7 @@ export interface View {
   ctx: Ctx;
   cam: number;
   time: number;
+  touch: boolean; // touch screen: bigger text, kept clear of the buttons
 }
 
 export const P = {

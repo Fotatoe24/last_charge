@@ -7,10 +7,11 @@ import { AREA_META, areaIndex, FIRST_AREA, isAreaId, isUnlocked, LEVELS, type Ar
 import {
   AREA_NAMES,
   leaveWarning,
-  PROMPTS,
+  rebooted,
   resumed,
   SCREENS,
   TEXT,
+  type PromptId,
   type TaskId,
   type TextId,
 } from '../story/dialogue';
@@ -23,9 +24,10 @@ export interface Visit {
   time: number;
   hint: TextId | null;
   deadT: number;
+  target: Obj | null; // the object the prompt is about
   ledge: { x: number; y: number }; // where Kip returns after a fall
 }
-export const newVisit = (): Visit => ({ time: 0, hint: null, deadT: 0, ledge: { x: 0, y: 0 } });
+export const newVisit = (): Visit => ({ time: 0, hint: null, deadT: 0, target: null, ledge: { x: 0, y: 0 } });
 
 export function startStory(game: Game): void {
   game.save = newStorySave(game.save);
@@ -36,21 +38,24 @@ export function hasStory(game: Game): boolean {
   return LEVELS.has(game.save.checkpoint.area) && isAreaId(game.save.checkpoint.area);
 }
 
-/** Resumes at the last checkpoint, with the saved charge unless another one is given. */
-export function resumeStory(game: Game, startCharge = game.save.charge): void {
+/** Back to the last checkpoint: with the saved charge, or a small one when rebooting after a shutdown. */
+export function resumeStory(game: Game, rebooting = false): void {
   const { area, x } = game.save.checkpoint;
   if (!isAreaId(area)) return startStory(game);
-  enterArea(game, area, { charge: startCharge, at: x, resuming: true });
+  const startCharge = rebooting ? BATTERY.rebootCharge : game.save.charge;
+  enterArea(game, area, { charge: startCharge, at: x, greeting: rebooting ? rebooted : resumed });
 }
 
+/** Travels from the map with the charge Kip has now, so it cannot be used to refill. */
 export function travelTo(game: Game, id: AreaId): void {
-  if (isUnlocked(game.save, id)) enterArea(game, id, { charge: game.save.charge, resuming: true });
+  if (isUnlocked(game.save, id))
+    enterArea(game, id, { charge: game.inStory ? game.kip.charge : game.save.charge, greeting: resumed });
 }
 
 interface Arrival {
   charge: number;
   at?: number; // column of the charger to start from; the spawn if left out
-  resuming?: boolean;
+  greeting?: (percent: number) => string; // replaces the area's intro
 }
 
 function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
@@ -80,7 +85,7 @@ function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
     game.visit.hint = AREA_META[id]?.hint ?? null;
   }
   game.task = save.task as TaskId;
-  game.say(arrival.resuming ? resumed(percent(game)) : TEXT[level.intro as TextId], 5.5);
+  game.say(arrival.greeting ? arrival.greeting(percent(game)) : TEXT[level.intro as TextId], 5.5);
   game.cam = 0;
   game.fade = 1;
   game.mode = 'story';
@@ -125,6 +130,7 @@ export function updateStory(game: Game, dt: number): void {
   }
 
   kip.prompt = null;
+  visit.target = null;
   for (const o of game.objs) {
     interact(game, o, dt);
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
@@ -159,6 +165,11 @@ function near({ kip }: Game, o: Obj, reach: number): boolean {
   );
 }
 
+function showPrompt(game: Game, o: Obj, id: PromptId): void {
+  game.kip.prompt = id;
+  game.visit.target = o;
+}
+
 function interact(game: Game, o: Obj, dt: number): void {
   const { kip, save, controls } = game;
   const act = controls.pressed('act');
@@ -189,7 +200,7 @@ function interact(game: Game, o: Obj, dt: number): void {
     case 'note':
     case 'log':
       if (near(game, o, REACH.use)) {
-        kip.prompt = PROMPTS.read;
+        showPrompt(game, o, 'read');
         if (act) {
           game.say(TEXT[o.text], 6);
           resolve(game, o);
@@ -199,7 +210,7 @@ function interact(game: Game, o: Obj, dt: number): void {
 
     case 'terminal':
       if (!o.done && near(game, o, REACH.use)) {
-        kip.prompt = PROMPTS.play;
+        showPrompt(game, o, 'play');
         if (act && kip.charge > DRAIN.voiceLog) {
           o.done = true;
           drain(kip, DRAIN.voiceLog);
@@ -224,7 +235,7 @@ function interact(game: Game, o: Obj, dt: number): void {
 
     case 'panel':
       if (!o.done && near(game, o, REACH.panel)) {
-        kip.prompt = PROMPTS.clean;
+        showPrompt(game, o, 'clean');
         if (controls.held('act')) {
           kip.holdE += dt;
           if (kip.holdE > STORY.panelHold) {
@@ -238,7 +249,7 @@ function interact(game: Game, o: Obj, dt: number): void {
         } else {
           kip.holdE = Math.max(0, kip.holdE - dt * STORY.panelDecay);
         }
-      }
+      } else kip.holdE = 0;
       if (o.pingT !== null) o.pingT += dt;
       break;
 
@@ -268,7 +279,7 @@ function interact(game: Game, o: Obj, dt: number): void {
 
 function robotChoice(game: Game, o: Obj, who: 'cleaner' | 'crew'): void {
   const { kip, save, controls } = game;
-  kip.prompt = PROMPTS.strip;
+  showPrompt(game, o, who);
   if (controls.pressed('act')) {
     o.done = o.stripped = true;
     save.flags.salvageCount++;

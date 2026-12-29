@@ -10,6 +10,8 @@ import { createScreens } from './ui/screens';
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const ctx = canvas.getContext('2d')!;
 
+const coarse = matchMedia('(pointer: coarse)');
+
 const controls = new Controls();
 const hooks: GameHooks = {
   ended: (ending) => screens.showEnding(ending),
@@ -31,5 +33,5 @@ startLoop(
     else if (!game.playing) screens.navigate(started);
   },
   (dt) => game.update(dt),
-  () => render(ctx, game),
+  () => render(ctx, game, coarse.matches),
 );

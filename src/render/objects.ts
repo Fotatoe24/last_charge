@@ -1,4 +1,3 @@
-import { STORY } from '../core/tuning';
 import type { Game } from '../game';
 import type { EndlessState } from '../modes/endless';
 import { LABELS } from '../story/dialogue';
@@ -89,11 +88,7 @@ export function drawObjects(v: View, game: Game): void {
         for (let i = 0; i < 14; i++)
           ctx.fillRect(x - 0.3 * TS + i * 8, g - 1.2 * TS - i * 3.9 + ((i * 7) % 5), 4, 4);
       }
-      label(ctx, LABELS.panel, x + 0.5 * TS, g - 2.7 * TS);
-      if (kip.holdE > 0 && !o.done) {
-        rr(ctx, x - 0.2 * TS, g - 3.2 * TS, 1.4 * TS, 10, 5, '#2c2f37');
-        rr(ctx, x - 0.2 * TS, g - 3.2 * TS, 1.4 * TS * (kip.holdE / STORY.panelHold), 10, 5, P.teal);
-      }
+      if (game.visit.target !== o) label(ctx, LABELS.panel, x + 0.5 * TS, g - 2.7 * TS);
       if (o.pingT !== null && o.pingT < 6) {
         ctx.strokeStyle = 'rgba(80,226,200,' + (1 - o.pingT / 6) + ')';
         ctx.lineWidth = 3;
