@@ -1,23 +1,175 @@
-let audio: AudioContext | null = null;
+import { AUDIO, SIGNAL } from './tuning';
 
-/** The signal from the north: three 880 Hz beeps, half a second apart. */
-export function playPing(): void {
-  try {
-    audio ??= new AudioContext();
-    void audio.resume();
-    for (const offset of [0, 0.5, 1]) {
-      const at = audio.currentTime + offset;
-      const osc = audio.createOscillator();
-      const gain = audio.createGain();
-      osc.frequency.value = 880;
-      gain.gain.setValueAtTime(0.0001, at);
-      gain.gain.exponentialRampToValueAtTime(0.15, at + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.3);
-      osc.connect(gain).connect(audio.destination);
-      osc.start(at);
-      osc.stop(at + 0.35);
+/** One-shot sounds the game can ask for. */
+export type Sound =
+  | 'step'
+  | 'hop'
+  | 'land'
+  | 'fall'
+  | 'cell'
+  | 'charger'
+  | 'read'
+  | 'strip'
+  | 'leave'
+  | 'brush'
+  | 'open'
+  | 'lowBattery'
+  | 'ping'
+  | 'pingFaint'
+  | 'shutdown'
+  | 'reboot';
+
+/** Sounds that keep going while something is true, set once per frame. */
+export interface Loops {
+  charging: boolean;
+  charge: number; // 0 to 1, raises the hum's pitch
+  boosting: boolean;
+}
+
+interface Tone {
+  from: number;
+  to?: number;
+  length: number;
+  volume: number;
+  wave?: OscillatorType;
+  delay?: number;
+}
+
+/** Everything is synthesized. If the browser has no audio, every call quietly does nothing. */
+export class GameAudio {
+  private ctx: AudioContext | null = null;
+  private out!: GainNode;
+  private noise!: AudioBuffer;
+  private hum!: { osc: OscillatorNode; gain: GainNode };
+  private jet!: GainNode;
+  private stepSide = false;
+
+  /** Browsers only allow sound after a key press, click or tap, so call this from one. */
+  unlock(): void {
+    try {
+      if (!this.ctx) this.build();
+      if (this.ctx!.state === 'suspended') void this.ctx!.resume().catch(() => {});
+    } catch {
+      this.ctx = null;
     }
-  } catch {
-    // No audio available: the ping rings still show.
+  }
+
+  private build(): void {
+    const ctx = new AudioContext();
+    this.out = ctx.createGain();
+    this.out.gain.value = AUDIO.master;
+    this.out.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
+
+    this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const data = this.noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    osc.connect(gain).connect(this.out);
+    osc.start();
+    this.hum = { osc, gain };
+
+    const wind = ctx.createBufferSource();
+    wind.buffer = this.noise;
+    wind.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 500;
+    this.jet = ctx.createGain();
+    this.jet.gain.value = 0;
+    wind.connect(filter).connect(this.jet).connect(this.out);
+    wind.start();
+    this.ctx = ctx;
+  }
+
+  setLoops(loops: Loops): void {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.hum.gain.gain.setTargetAtTime(loops.charging ? AUDIO.hum : 0, now, 0.08);
+    this.hum.osc.frequency.setTargetAtTime(95 + 85 * loops.charge, now, 0.1);
+    this.jet.gain.setTargetAtTime(loops.boosting ? AUDIO.jet : 0, now, 0.04);
+  }
+
+  /** `strength` (0 to 1) makes landings louder or softer. */
+  play(sound: Sound, strength = 1): void {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    switch (sound) {
+      case 'step':
+        this.stepSide = !this.stepSide;
+        return this.hiss(0.045, 0.16, this.stepSide ? 900 : 700);
+      case 'hop':
+        return this.tone({ from: 210, to: 430, length: 0.13, volume: 0.13, wave: 'triangle' });
+      case 'land':
+        this.hiss(0.09, 0.4 * strength, 420);
+        return this.tone({ from: 120, to: 60, length: 0.1, volume: 0.25 * strength });
+      case 'fall':
+        return this.tone({ from: 420, to: 90, length: 0.5, volume: 0.14, wave: 'triangle' });
+      case 'cell':
+        this.tone({ from: 660, length: 0.1, volume: 0.12 });
+        return this.tone({ from: 990, length: 0.18, volume: 0.12, delay: 0.08 });
+      case 'charger':
+        this.tone({ from: 330, length: 0.14, volume: 0.12, wave: 'triangle' });
+        return this.tone({ from: 495, length: 0.25, volume: 0.12, wave: 'triangle', delay: 0.11 });
+      case 'read':
+        return this.tone({ from: 740, length: 0.05, volume: 0.08, wave: 'square' });
+      case 'strip':
+        this.hiss(0.14, 0.3, 1800);
+        return this.tone({ from: 180, to: 70, length: 0.4, volume: 0.2, wave: 'sawtooth', delay: 0.08 });
+      case 'leave':
+        return this.tone({ from: 440, to: 392, length: 0.35, volume: 0.08 });
+      case 'brush':
+        return this.hiss(0.13, 0.1, 3200);
+      case 'open':
+        this.hiss(0.5, 0.25, 600);
+        return this.tone({ from: 70, to: 130, length: 0.5, volume: 0.25, wave: 'triangle' });
+      case 'lowBattery':
+        return this.tone({ from: 520, length: 0.09, volume: 0.09, wave: 'square' });
+      case 'ping':
+      case 'pingFaint':
+        for (const delay of SIGNAL.beeps) {
+          this.tone({ from: 880, length: 0.3, volume: sound === 'ping' ? 0.24 : 0.05, delay });
+        }
+        return;
+      case 'shutdown':
+        return this.tone({ from: 300, to: 38, length: 1.1, volume: 0.2, wave: 'sawtooth' });
+      case 'reboot':
+        return this.tone({ from: 90, to: 360, length: 0.5, volume: 0.13, wave: 'triangle' });
+    }
+  }
+
+  private tone({ from, to = from, length, volume, wave = 'sine', delay = 0 }: Tone): void {
+    const at = this.ctx!.currentTime + delay;
+    const osc = this.ctx!.createOscillator();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(from, at);
+    osc.frequency.exponentialRampToValueAtTime(to, at + length);
+    osc.connect(this.envelope(at, length, volume)).connect(this.out);
+    osc.start(at);
+    osc.stop(at + length + 0.05);
+  }
+
+  private hiss(length: number, volume: number, cutoff: number): void {
+    const at = this.ctx!.currentTime;
+    const source = this.ctx!.createBufferSource();
+    source.buffer = this.noise;
+    const filter = this.ctx!.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = cutoff;
+    source
+      .connect(filter)
+      .connect(this.envelope(at, length, volume))
+      .connect(this.out);
+    source.start(at, Math.random() * 0.4, length + 0.05);
+  }
+
+  private envelope(at: number, length: number, volume: number): GainNode {
+    const gain = this.ctx!.createGain();
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), at + Math.min(0.02, length / 4));
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    return gain;
   }
 }

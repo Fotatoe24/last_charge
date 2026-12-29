@@ -1,5 +1,5 @@
 import type { Controls } from '../core/input';
-import { DRAIN, KIP, THRUSTER } from '../core/tuning';
+import { DRAIN, EFFECTS, KIP, THRUSTER } from '../core/tuning';
 import type { PromptId } from '../story/dialogue';
 import { drain, type Battery } from '../systems/battery';
 import { moveBody, type Body } from '../world/collision';
@@ -16,6 +16,10 @@ export interface Kip extends Body, Battery {
   holdE: number;
   prompt: PromptId | null;
   dead: boolean;
+  // Only for drawing:
+  squash: number; // above 0 stretched, below 0 squashed
+  slump: number; // 0 upright, 1 fully shut down
+  cleaning: boolean;
 }
 
 export function createKip(x: number, floorRow: number, charge: number, cap: number): Kip {
@@ -39,6 +43,9 @@ export function createKip(x: number, floorRow: number, charge: number, cap: numb
     holdE: 0,
     prompt: null,
     dead: false,
+    squash: 0,
+    slump: 0,
+    cleaning: false,
   };
 }
 
@@ -51,20 +58,49 @@ export interface KipRules {
   drain: { readonly idle: number; readonly walk: number };
 }
 
-export function updateKip(k: Kip, controls: Controls, world: World, rules: KipRules, dt: number): void {
+/** Things that happen while Kip moves, for sound and effects. */
+export interface KipEvents {
+  step(): void;
+  hop(): void;
+  land(speed: number): void;
+}
+
+export function updateKip(
+  k: Kip,
+  controls: Controls,
+  world: World,
+  rules: KipRules,
+  events: KipEvents,
+  dt: number,
+): void {
   walk(k, controls, dt);
-  jump(k, controls, rules, dt);
+  if (jump(k, controls, rules, dt)) {
+    k.squash = EFFECTS.hopStretch;
+    events.hop();
+  }
   k.vy = Math.min(k.vy + KIP.gravity * dt, KIP.maxFall);
 
   const wasGround = k.ground;
+  const fallSpeed = k.vy;
   moveBody(k, world, dt);
   if (wasGround && !k.ground && k.vy >= 0) k.coyote = KIP.coyote;
   if (k.ground) k.boostLeft = THRUSTER.duration;
 
+  if (!wasGround && k.ground && fallSpeed > EFFECTS.landMin) {
+    k.squash = -EFFECTS.landSquash * Math.min(1, fallSpeed / EFFECTS.landMax);
+    events.land(fallSpeed);
+  }
+
   const walking = isWalking(k);
-  if (walking) k.walkT += dt * Math.abs(k.vx) * KIP.strideRate;
+  if (walking) {
+    const stride = Math.floor(k.walkT);
+    k.walkT += dt * Math.abs(k.vx) * KIP.strideRate;
+    if (Math.floor(k.walkT) !== stride) events.step();
+  }
   drain(k, (walking ? rules.drain.walk : rules.drain.idle) * dt);
 
+  k.squash *= Math.pow(EFFECTS.squashRecover, dt);
+  if (k.dead) k.slump = Math.min(1, k.slump + dt / EFFECTS.slumpTime);
   k.blink -= dt;
   if (k.blink < -KIP.blinkTime) k.blink = KIP.blinkMin + Math.random() * KIP.blinkSpread;
 }
@@ -81,7 +117,9 @@ function walk(k: Kip, controls: Controls, dt: number): void {
   k.vx = Math.max(-KIP.maxSpeed, Math.min(KIP.maxSpeed, k.vx));
 }
 
-function jump(k: Kip, controls: Controls, rules: KipRules, dt: number): void {
+/** Returns true on the step a hop starts. */
+function jump(k: Kip, controls: Controls, rules: KipRules, dt: number): boolean {
+  let hopped = false;
   const pressed = controls.pressed('jump');
   if (pressed) k.buffer = KIP.jumpBuffer;
   k.buffer -= dt;
@@ -93,6 +131,7 @@ function jump(k: Kip, controls: Controls, rules: KipRules, dt: number): void {
     k.coyote = 0;
     k.buffer = 0;
     drain(k, DRAIN.hop);
+    hopped = true;
   } else if (pressed && !k.ground && rules.canBoost && k.boostLeft > 0) {
     k.boosting = true;
   }
@@ -103,4 +142,5 @@ function jump(k: Kip, controls: Controls, rules: KipRules, dt: number): void {
     k.boostLeft -= dt;
     drain(k, DRAIN.thruster * dt);
   }
+  return hopped;
 }

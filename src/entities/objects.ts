@@ -3,8 +3,8 @@ import type { TextId } from '../story/dialogue';
 import type { Level, Marker } from '../world/parser';
 
 type Shape =
-  | { kind: 'charger' | 'cleaner' | 'crew' | 'panel' | 'sealed' }
-  | { kind: 'note' | 'log' | 'terminal'; text: TextId }
+  | { kind: 'charger' | 'cleaner' | 'crew' | 'panel' }
+  | { kind: 'note' | 'log' | 'terminal' | 'sealed'; text: TextId }
   | { kind: 'exit'; style: 'stairs' | 'hatch' | 'escape' };
 
 export type Obj = Shape & {
@@ -17,6 +17,8 @@ export type Obj = Shape & {
   pingT: number | null; // seconds since the signal was first heard (panel 14)
 };
 
+const TEXT_KINDS = { N: 'note', L: 'log', T: 'terminal', Z: 'sealed' } as const;
+
 function shapeOf(level: Level, m: Marker): Shape {
   switch (m.char) {
     case 'C':
@@ -27,8 +29,6 @@ function shapeOf(level: Level, m: Marker): Shape {
       return { kind: 'crew' };
     case 'P':
       return { kind: 'panel' };
-    case 'Z':
-      return { kind: 'sealed' };
     case 'X':
       return { kind: 'exit', style: 'stairs' };
     case 'H':
@@ -37,10 +37,11 @@ function shapeOf(level: Level, m: Marker): Shape {
       return { kind: 'exit', style: 'escape' };
     case 'N':
     case 'L':
-    case 'T': {
+    case 'T':
+    case 'Z': {
       const text = AREA_META[level.id as AreaId]?.texts?.[m.name];
       if (!text) throw new Error(`Level ${level.id}: no text for ${m.name} in areas.ts`);
-      return { kind: m.char === 'N' ? 'note' : m.char === 'L' ? 'log' : 'terminal', text };
+      return { kind: TEXT_KINDS[m.char], text };
     }
     default:
       throw new Error(`Level ${level.id}: object "${m.char}" is not built yet`);

@@ -1,3 +1,5 @@
+import { SIGNAL } from '../core/tuning';
+import type { Kip } from '../entities/kip';
 import type { Game } from '../game';
 import type { EndlessState } from '../modes/endless';
 import { LABELS } from '../story/dialogue';
@@ -59,10 +61,8 @@ export function drawObjects(v: View, game: Game): void {
       ctx.fillRect(x + 0.45 * TS, g - 2.2 * TS, 8, 2.2 * TS);
     }
     if (o.kind === 'sealed') {
-      ctx.setLineDash([10, 8]);
-      rr(ctx, x - 0.4 * TS, g - 3 * TS, 1.8 * TS, 3 * TS, 6, null, '#a7adba', 3);
-      ctx.setLineDash([]);
-      label(ctx, LABELS.sealed, x + 0.5 * TS, g - 3.4 * TS);
+      drawSealedRoom(ctx, x, g, o.done);
+      if (!game.save.upgrades.thruster) label(ctx, LABELS.sealed, x + 0.5 * TS, g - 3.4 * TS);
     }
     if (o.kind === 'cleaner') drawDeadCleaner(ctx, x, g, o.stripped);
     if (o.kind === 'crew') {
@@ -89,18 +89,49 @@ export function drawObjects(v: View, game: Game): void {
           ctx.fillRect(x - 0.3 * TS + i * 8, g - 1.2 * TS - i * 3.9 + ((i * 7) % 5), 4, 4);
       }
       if (game.visit.target !== o) label(ctx, LABELS.panel, x + 0.5 * TS, g - 2.7 * TS);
-      if (o.pingT !== null && o.pingT < 6) {
-        ctx.strokeStyle = 'rgba(80,226,200,' + (1 - o.pingT / 6) + ')';
-        ctx.lineWidth = 3;
-        for (let i = 0; i < 3; i++) {
-          const r = ((o.pingT * 120 + i * 90) % 270) + 20;
-          ctx.beginPath();
-          ctx.arc(sx(v, kip.x + 0.5) - 20, kip.y * TS - 30, r, -Math.PI * 0.9, -Math.PI * 0.1);
-          ctx.stroke();
-        }
-      }
+      if (o.pingT !== null) drawPingRings(v, kip, o.pingT);
     }
   }
+}
+
+/** One ring per beep, spreading from Kip's antenna. */
+function drawPingRings(v: View, kip: Kip, pingT: number): void {
+  const { ctx } = v;
+  const x = sx(v, kip.x + 0.5 - 0.77 * kip.face);
+  const y = (kip.y - 0.5) * TS;
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = P.teal;
+  ctx.save();
+  for (const beep of SIGNAL.beeps) {
+    const age = (pingT - beep) / SIGNAL.ringLife;
+    if (age <= 0 || age >= 1) continue;
+    ctx.globalAlpha = (1 - age) * (1 - age);
+    ctx.beginPath();
+    ctx.arc(x, y, 14 + age * 260, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSealedRoom(ctx: Ctx, x: number, g: number, open: boolean): void {
+  const left = x - 0.4 * TS;
+  const top = g - 3 * TS;
+  if (!open) {
+    rr(ctx, left, top, 1.8 * TS, 3 * TS, 6, '#22252c', '#a7adba', 3);
+    ctx.fillStyle = '#4a5060';
+    ctx.fillRect(left + 0.88 * TS, top + 8, 3, 3 * TS - 10);
+    rr(ctx, left + 0.35 * TS, top + 1.3 * TS, 1.1 * TS, 0.22 * TS, 4, '#6a7080', P.out, 2);
+    return;
+  }
+  // Doors pushed aside: an empty cell cradle and the crew log on the wall.
+  rr(ctx, left, top, 1.8 * TS, 3 * TS, 6, '#2b303c', '#a7adba', 3);
+  rr(ctx, left + 4, top + 6, 0.2 * TS, 3 * TS - 8, 3, '#22252c', P.out, 2);
+  rr(ctx, left + 1.6 * TS - 4, top + 6, 0.2 * TS, 3 * TS - 8, 3, '#22252c', P.out, 2);
+  rr(ctx, left + 0.45 * TS, top + 0.5 * TS, 0.9 * TS, 0.7 * TS, 4, '#141820', P.out, 3);
+  ctx.fillStyle = P.teal;
+  for (let i = 0; i < 3; i++)
+    ctx.fillRect(left + 0.55 * TS, top + 0.65 * TS + i * 12, (0.7 - i * 0.18) * TS, 4);
+  rr(ctx, left + 0.55 * TS, g - 0.35 * TS, 0.7 * TS, 0.35 * TS, 4, '#4a5060', P.out, 2);
 }
 
 export function drawEndlessObjects(v: View, endless: EndlessState): void {
@@ -127,7 +158,7 @@ function drawCharger(v: View, tx: number, groundRow: number, active: boolean): v
   ctx.save();
   if (active) {
     ctx.shadowColor = P.teal;
-    ctx.shadowBlur = 30 + Math.sin(v.time * 3) * 8;
+    ctx.shadowBlur = 30 + (v.calm ? 0 : Math.sin(v.time * 3) * 8);
   }
   rr(ctx, x + 6, g - 2.4 * TS, TS - 12, 1.9 * TS, 10, '#cecac0', P.out, 3);
   ctx.restore();

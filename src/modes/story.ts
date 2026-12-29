@@ -1,5 +1,5 @@
 import { newStorySave } from '../core/save';
-import { BATTERY, DRAIN, REACH, STORY, VIEW } from '../core/tuning';
+import { BATTERY, DRAIN, EFFECTS, REACH, STORY, VIEW } from '../core/tuning';
 import { createKip } from '../entities/kip';
 import { spawnObjects, type Obj } from '../entities/objects';
 import type { Game } from '../game';
@@ -10,24 +10,34 @@ import {
   rebooted,
   resumed,
   SCREENS,
+  sealedOpened,
   TEXT,
   type PromptId,
   type TaskId,
   type TextId,
 } from '../story/dialogue';
 import { charge, drain, fraction } from '../systems/battery';
+import { repeatPing, startSignalScene, updateSignalScene, type SignalScene } from '../systems/signal';
 import { makeDeco } from '../world/deco';
 import { isSolid } from '../world/world';
 
 /** What only matters while Kip is in the current area. Everything that lasts is in the save. */
 export interface Visit {
   time: number;
+  scene: SignalScene | null;
   hint: TextId | null;
   deadT: number;
   target: Obj | null; // the object the prompt is about
   ledge: { x: number; y: number }; // where Kip returns after a fall
 }
-export const newVisit = (): Visit => ({ time: 0, hint: null, deadT: 0, target: null, ledge: { x: 0, y: 0 } });
+export const newVisit = (): Visit => ({
+  time: 0,
+  scene: null,
+  hint: null,
+  deadT: 0,
+  target: null,
+  ledge: { x: 0, y: 0 },
+});
 
 export function startStory(game: Game): void {
   game.save = newStorySave(game.save);
@@ -43,6 +53,7 @@ export function resumeStory(game: Game, rebooting = false): void {
   const { area, x } = game.save.checkpoint;
   if (!isAreaId(area)) return startStory(game);
   const startCharge = rebooting ? BATTERY.rebootCharge : game.save.charge;
+  if (rebooting) game.emit('reboot');
   enterArea(game, area, { charge: startCharge, at: x, greeting: rebooting ? rebooted : resumed });
 }
 
@@ -87,6 +98,7 @@ function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   game.task = save.task as TaskId;
   game.say(arrival.greeting ? arrival.greeting(percent(game)) : TEXT[level.intro as TextId], 5.5);
   game.cam = 0;
+  game.fx.clear();
   game.fade = 1;
   game.mode = 'story';
 
@@ -97,6 +109,7 @@ function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
 
 const percent = (game: Game) => Math.round(fraction(game.kip) * 100);
 
+/** Changes the task on the HUD and in the save. */
 function setTask(game: Game, task: TaskId): void {
   game.task = game.save.task = task;
 }
@@ -111,6 +124,11 @@ function resolve(game: Game, o: Obj, answer?: 'strip' | 'leave'): void {
 
 export function updateStory(game: Game, dt: number): void {
   const { kip, visit } = game;
+
+  kip.prompt = null;
+  visit.target = null;
+  kip.cleaning = false;
+  if (visit.scene) return updateSignalScene(game, visit.scene, game.controls, dt);
 
   visit.time += dt;
   if (visit.hint && visit.time >= STORY.hintDelay) {
@@ -127,16 +145,18 @@ export function updateStory(game: Game, dt: number): void {
     kip.y = visit.ledge.y;
     kip.vx = kip.vy = 0;
     game.say(TEXT.fell, 3);
+    game.emit('fall');
+    game.fx.bump(EFFECTS.shakeFall);
   }
 
-  kip.prompt = null;
-  visit.target = null;
   for (const o of game.objs) {
     interact(game, o, dt);
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
+    if (visit.scene) return;
   }
 
   if (kip.charge <= 0) {
+    if (!kip.dead) game.emit('shutdown');
     kip.dead = true;
     visit.deadT += dt;
     if (visit.deadT >= STORY.shutdownDelay) {
@@ -181,10 +201,12 @@ function interact(game: Game, o: Obj, dt: number): void {
         o.wasNear = true;
         if (!o.done) {
           o.done = true;
+          game.emit('charger');
           charge(kip, BATTERY.chargerBonus);
           game.say(TEXT.charger, 4);
           if (game.task === 'reachCharger') setTask(game, 'climbStairs');
         }
+        game.charging = kip.charge < kip.cap - BATTERY.fullMargin;
         charge(kip, BATTERY.chargerRate * dt);
         if (arrived) {
           save.checkpoint = { area: save.area, x: o.x };
@@ -202,6 +224,7 @@ function interact(game: Game, o: Obj, dt: number): void {
       if (near(game, o, REACH.use)) {
         showPrompt(game, o, 'read');
         if (act) {
+          game.emit('read');
           game.say(TEXT[o.text], 6);
           resolve(game, o);
         }
@@ -215,6 +238,7 @@ function interact(game: Game, o: Obj, dt: number): void {
           o.done = true;
           drain(kip, DRAIN.voiceLog);
           if (!save.flags.logsHeard.includes(o.text)) save.flags.logsHeard.push(o.text);
+          game.emit('read');
           game.say(TEXT[o.text], 7);
           resolve(game, o);
         }
@@ -222,9 +246,25 @@ function interact(game: Game, o: Obj, dt: number): void {
       break;
 
     case 'sealed':
-      if (!o.done && near(game, o, REACH.sealed)) {
-        o.done = true; // for this visit only: the room itself is not resolved
-        game.say(TEXT.f3_sealed, 5);
+      if (!save.upgrades.thruster) {
+        if (!o.wasNear && near(game, o, REACH.sealed)) {
+          o.wasNear = true;
+          game.say(TEXT.f3_sealed, 5);
+        }
+      } else if (kip.ground && Math.abs(kip.y + kip.h - o.floor) < 0.1 && near(game, o, REACH.use)) {
+        showPrompt(game, o, o.done ? 'read' : 'open');
+        if (!act) break;
+        if (o.done) {
+          game.emit('read');
+          game.say(TEXT[o.text], 6);
+        } else {
+          o.done = true;
+          charge(kip, BATTERY.cell);
+          game.emit('open');
+          game.emit('cell');
+          game.say(sealedOpened, 9);
+          resolve(game, o);
+        }
       }
       break;
 
@@ -237,20 +277,22 @@ function interact(game: Game, o: Obj, dt: number): void {
       if (!o.done && near(game, o, REACH.panel)) {
         showPrompt(game, o, 'clean');
         if (controls.held('act')) {
+          const strokes = Math.floor(kip.holdE / EFFECTS.brushEvery);
           kip.holdE += dt;
+          kip.cleaning = true;
+          if (Math.floor(kip.holdE / EFFECTS.brushEvery) !== strokes) game.emit('brush');
           if (kip.holdE > STORY.panelHold) {
             o.done = true;
-            o.pingT = 0;
-            setTask(game, 'findSource');
-            game.say(TEXT.panel_clean, 8);
-            game.hooks.ping?.();
+            kip.cleaning = false;
+            game.save.task = 'findSource'; // the HUD follows during the scene
             resolve(game, o);
+            startSignalScene(game, o);
           }
         } else {
           kip.holdE = Math.max(0, kip.holdE - dt * STORY.panelDecay);
         }
       } else kip.holdE = 0;
-      if (o.pingT !== null) o.pingT += dt;
+      if (o.done && !game.visit.scene) repeatPing(game, o, dt);
       break;
 
     case 'exit': {
@@ -289,10 +331,12 @@ function robotChoice(game: Game, o: Obj, who: 'cleaner' | 'crew'): void {
     } else {
       charge(kip, BATTERY.crewCharge);
     }
+    game.emit('strip');
     game.say(TEXT[`${who}_strip`], who === 'cleaner' ? 5 : 4);
     resolve(game, o, 'strip');
   } else if (controls.pressed('alt')) {
     o.done = true;
+    game.emit('leave');
     game.say(TEXT[`${who}_leave`], 4);
     resolve(game, o, 'leave');
   }

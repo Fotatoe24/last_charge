@@ -39,6 +39,8 @@ export const TEXT = {
   f3_tasklog: 'TASK LOG: “SYNC LINK: missing.” Something Kip used to have.',
   f3_sealed: 'A sealed room, high above. Too far to hop. Come back with a thruster.',
 
+  f3_crew: 'CREW LOG: “Crew K1–K4: rooftop array, tower 7. K1P sent for repair.”',
+
   // Choices
   cleaner_strip: '+25% battery capacity. It feels wrong. And necessary.',
   cleaner_leave: 'You straighten its brush and move on.',
@@ -48,8 +50,9 @@ export const TEXT = {
   // Events
   charger: 'Charger: save point. Stand still here until the battery is full.',
   fell: 'Kip fell a floor and climbed back up. −3% battery.',
-  panel_clean:
-    'Panel 14: clean. Then, on the old work radio: a faint repeating ping from the north. Something else is still running.',
+  panel_clean: 'Panel 14: clean.',
+  signal:
+    'Then, on the old work radio: a faint repeating ping from the north. Something else is still running.',
   panel_dirty: 'Not yet. Panel 14 still needs cleaning.',
 
   // Endless
@@ -58,6 +61,8 @@ export const TEXT = {
   thruster_online: 'THRUSTER ONLINE. Press jump again in the air and hold it. Burns 14% a second.',
 } as const;
 export type TextId = keyof typeof TEXT;
+
+export const sealedOpened = `The door gives way. A battery cell: +14% charge. ${TEXT.f3_crew}`;
 
 export const resumed = (pct: number) => `Back online. Battery ${pct}%.`;
 
@@ -73,6 +78,7 @@ export interface Prompt {
 }
 export const PROMPTS = {
   read: { options: [{ key: 'E', text: 'read' }] },
+  open: { options: [{ key: 'E', text: 'force the door' }] },
   play: { options: [{ key: 'E', text: 'play voice log (−2%)' }] },
   clean: { options: [{ key: 'E', text: 'hold to clean panel 14', hold: true }] },
   cleaner: {

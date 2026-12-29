@@ -42,6 +42,7 @@ export const BATTERY = {
   rebootCharge: 30,
   chargerBonus: 20,
   chargerRate: 45,
+  fullMargin: 0.5, // this close to capacity counts as full, so the charging hum stops
   leaveWarning: 0.6, // warn when leaving a charger below this fraction
   cell: 14,
   cleanerCapacity: 25,
@@ -72,7 +73,43 @@ export const STORY = {
   fallMargin: 1, // tiles below the screen before a fall counts
 } as const;
 
-export const LIGHT = { base: 2.2, perCharge: 4 } as const;
+export const LIGHT = {
+  base: 2.2,
+  perCharge: 4,
+  softEdge: 1.2, // the light is half gone at the listed radius and ends a little past it
+} as const;
+
+/** The signal scene on the roof, in seconds from the moment panel 14 is clean. */
+export const SIGNAL = {
+  pingAt: 1.4,
+  messageAt: 3.2,
+  length: 5.5,
+  skipAfter: 0.6,
+  barTime: 0.5,
+  lookAhead: 3, // tiles the camera drifts north
+  beeps: [0, 0.5, 1],
+  ringLife: 1.6,
+  repeatEvery: 7,
+} as const;
+
+export const EFFECTS = {
+  landMin: 3, // softer landings than this make no sound or dust
+  landMax: 22,
+  shakeFrom: 18, // landing speed that shakes the screen (a normal hop lands at about 15)
+  shakeLand: 0.35,
+  shakeFall: 0.6,
+  shakeDecay: 1.8,
+  shakePixels: 14,
+  hopStretch: 0.13,
+  landSquash: 0.2,
+  squashRecover: 0.00002, // squash × this^dt
+  slumpTime: 0.7,
+  maxDust: 24,
+  dustLife: 0.45,
+  brushEvery: 0.24,
+} as const;
+
+export const AUDIO = { master: 0.7, hum: 0.09, jet: 0.22, lowBatteryEvery: 1.4 } as const;
 
 export const CAMERA = { anchor: 0.42, follow: 6 } as const;
 

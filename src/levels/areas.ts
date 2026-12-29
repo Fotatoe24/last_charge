@@ -31,7 +31,7 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
   b1_storage: { hint: 'b1_hint' },
   f1_offices: { texts: { N1: 'f1_note' } },
   f2_break: { texts: { T1: 'f2_arceo' } },
-  f3_server: { texts: { L1: 'f3_tasklog' }, secrets: [{ marker: 'Z1', needs: 'thruster' }] },
+  f3_server: { texts: { L1: 'f3_tasklog', Z1: 'f3_crew' }, secrets: [{ marker: 'Z1', needs: 'thruster' }] },
 };
 
 const files = import.meta.glob<string>('./*.txt', { query: '?raw', import: 'default', eager: true });

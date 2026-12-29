@@ -8,7 +8,7 @@ export interface LogEntry {
   text: string;
 }
 
-const KIND_OF: Record<string, LogEntry['kind']> = { N: 'note', L: 'log', T: 'terminal' };
+const KIND_OF: Record<string, LogEntry['kind']> = { N: 'note', L: 'log', T: 'terminal', Z: 'log' };
 
 /** Everything the player has read, heard and decided, in the order of the route. */
 export function collectLogs(save: SaveData): LogEntry[] {

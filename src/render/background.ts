@@ -103,7 +103,7 @@ export function drawBackground(v: View, world: World): void {
       rr(ctx, sx(v, x), 3 * TS, 1.6 * TS, 7 * TS, 6, '#22252c', P.out, 3);
       for (let y = 3.3; y < 9.7; y += 0.6) {
         rr(ctx, sx(v, x) + 8, y * TS, 1.6 * TS - 16, 0.45 * TS, 3, '#2a2e36');
-        ctx.fillStyle = Math.floor(v.time * 2 + x + y * 3) % 7 === 0 ? '#ff5a4e' : '#3a3f48';
+        ctx.fillStyle = Math.floor((v.calm ? 0 : v.time * 2) + x + y * 3) % 7 === 0 ? '#ff5a4e' : '#3a3f48';
         ctx.beginPath();
         ctx.arc(sx(v, x) + 18, y * TS + 13, 3, 0, 7);
         ctx.fill();
@@ -134,7 +134,7 @@ export function drawBackground(v: View, world: World): void {
     ctx.moveTo(x, TS);
     ctx.lineTo(x, 1.6 * TS);
     ctx.stroke();
-    const on = l.on && Math.sin(v.time * 13 + l.x) > -0.6;
+    const on = l.on && (v.calm || Math.sin(v.time * 13 + l.x) > -0.6);
     if (on) {
       ctx.fillStyle = 'rgba(255,230,160,.07)';
       ctx.beginPath();

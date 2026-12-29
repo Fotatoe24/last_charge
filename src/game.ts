@@ -1,8 +1,9 @@
 import { followCamera } from './core/camera';
-import type { Controls } from './core/input';
+import type { Sound } from './core/audio';
+import { Controls } from './core/input';
 import { emptySave, type SaveData } from './core/save';
-import { BATTERY, DRAIN, FADE_RATE, STORY } from './core/tuning';
-import { createKip, updateKip, type Kip } from './entities/kip';
+import { AUDIO, BATTERY, DRAIN, EFFECTS, FADE_RATE, SIGNAL, STORY } from './core/tuning';
+import { createKip, updateKip, type Kip, type KipEvents } from './entities/kip';
 import { createObject, type Obj } from './entities/objects';
 import type { AreaId } from './levels/areas';
 import { enterEndless, recordBest, updateEndless, type EndlessState } from './modes/endless';
@@ -16,6 +17,8 @@ import {
   type Visit,
 } from './modes/story';
 import type { TaskId } from './story/dialogue';
+import { fraction } from './systems/battery';
+import { Effects } from './systems/effects';
 import type { World } from './world/world';
 
 export type Mode = 'menu' | 'story' | 'endless' | 'paused' | 'ended';
@@ -29,11 +32,13 @@ export interface Ending {
 /** Side effects the game asks for. The browser supplies them; tests can leave them out. */
 export interface GameHooks {
   ended?(ending: Ending): void;
-  ping?(): void;
+  sound?(sound: Sound, strength: number): void;
   save?(save: SaveData): void;
 }
 
 const BACKDROP_WIDTH = 40;
+const HANDS_OFF = new Controls(); // used while a scene plays
+const NO_DRAIN = { idle: 0, walk: 0 };
 
 /** The whole game state. Has no DOM or canvas access, so it also runs in Node. */
 export class Game {
@@ -49,6 +54,19 @@ export class Game {
   fade = 0;
   task: TaskId = 'reachCharger';
   msg = { text: '', t: 0 };
+  charging = false; // standing at a working charger
+  readonly fx = new Effects();
+  private beepT = 0;
+  private readonly kipEvents: KipEvents = {
+    step: () => this.emit('step'),
+    hop: () => this.emit('hop'),
+    land: (speed) => {
+      const strength = Math.min(1, speed / EFFECTS.landMax);
+      this.emit('land', strength);
+      this.fx.puff(this.kip.x + this.kip.w / 2, this.kip.y + this.kip.h, strength);
+      if (speed > EFFECTS.shakeFrom) this.fx.bump(EFFECTS.shakeLand);
+    },
+  };
 
   constructor(
     readonly controls: Controls,
@@ -67,6 +85,10 @@ export class Game {
 
   say(text: string, seconds: number): void {
     this.msg = { text, t: seconds };
+  }
+
+  emit(sound: Sound, strength = 1): void {
+    this.hooks.sound?.(sound, strength);
   }
 
   /** Writes the save. During a story it first takes over Kip's battery. */
@@ -111,6 +133,8 @@ export class Game {
       deco: null,
       get: (x, y) => (y >= floor || x === 0 || x >= BACKDROP_WIDTH - 1 ? '#' : '.'),
     };
+    this.fx.clear();
+    this.charging = false;
     this.objs = [createObject('menu.C1', { kind: 'charger' }, 14, floor)];
     this.kip = createKip(9, floor, 62, BATTERY.startCapacity);
     this.kip.ground = true;
@@ -151,15 +175,35 @@ export class Game {
     if (this.msg.t > 0) this.msg.t -= dt;
     this.fade = Math.max(0, this.fade - dt * FADE_RATE);
 
+    this.fx.update(dt);
+    this.charging = false;
+
     if (this.mode === 'story') {
-      updateKip(this.kip, this.controls, this.world, { canBoost: false, drain: DRAIN.story }, dt);
+      const scene = this.visit.scene !== null;
+      const rules = {
+        canBoost: this.save.upgrades.thruster,
+        drain: scene ? NO_DRAIN : DRAIN.story,
+      };
+      updateKip(this.kip, scene ? HANDS_OFF : this.controls, this.world, rules, this.kipEvents, dt);
       updateStory(this, dt);
     } else if (this.mode === 'endless') {
       const canBoost = this.endless!.unlocked;
-      updateKip(this.kip, this.controls, this.world, { canBoost, drain: DRAIN.endless }, dt);
+      updateKip(this.kip, this.controls, this.world, { canBoost, drain: DRAIN.endless }, this.kipEvents, dt);
       updateEndless(this, dt);
     }
-    if (this.playing) this.cam = followCamera(this.cam, this.kip.x, this.world.width, dt);
+    if (this.playing) {
+      const look = this.visit.scene ? SIGNAL.lookAhead : 0;
+      this.cam = followCamera(this.cam, this.kip.x, this.world.width, dt, look);
+      this.warnLowBattery(dt);
+    }
     this.controls.endStep();
+  }
+
+  private warnLowBattery(dt: number): void {
+    this.beepT -= dt;
+    const low = fraction(this.kip) < BATTERY.critical && !this.kip.dead && !this.charging;
+    if (!low || this.beepT > 0) return;
+    this.beepT = AUDIO.lowBatteryEvery;
+    this.emit('lowBattery');
   }
 }

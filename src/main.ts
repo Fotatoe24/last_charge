@@ -1,21 +1,26 @@
 import './ui/style.css';
-import { playPing } from './core/audio';
+import { GameAudio } from './core/audio';
 import { bindKeyboard, Controls, createGamepadPoller } from './core/input';
 import { startLoop } from './core/loop';
 import { loadSave, writeSave } from './core/save';
 import { Game, type GameHooks } from './game';
 import { render } from './render/render';
+import { fraction } from './systems/battery';
 import { createScreens } from './ui/screens';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const ctx = canvas.getContext('2d')!;
 
 const coarse = matchMedia('(pointer: coarse)');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+const audio = new GameAudio();
+for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => audio.unlock());
 
 const controls = new Controls();
 const hooks: GameHooks = {
   ended: (ending) => screens.showEnding(ending),
-  ping: playPing,
+  sound: (sound, strength) => audio.play(sound, strength),
   save: writeSave,
 };
 const game = new Game(controls, hooks, loadSave());
@@ -33,5 +38,12 @@ startLoop(
     else if (!game.playing) screens.navigate(started);
   },
   (dt) => game.update(dt),
-  () => render(ctx, game, coarse.matches),
+  () => {
+    render(ctx, game, { touch: coarse.matches, calm: reducedMotion.matches });
+    audio.setLoops({
+      charging: game.playing && game.charging,
+      charge: fraction(game.kip),
+      boosting: game.playing && game.kip.boosting,
+    });
+  },
 );

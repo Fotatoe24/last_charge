@@ -26,3 +26,13 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **The map** moved from the title to the pause menu, as in the brief. Travel starts at the area's entrance with Kip's current charge, so it cannot be used to refill. The task stays the one from the furthest area.
 - **Logs** are worked out from the save (`resolved` plus `areas.ts`), so nothing extra is stored. Notes appear once read.
 - **Quitting an Endless run** from the pause menu still counts its distance.
+
+## M3
+
+- **Signal scene:** panel 14 starts a 5.5 s scene with cinema bars. It costs no battery, can be skipped with E or jump, and progress is saved before it starts. The brief's text is split in two so the ping falls between the halves.
+- **The ping repeats faintly** every 7 s while Kip stays on the roof.
+- **Sealed room:** it opens with E from the ledge, gives a battery cell (+14) once, and its crew log can be read again.
+- **Thruster in story mode** already works if a save has the upgrade. Nothing gives it until M4.
+- **Reduced motion** follows the system setting. It stops screen shake, flickering lamps and server lights, the thruster flame's flicker and the low-battery blink. Settings gets its own switch in M10.
+- **Volume** has no in-game control until Settings (M10).
+- **Kip's extra animations** from the art section (squash, dust, shutdown slump, brush) are part of this milestone, since it polishes Act 1.

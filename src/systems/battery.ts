@@ -19,7 +19,7 @@ export type Level = 'high' | 'mid' | 'low';
 export function level(pct: number): Level {
   return pct > BATTERY.high ? 'high' : pct > BATTERY.low ? 'mid' : 'low';
 }
-/** True on the "off" half of the blink that warns of a nearly empty battery. */
-export function blinkedOff(pct: number, time: number): boolean {
-  return pct < BATTERY.critical && Math.floor(time * 3) % 2 === 0;
+/** Steady when `calm` (reduced motion). True on the "off" half of the blink that warns of a nearly empty battery. */
+export function blinkedOff(pct: number, time: number, calm = false): boolean {
+  return !calm && pct < BATTERY.critical && Math.floor(time * 3) % 2 === 0;
 }

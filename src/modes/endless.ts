@@ -3,6 +3,7 @@ import { BATTERY, ENDLESS as T, STORY, VIEW, VIEW_COLS } from '../core/tuning';
 import { createKip } from '../entities/kip';
 import type { Game } from '../game';
 import { SCREENS, TEXT } from '../story/dialogue';
+import { newVisit } from './story';
 import { charge } from '../systems/battery';
 
 export interface EndlessState {
@@ -88,6 +89,8 @@ export function enterEndless(game: Game, seed: number): void {
     get: (x, y) => E.cols[x]?.[y] ?? '.',
   };
   game.objs = [];
+  game.visit = newVisit();
+  game.fx.clear();
   game.kip = createKip(T.spawnX, STORY.floorRow, BATTERY.endlessStart, BATTERY.startCapacity);
   game.task = 'endless';
   game.cam = 0;
@@ -113,18 +116,26 @@ export function updateEndless(game: Game, dt: number): void {
     if (!c.taken && Math.abs(midX - c.x) < T.cellReach.x && Math.abs(midY - c.y) < T.cellReach.y) {
       c.taken = true;
       charge(k, BATTERY.cell);
+      game.emit('cell');
     }
   }
   for (const c of E.chargers) {
     if (!c.used && k.ground && Math.abs(midX - (c.x + 0.5)) < T.chargerReach) {
       c.used = true;
       charge(k, T.chargerCharge);
+      game.emit('charger');
       game.say(TEXT.endless_charger, 2);
     }
   }
 
-  if (k.y > VIEW.rows + STORY.fallMargin) return endRun(game, SCREENS.fellTitle, metres);
-  if (k.charge <= 0) k.dead = true;
+  if (k.y > VIEW.rows + STORY.fallMargin) {
+    game.emit('fall');
+    return endRun(game, SCREENS.fellTitle, metres);
+  }
+  if (k.charge <= 0 && !k.dead) {
+    k.dead = true;
+    game.emit('shutdown');
+  }
   if (k.dead) {
     E.deadT += dt;
     if (E.deadT >= STORY.shutdownDelay) endRun(game, SCREENS.powerTitle, metres);

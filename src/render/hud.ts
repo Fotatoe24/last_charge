@@ -3,11 +3,34 @@ import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { HUD, PROMPTS, TASKS, type Prompt } from '../story/dialogue';
 import { blinkedOff, fraction, level } from '../systems/battery';
+import { barsShown } from '../systems/signal';
 import { H, LEVEL_COLOR, P, rr, sx, TS, W, type Ctx, type View } from './draw';
 
 export function drawHUD(v: View, game: Game): void {
   const { ctx } = v;
-  const { msg, fade, world, endless } = game;
+  const { fade } = game;
+  const { scene } = game.visit;
+  if (scene) drawBars(ctx, barsShown(scene));
+  else drawStatus(v, game);
+  drawPrompt(v, game);
+  drawMessage(v, game.msg);
+  if (fade > 0) {
+    ctx.fillStyle = 'rgba(11,12,16,' + fade + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+/** Black bars above and below while a scene plays. */
+function drawBars(ctx: Ctx, shown: number): void {
+  const h = 64 * shown;
+  ctx.fillStyle = '#0b0c10';
+  ctx.fillRect(0, 0, W, h);
+  ctx.fillRect(0, H - h, W, h);
+}
+
+function drawStatus(v: View, game: Game): void {
+  const { ctx } = v;
+  const { world, endless } = game;
   const run = world.theme === 'endless' ? endless : null;
   const k = game.kip,
     pct = fraction(k);
@@ -15,7 +38,7 @@ export function drawHUD(v: View, game: Game): void {
   rr(ctx, 40, 38, 170, 32, 7, '#20232a', '#4a5060', 2);
   rr(ctx, 210, 46, 8, 16, 3, '#4a5060');
   const col = LEVEL_COLOR[level(pct)];
-  if (!blinkedOff(pct, v.time)) rr(ctx, 44, 42, Math.max(0, 162 * pct), 24, 5, col);
+  if (!blinkedOff(pct, v.time, v.calm)) rr(ctx, 44, 42, Math.max(0, 162 * pct), 24, 5, col);
   ctx.fillStyle = '#eef0f3';
   ctx.font = '700 26px "Chakra Petch", sans-serif';
   ctx.textAlign = 'left';
@@ -37,12 +60,6 @@ export function drawHUD(v: View, game: Game): void {
     ctx.font = '600 15px Inter, sans-serif';
     ctx.fillStyle = '#ffb648';
     ctx.fillText(HUD.thruster, W - 30, 98);
-  }
-  drawPrompt(v, game);
-  drawMessage(v, msg);
-  if (fade > 0) {
-    ctx.fillStyle = 'rgba(11,12,16,' + fade + ')';
-    ctx.fillRect(0, 0, W, H);
   }
 }
 

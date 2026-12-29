@@ -1,15 +1,15 @@
 import { BATTERY } from '../core/tuning';
 import { isWalking, type Kip } from '../entities/kip';
 import { blinkedOff, fraction, level } from '../systems/battery';
-import { LEVEL_COLOR, P, rr, sx, TS, type View } from './draw';
+import { LEVEL_COLOR, P, rr, sx, TS, type Ctx, type View } from './draw';
 
 export function drawKip(v: View, k: Kip): void {
   const { ctx } = v;
   const t = TS;
   const walking = isWalking(k);
-  const bob = walking ? Math.abs(Math.sin(k.walkT * Math.PI)) * 0.05 : Math.sin(v.time * 2.2) * 0.012;
-  const px = sx(v, k.x),
-    py = (k.y - bob) * t;
+  const awake = 1 - k.slump;
+  const bob = walking ? Math.abs(Math.sin(k.walkT * Math.PI)) * 0.05 : Math.sin(v.time * 2.2) * 0.012 * awake;
+  const px = sx(v, k.x);
   const pct = fraction(k);
   // shadow
   if (k.ground) {
@@ -19,32 +19,37 @@ export function drawKip(v: View, k: Kip): void {
     ctx.fill();
   }
   ctx.save();
-  ctx.translate(px + 0.5 * t, py);
-  ctx.scale(k.face, 1);
-  ctx.translate(-0.5 * t, 0);
+  // Squash and slump around the feet.
+  const tall = 1 + k.squash - 0.07 * k.slump;
+  ctx.translate(px + 0.5 * t, (k.y + k.h - bob) * t);
+  ctx.scale(k.face * (1 - k.squash * 0.7), tall);
+  ctx.rotate(0.05 * k.slump);
+  ctx.translate(-0.5 * t, -k.h * t);
   const lw = 3;
   // thruster flame
   if (k.boosting) {
-    ctx.fillStyle = Math.random() < 0.5 ? '#ffb648' : '#ffe8a0';
+    ctx.fillStyle = v.calm || Math.random() < 0.5 ? '#ffb648' : '#ffe8a0';
     ctx.beginPath();
     ctx.moveTo(-0.32 * t, 1.02 * t);
     ctx.lineTo(-0.08 * t, 1.02 * t);
-    ctx.lineTo(-0.2 * t, (1.5 + Math.random() * 0.35) * t);
+    ctx.lineTo(-0.2 * t, (1.5 + (v.calm ? 0.2 : Math.random() * 0.35)) * t);
     ctx.fill();
   }
-  // antenna
+  // antenna, drooping backwards when Kip shuts down
+  const tipX = (-0.27 - 0.32 * k.slump) * t,
+    tipY = (-0.5 + 0.55 * k.slump) * t;
   ctx.strokeStyle = P.out;
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(-0.15 * t, 0.3 * t);
-  ctx.lineTo(-0.27 * t, -0.45 * t);
+  ctx.quadraticCurveTo((-0.21 - 0.12 * k.slump) * t, (-0.08 - 0.15 * k.slump) * t, tipX, tipY + 0.05 * t);
   ctx.stroke();
   ctx.save();
   ctx.shadowColor = P.teal;
-  ctx.shadowBlur = 12;
-  ctx.fillStyle = P.teal;
+  ctx.shadowBlur = 12 * awake;
+  ctx.fillStyle = k.slump > 0.8 ? '#3a3f48' : P.teal;
   ctx.beginPath();
-  ctx.arc(-0.27 * t, -0.5 * t, 0.07 * t, 0, 7);
+  ctx.arc(tipX, tipY, 0.07 * t, 0, 7);
   ctx.fill();
   ctx.restore();
   // legs/boots
@@ -66,7 +71,7 @@ export function drawKip(v: View, k: Kip): void {
   rr(ctx, -0.27 * t, 0.36 * t, 0.24 * t, 0.46 * t, 4, '#20232a');
   const segCol = LEVEL_COLOR[level(pct)];
   const lit = Math.ceil(pct * 5 - 0.0001);
-  const flash = blinkedOff(pct, v.time);
+  const flash = blinkedOff(pct, v.time, v.calm);
   for (let i = 0; i < 5; i++) {
     const on = 4 - i < lit && !(flash && i === 4);
     rr(ctx, -0.24 * t, (0.39 + i * 0.085) * t, 0.18 * t, 0.065 * t, 2, on ? segCol : '#3a3f48');
@@ -89,7 +94,7 @@ export function drawKip(v: View, k: Kip): void {
   const br = pct > BATTERY.low ? 1 : 0.25 + pct * 3;
   const eh = k.blink < 0 ? 0.015 : 0.055;
   ctx.save();
-  ctx.globalAlpha = br;
+  ctx.globalAlpha = br * awake;
   ctx.shadowColor = P.eye;
   ctx.shadowBlur = 10;
   ctx.fillStyle = P.eye;
@@ -113,11 +118,30 @@ export function drawKip(v: View, k: Kip): void {
   ctx.arc(0.24 * t, 0.36 * t, 0.07 * t, 0, 7);
   ctx.fill();
   // arm pod + brush
+  if (k.cleaning) {
+    drawBrushArm(ctx, v.time);
+    ctx.restore();
+    return;
+  }
   const swing = walking ? Math.sin(k.walkT * Math.PI) * 0.05 : 0;
   rr(ctx, (0.12 + swing) * t, 0.7 * t, 0.3 * t, 0.44 * t, 0.14 * t, P.kip, P.out, lw);
   ctx.fillStyle = P.dark;
   ctx.fillRect((0.17 + swing) * t, 1.14 * t, 0.26 * t, 0.06 * t);
   ctx.fillStyle = '#78b0c4';
   for (let i = 0; i < 4; i++) ctx.fillRect((0.19 + swing + i * 0.06) * t, 1.2 * t, 3, 0.06 * t);
+  ctx.restore();
+}
+
+/** The arm reaching out and sweeping the brush over a panel. */
+function drawBrushArm(ctx: Ctx, time: number): void {
+  const t = TS;
+  ctx.save();
+  ctx.translate(0.3 * t, 0.86 * t);
+  ctx.rotate(-2 + Math.sin(time * 13) * 0.25);
+  rr(ctx, -0.13 * t, -0.13 * t, 0.26 * t, 0.78 * t, 0.13 * t, P.kip, P.out, 3);
+  ctx.fillStyle = P.dark;
+  ctx.fillRect(-0.18 * t, 0.63 * t, 0.36 * t, 0.08 * t);
+  ctx.fillStyle = '#78b0c4';
+  for (let i = 0; i < 5; i++) ctx.fillRect((-0.17 + i * 0.075) * t, 0.71 * t, 3, 0.1 * t);
   ctx.restore();
 }

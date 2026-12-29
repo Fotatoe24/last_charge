@@ -8,6 +8,7 @@ export interface View {
   ctx: Ctx;
   cam: number;
   time: number;
+  calm: boolean; // reduced motion: no shake, no flicker
   touch: boolean; // touch screen: bigger text, kept clear of the buttons
 }
 
