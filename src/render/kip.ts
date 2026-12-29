@@ -1,0 +1,123 @@
+import { BATTERY } from '../core/tuning';
+import { isWalking, type Kip } from '../entities/kip';
+import { blinkedOff, fraction, level } from '../systems/battery';
+import { LEVEL_COLOR, P, rr, sx, TS, type View } from './draw';
+
+export function drawKip(v: View, k: Kip): void {
+  const { ctx } = v;
+  const t = TS;
+  const walking = isWalking(k);
+  const bob = walking ? Math.abs(Math.sin(k.walkT * Math.PI)) * 0.05 : Math.sin(v.time * 2.2) * 0.012;
+  const px = sx(v, k.x),
+    py = (k.y - bob) * t;
+  const pct = fraction(k);
+  // shadow
+  if (k.ground) {
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    ctx.beginPath();
+    ctx.ellipse(px + 0.5 * t, (k.y + k.h) * t, 0.75 * t, 0.1 * t, 0, 0, 7);
+    ctx.fill();
+  }
+  ctx.save();
+  ctx.translate(px + 0.5 * t, py);
+  ctx.scale(k.face, 1);
+  ctx.translate(-0.5 * t, 0);
+  const lw = 3;
+  // thruster flame
+  if (k.boosting) {
+    ctx.fillStyle = Math.random() < 0.5 ? '#ffb648' : '#ffe8a0';
+    ctx.beginPath();
+    ctx.moveTo(-0.32 * t, 1.02 * t);
+    ctx.lineTo(-0.08 * t, 1.02 * t);
+    ctx.lineTo(-0.2 * t, (1.5 + Math.random() * 0.35) * t);
+    ctx.fill();
+  }
+  // antenna
+  ctx.strokeStyle = P.out;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-0.15 * t, 0.3 * t);
+  ctx.lineTo(-0.27 * t, -0.45 * t);
+  ctx.stroke();
+  ctx.save();
+  ctx.shadowColor = P.teal;
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = P.teal;
+  ctx.beginPath();
+  ctx.arc(-0.27 * t, -0.5 * t, 0.07 * t, 0, 7);
+  ctx.fill();
+  ctx.restore();
+  // legs/boots
+  const s1 = walking ? Math.max(0, Math.sin(k.walkT * Math.PI)) * 0.1 : 0,
+    s2 = walking ? Math.max(0, -Math.sin(k.walkT * Math.PI)) * 0.1 : 0;
+  const airLift = k.ground ? 0 : 0.06;
+  rr(ctx, 0.14 * t, (1.36 - s2 - airLift) * t, 0.34 * t, 0.28 * t, 6, P.bootSh, P.out, lw);
+  rr(ctx, 0.55 * t, (1.36 - s1 - airLift) * t, 0.34 * t, 0.28 * t, 6, P.boot, P.out, lw);
+  ctx.fillStyle = P.dark;
+  ctx.fillRect(0.12 * t, (1.6 - s2 - airLift) * t, 0.38 * t, 0.1 * t);
+  ctx.fillRect(0.53 * t, (1.6 - s1 - airLift) * t, 0.38 * t, 0.1 * t);
+  ctx.fillStyle = P.dark;
+  ctx.fillRect(0.18 * t, 1.28 * t, 0.66 * t, 0.1 * t);
+  // backpack
+  rr(ctx, -0.33 * t, 0.3 * t, 0.36 * t, 0.82 * t, 7, P.pack, P.out, lw);
+  ctx.fillStyle = P.stripe;
+  ctx.fillRect(-0.31 * t, 0.86 * t, 0.32 * t, 0.06 * t);
+  rr(ctx, -0.3 * t, 0.93 * t, 0.3 * t, 0.17 * t, 4, P.dark);
+  rr(ctx, -0.27 * t, 0.36 * t, 0.24 * t, 0.46 * t, 4, '#20232a');
+  const segCol = LEVEL_COLOR[level(pct)];
+  const lit = Math.ceil(pct * 5 - 0.0001);
+  const flash = blinkedOff(pct, v.time);
+  for (let i = 0; i < 5; i++) {
+    const on = 4 - i < lit && !(flash && i === 4);
+    rr(ctx, -0.24 * t, (0.39 + i * 0.085) * t, 0.18 * t, 0.065 * t, 2, on ? segCol : '#3a3f48');
+  }
+  // body
+  rr(ctx, 0, 0, 1.0 * t, 1.36 * t, 0.3 * t, P.kip, P.out, lw);
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(0, 0, 1.0 * t, 1.36 * t, 0.3 * t);
+  ctx.clip();
+  ctx.fillStyle = P.kipSh;
+  ctx.fillRect(0, 1.05 * t, 1.0 * t, 0.35 * t);
+  ctx.fillStyle = P.kipHi;
+  ctx.fillRect(0.12 * t, 0.05 * t, 0.6 * t, 0.06 * t);
+  ctx.restore();
+  rr(ctx, 0, 0, 1.0 * t, 1.36 * t, 0.3 * t, null, P.out, lw);
+  // screen face
+  rr(ctx, 0.46 * t, 0.17 * t, 0.52 * t, 0.66 * t, 0.13 * t, P.kipHi, P.out, 2);
+  rr(ctx, 0.5 * t, 0.21 * t, 0.44 * t, 0.58 * t, 0.1 * t, P.screen);
+  const br = pct > BATTERY.low ? 1 : 0.25 + pct * 3;
+  const eh = k.blink < 0 ? 0.015 : 0.055;
+  ctx.save();
+  ctx.globalAlpha = br;
+  ctx.shadowColor = P.eye;
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = P.eye;
+  ctx.beginPath();
+  ctx.ellipse(0.62 * t, 0.48 * t, 0.05 * t, eh * t, 0, 0, 7);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(0.82 * t, 0.48 * t, 0.05 * t, eh * t, 0, 0, 7);
+  ctx.fill();
+  ctx.restore();
+  // side camera
+  ctx.fillStyle = P.kip;
+  ctx.strokeStyle = P.out;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0.24 * t, 0.36 * t, 0.13 * t, 0, 7);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#20232a';
+  ctx.beginPath();
+  ctx.arc(0.24 * t, 0.36 * t, 0.07 * t, 0, 7);
+  ctx.fill();
+  // arm pod + brush
+  const swing = walking ? Math.sin(k.walkT * Math.PI) * 0.05 : 0;
+  rr(ctx, (0.12 + swing) * t, 0.7 * t, 0.3 * t, 0.44 * t, 0.14 * t, P.kip, P.out, lw);
+  ctx.fillStyle = P.dark;
+  ctx.fillRect((0.17 + swing) * t, 1.14 * t, 0.26 * t, 0.06 * t);
+  ctx.fillStyle = '#78b0c4';
+  for (let i = 0; i < 4; i++) ctx.fillRect((0.19 + swing + i * 0.06) * t, 1.2 * t, 3, 0.06 * t);
+  ctx.restore();
+}

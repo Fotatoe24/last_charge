@@ -1,0 +1,79 @@
+import { VIEW } from '../core/tuning';
+
+export const { width: W, height: H, tile: TS, rows: ROWS } = VIEW;
+
+export type Ctx = CanvasRenderingContext2D;
+/** What draw functions need to place things on screen. */
+export interface View {
+  ctx: Ctx;
+  cam: number;
+  time: number;
+}
+
+export const P = {
+  out: '#1e2026',
+  kip: '#f0a03e',
+  kipSh: '#d4802a',
+  kipHi: '#fac880',
+  boot: '#de623c',
+  bootSh: '#b84a2c',
+  pack: '#e8e4da',
+  stripe: '#d64034',
+  screen: '#181a1f',
+  eye: '#ffe8a0',
+  teal: '#50e2c8',
+  amber: '#ffb648',
+  red: '#ff5a4e',
+  dark: '#2c2f37',
+  metal: '#9aa0ae',
+  box: '#966e40',
+  boxD: '#76542e',
+  top: '#747a88',
+  topHi: '#929aa8',
+  fill: '#424752',
+  seam: '#363a44',
+} as const;
+export const LEVEL_COLOR = { high: P.teal, mid: P.amber, low: P.red } as const;
+export const THEME_COLORS = {
+  storage: { wall: '#2f3238', seam: '#272a2f' },
+  office: { wall: '#323846', seam: '#2b303c' },
+  break: { wall: '#3a424e', seam: '#323944' },
+  server: { wall: '#1a1c22', seam: '#15171c' },
+  roof: { wall: '#1e2230', seam: '#1e2230' },
+  endless: { wall: '#221f2e', seam: '#221f2e' },
+} as const;
+
+export const sx = (v: View, x: number) => (x - v.cam) * TS;
+
+export function rr(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  fill?: string | null,
+  stroke?: string,
+  lw = 3,
+): void {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+  }
+}
+
+export function label(ctx: Ctx, t: string, x: number, y: number): void {
+  ctx.font = '600 17px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  const w = ctx.measureText(t).width + 18;
+  rr(ctx, x - w / 2, y - 20, w, 28, 8, 'rgba(14,15,20,.75)');
+  ctx.fillStyle = '#d7dae0';
+  ctx.fillText(t, x, y);
+}

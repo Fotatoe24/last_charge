@@ -1,0 +1,103 @@
+// Every tunable gameplay number lives here. Distances are tiles, times are seconds, charge is percent points.
+
+export const VIEW = { width: 1280, height: 720, tile: 60, rows: 12 } as const;
+export const VIEW_COLS = VIEW.width / VIEW.tile;
+
+export const LOOP = { step: 1 / 120, maxFrame: 0.1 } as const;
+
+export const KIP = {
+  width: 1.0,
+  height: 1.7,
+  accel: 40,
+  maxSpeed: 5.8,
+  friction: 0.0005, // velocity × friction^dt when there is no input
+  stopSpeed: 0.05,
+  walkSpeed: 0.5, // faster than this on the ground counts as walking
+  gravity: 42,
+  maxFall: 22,
+  hopVelocity: -15.5,
+  coyote: 0.09,
+  jumpBuffer: 0.12,
+  strideRate: 2.2,
+  blinkTime: 0.12,
+  blinkMin: 2,
+  blinkSpread: 3,
+} as const;
+
+export const THRUSTER = { accel: 70, maxRise: 7, duration: 0.9 } as const;
+
+export const DRAIN = {
+  hop: 1,
+  thruster: 14,
+  voiceLog: 2,
+  fall: 3,
+  story: { idle: 0.2, walk: 1.6 },
+  endless: { idle: 0.8, walk: 1.4 },
+} as const;
+
+export const BATTERY = {
+  startCapacity: 100,
+  storyStart: 4,
+  endlessStart: 100,
+  rebootCharge: 30,
+  chargerBonus: 20,
+  chargerRate: 45,
+  leaveWarning: 0.6, // warn when leaving a charger below this fraction
+  cell: 14,
+  cleanerCapacity: 25,
+  cleanerCharge: 10,
+  crewCharge: 15,
+  high: 0.6, // teal above, amber below
+  low: 0.25, // red below, eyes dim
+  critical: 0.1, // blinks below
+} as const;
+
+export const REACH = {
+  use: 1.3,
+  charger: 1.2,
+  sealed: 2.5,
+  robot: 1.8,
+  panel: 1.5,
+  exit: 0.3,
+} as const;
+
+export const STORY = {
+  floorRow: 10,
+  panelHold: 1.5,
+  panelDecay: 2,
+  shutdownDelay: 0.9,
+  hintDelay: 5.6,
+  fallMargin: 1, // tiles below the screen before a fall counts
+} as const;
+
+export const LIGHT = { base: 2.2, perCharge: 4 } as const;
+
+export const CAMERA = { anchor: 0.42, follow: 6 } as const;
+
+export const FADE_RATE = 2;
+
+export const ENDLESS = {
+  spawnX: 3,
+  firstLength: 16,
+  lengthMin: 5,
+  lengthSpread: 10,
+  topMin: 6,
+  topMax: 10,
+  gapMin: 2,
+  gapSpread: 2,
+  wideGap: 3, // after a gap this wide the next roof is never higher
+  bigGapChance: 0.3,
+  bigGapExtra: 2,
+  crateChance: 0.35,
+  stackChance: 0.4,
+  cellChance: 0.6,
+  cellHeight: 2.6,
+  chargerEvery: 90,
+  chargerMinLength: 7,
+  chargerCharge: 45,
+  thrusterAt: 250,
+  initialTiles: 60,
+  lookahead: 40,
+  cellReach: { x: 0.9, y: 1.4 },
+  chargerReach: 1.1,
+} as const;
