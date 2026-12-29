@@ -2,7 +2,7 @@
 
 A quiet 2D platformer for the browser. Kip, a small rooftop maintenance robot, wakes up years after the world went silent with 4% battery left. A faint radio signal pings from the far north. Every step costs power.
 
-- **Story:** three acts, thirteen areas, five endings (some hidden) and an epilogue
+- **Story:** three acts, fourteen areas, five endings (some hidden) and an epilogue
 - **Endless:** free runs, and a daily course that is the same for everyone
 
 ## How to play

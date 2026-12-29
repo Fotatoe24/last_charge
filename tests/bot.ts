@@ -1,9 +1,12 @@
 import { Controls, type Action } from '../src/core/input';
 import { emptySave, type SaveData } from '../src/core/save';
-import { DRAIN, LOOP } from '../src/core/tuning';
+import { CRANE, CRUSHER, DRAIN, LOOP, SEARCH } from '../src/core/tuning';
 import { updateKip, type Kip } from '../src/entities/kip';
 import { Game, type Ending } from '../src/game';
 import { conducts, isGrounded, isStormy, touchesFrame } from '../src/systems/lightning';
+import { magnetAt, slabAt } from '../src/systems/scrapyard';
+import { sightAngle } from '../src/systems/searchlight';
+import { stationsOf } from '../src/systems/tuner';
 import { isMetal, isWater } from '../src/world/world';
 
 export interface BotResult {
@@ -134,6 +137,14 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
       continue;
     }
 
+    if (game.visit.tuning) {
+      set(controls, 'act', false);
+      turnDial(game, controls);
+      game.update(LOOP.step);
+      continue;
+    }
+    set(controls, 'left', false);
+
     const charging =
       game.objs.some((o) => o.kind === 'charger' && !o.wet && !o.unpowered && o.wasNear) &&
       k.charge < k.cap - 0.5;
@@ -145,6 +156,7 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
       ['gate', 'rook', 'relay', 'janitor', 'gardener'].includes(k.prompt ?? '') && choice === 'act';
     const needed =
       !!upgrade ||
+      k.prompt === 'tune' ||
       k.prompt === 'insertFuses' ||
       k.prompt === 'callVesper' ||
       k.prompt === 'cableCar' ||
@@ -158,6 +170,9 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
       !!scene ||
       !!talk ||
       !!game.visit.memory ||
+      !!game.visit.lift ||
+      machineAhead(game) ||
+      lightAhead(game) ||
       stormAhead(game);
 
     if (hop && hopT > 0.2 && k.ground) hop = null;
@@ -269,6 +284,45 @@ function* playDuo(game: Game, controls: Controls): Generator<void> {
   yield* hopTo(104, () => kip.ground && kip.y + kip.h < 9.1);
 }
 
+/** Waits in front of a crusher or a crane until there is time to run through. */
+function machineAhead({ kip: k, objs, visit }: Game): boolean {
+  if (!k.ground) return false;
+  const path = Array.from({ length: 27 }, (_, i) => ({
+    t: i / 10,
+    x: k.x + 5.4 * Math.max(0, i / 10 - 0.15),
+  }));
+  return objs.some((o) => {
+    if (o.kind === 'crusher') {
+      const gap = o.x + 0.5 - CRUSHER.half - (k.x + k.w);
+      if (gap < 0 || gap > 1.6) return false;
+      return path.some(({ t, x }) => x < o.x + 2 && slabAt(o, visit.time + t).bottom > o.floor - 2.5);
+    }
+    if (o.kind !== 'crane') return false;
+    const gap = o.x - CRANE.half - k.x;
+    if (gap < 1.6 || gap > 3) return false;
+    return path.some(({ t, x }) => {
+      const magnet = magnetAt(o, visit.time + t);
+      return magnet.on && Math.abs(x + 0.5 - magnet.x) < CRANE.reach + 0.4;
+    });
+  });
+}
+
+/** Stays behind a crate until Rook's lamp has just turned away. */
+function lightAhead(game: Game): boolean {
+  const { kip: k, visit } = game;
+  const rook = game.objs.find((o) => o.kind === 'rook' && !o.done);
+  if (!rook || !k.ground || k.x < rook.x - SEARCH.reach || k.x > rook.x - 4) return false;
+  return sightAngle(game, rook) === null && visit.search.t > 0.5;
+}
+
+/** Turns the dial to the true signal. */
+function turnDial(game: Game, controls: Controls): void {
+  const { lock, dial } = game.visit.tuning!;
+  const off = stationsOf(lock).find((s) => s.real)!.at - dial;
+  set(controls, 'right', off > 0.01);
+  set(controls, 'left', off < -0.01);
+}
+
 /** Runs Endless until `metres`, the end of the run, or the time limit. */
 export function playEndless(seed: number, metres: number, limit = 900) {
   let ending: Ending | null = null;
@@ -323,6 +377,7 @@ export const stationSave = (area = 'station', flags: Flags = {}, syncLink = fals
       syncLink,
       arm: true,
       booster: true,
+      tuner: true,
     },
     flags: { ...save.flags, ...flags },
   };

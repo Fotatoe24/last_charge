@@ -52,6 +52,7 @@ it('every robot with a last task has a summary for each answer', () => {
     switch: ['side', 'ahead'],
     gauge: [],
     guard: [],
+    sorter: [],
   };
   const met = new Set<string>();
   for (const area of AREA_ORDER)
@@ -194,6 +195,7 @@ describe('the two chargers', () => {
 
 it.each([
   ['dam', 'day 1,904'],
+  ['scrapyard', 'UNITS'],
   ['halden', 'CHILDREN NOT PRESENT'],
 ] as const)('the robot in %s only has a status to read', (area, text) => {
   const { game, go, tap } = setup(area);

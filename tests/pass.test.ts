@@ -28,6 +28,7 @@ const start = (heatCoil = false, over: Partial<SaveData> = {}): SaveData => ({
     syncLink: false,
     arm: true,
     booster: true,
+    tuner: true,
   },
   ...over,
 });

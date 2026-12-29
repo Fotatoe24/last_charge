@@ -366,6 +366,8 @@ export class Game {
         visit.memory !== null ||
         visit.talk !== null ||
         visit.swing !== null ||
+        visit.tuning !== null ||
+        visit.lift !== null ||
         visit.ride !== null;
       const handsOff = scene || visit.asVesper;
       this.rules.canBoost = this.save.upgrades.thruster;

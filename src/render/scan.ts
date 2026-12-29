@@ -15,6 +15,8 @@ const PARTS: Partial<Record<Obj['kind'], readonly [half: number, height: number]
   worker: [0.9, 2],
   radioWalker: [0.9, 2.6],
   rook: [3.2, 4.6],
+  lock: [0.7, 2],
+  lure: [0.8, 5],
   relay: [1, 3],
   fuse: [0.6, 1.2],
   junction: [0.8, 1.6],

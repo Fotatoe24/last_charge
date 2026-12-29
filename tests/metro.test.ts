@@ -84,14 +84,14 @@ describe("Kip's glow", () => {
 describe('Rook', () => {
   it('speaks up when Kip comes near, in capital letters', () => {
     const { game, run, place } = setup();
-    place(76, 10);
+    place(90, 10);
     run(0.1);
     expect(game.voice.line?.id).toBe('VO_ROOK_TRAPPED');
     expect(subtitle(voiceLine('VO_ROOK_FREED'))).toBe('Rook: LOAD LIFTED. LOGGED. YOU ARE NOT ON MY LIST.');
   });
   it('is freed by holding E, for 25% charge, and Kip can take a break', () => {
     const { game, controls, sounds, run, place } = setup();
-    place(82, 10);
+    place(96, 10);
     run(0.1);
     const before = game.kip.charge;
     controls.press('act');
@@ -110,7 +110,7 @@ describe('Rook', () => {
   });
   it('cannot be freed with too little charge, and the choice stays open', () => {
     const { game, controls, run, place } = setup(start({ charge: 20 }));
-    place(82, 10);
+    place(96, 10);
     run(0.1);
     controls.press('act');
     run(1);
@@ -120,7 +120,7 @@ describe('Rook', () => {
   });
   it('loses its battery to Kip, which counts for three robots', () => {
     const { game, run, tap, place } = setup();
-    place(82, 10);
+    place(96, 10);
     run(0.1);
     tap('alt');
     expect(game.kip.cap).toBe(BATTERY.startCapacity + BATTERY.rookCapacity);
@@ -135,7 +135,7 @@ describe('Rook', () => {
 describe('magnet grip', () => {
   it('climbs a metal wall while Kip holds toward it', () => {
     const { game, controls, run, place } = withArm();
-    place(116.5, 10);
+    place(130.5, 10);
     controls.press('right');
     run(1);
     expect(game.kip.climbing).toBe(true);
@@ -146,16 +146,16 @@ describe('magnet grip', () => {
     controls.press('right');
     run(3);
     expect(game.kip.y + game.kip.h).toBeLessThanOrEqual(6);
-    expect(game.kip.x).toBeGreaterThan(118);
+    expect(game.kip.x).toBeGreaterThan(132);
   });
   it('does not work with a broken arm, and the way out needs it', () => {
     const { game, controls, run, place } = setup();
-    place(116.5, 10);
+    place(130.5, 10);
     controls.press('right');
     run(1);
     expect(game.kip.climbing).toBe(false);
     expect(game.kip.y + game.kip.h).toBeCloseTo(10, 1);
-    place(128, 3);
+    place(142, 3);
     run(6);
     expect(game.save.area).toBe('metro');
     expect(game.note.text).toContain('two arms');

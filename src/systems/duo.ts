@@ -6,6 +6,7 @@ import type { VoiceId } from '../story/voice';
 import type { Body } from '../world/collision';
 import { isSolid } from '../world/world';
 import { drain } from './battery';
+import { isGateOpen } from './scrapyard';
 
 export const DOOR_OPENED = 'hall.door';
 const LIFT = '-';
@@ -27,9 +28,11 @@ export function sayOnce(game: Game, id: VoiceId): void {
 
 /**
  * `|` is a blast door: open while Vesper stands at it, or while Kip is in the doorway.
- * `:` is the far door: opened once, by lever or by radio.
+ * `:` is the far door: opened once, by lever or by radio. In the scrapyard it is a gate with a frequency lock.
  */
-export function isDoorOpen({ save, vesper, kip }: Game, door: string, x: number, y: number): boolean {
+export function isDoorOpen(game: Game, door: string, x: number, y: number): boolean {
+  const { save, vesper, kip } = game;
+  if (save.area === 'scrapyard') return isGateOpen(game, x);
   if (door === ':') return save.flags.resolved.includes(DOOR_OPENED);
   const holding =
     vesper !== null &&

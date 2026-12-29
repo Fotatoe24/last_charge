@@ -13,6 +13,7 @@ export const AREA_ORDER = [
   'downtown',
   'metro',
   'highway',
+  'scrapyard',
   'dam',
   'relay',
   'pass',
@@ -43,10 +44,12 @@ export type Look =
   | 'camp'
   | 'tent'
   | 'photos'
-  | 'rollCall';
+  | 'rollCall'
+  | 'yardSign'
+  | 'shells';
 
 /** What a Last Tasks robot was doing. `switch` is not a robot, but it stands in the way like one. */
-export type Job = 'caretaker' | 'carrier' | 'janitor' | 'gardener' | 'gauge' | 'guard' | 'switch';
+export type Job = 'caretaker' | 'carrier' | 'janitor' | 'gardener' | 'gauge' | 'guard' | 'sorter' | 'switch';
 
 export interface AreaMeta {
   /** Shown a few seconds after the intro on the first visit. */
@@ -79,6 +82,7 @@ export interface AreaMeta {
     | 'relayRoad'
     | 'shaft'
     | 'road'
+    | 'yardRoad'
     | 'damRoad'
     | 'passRoad'
     | 'stationRoad'
@@ -127,6 +131,13 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
     voices: { T1: 'VO_ARCEO_02' },
     looks: { N1: 'house', N2: 'drawing', N3: 'chalk', T1: 'radio', C2: 'gasStation', N4: 'photos' },
     upgrades: { U1: 'solar' },
+    exit: 'yardRoad',
+  },
+  scrapyard: {
+    texts: { N1: 'yard_sign', '@1': 'task_sorter', N2: 'yard_shells' },
+    jobs: { '@1': 'sorter' },
+    looks: { N1: 'yardSign', N2: 'shells' },
+    upgrades: { U1: 'tuner' },
     exit: 'damRoad',
   },
   dam: {

@@ -11,6 +11,7 @@ export const AREA_NAMES = {
   downtown: 'Flooded downtown',
   metro: 'The metro',
   highway: 'Highway and suburbs',
+  scrapyard: 'The scrapyard',
   dam: 'Hydro dam',
   relay: 'Relay hill',
   pass: 'Frozen pass',
@@ -46,6 +47,9 @@ export const KIP_LOGS = {
   memoryRestored: 'MEMORY: RESTORED.',
   crewStatus: 'CREW STATUS: 0%.',
   crewNames: 'K2R. K3L. K4T. K5M. LOGGED.',
+  signalSecond: 'SIGNAL 2: STRONGER. CLOSER.',
+  signalFalse: 'SIGNAL 2: NOT A CALL. BAIT.',
+  shells: 'DELIVER TO: V-SPR. V-SPR = ?',
   packagePending: 'PACKAGE 104: RECIPIENT NOT FOUND.',
   packageDelivered: 'PACKAGE 104: DELIVERED.',
   crewUsable: '4 UNITS AT 0%. PARTS: USABLE.',
@@ -73,6 +77,7 @@ export const TEXT = {
   downtown_intro: 'Flooded downtown. The streets are under water. The signal comes from the north.',
   metro_intro: 'The metro. No sun, and no chargers in the tunnels. Fill up here first.',
   highway_intro: 'The highway. Every car points north. None of them got there.',
+  scrapyard_intro: 'A scrapyard, as big as a town. Nobody is here, but the machines never stopped.',
   dam_intro: 'The hydro dam. The lights are on. Something here is still running.',
   relay_intro: 'Relay hill. The storm here never stops. It keeps the chargers full, for free.',
   relay_hint: 'Lightning runs through anything metal. It hums before a strike. Be off it by then.',
@@ -124,6 +129,11 @@ export const TEXT = {
   station_greenhouse: 'Everything here is dead. The labels still say tomato, basil, sunflower.',
   station_log: 'STATION LOG: “Day 3214. Signal sent. No answer. Will try again in one hour.” V-SPR',
 
+  yard_sign:
+    'R-00K. SALVAGE YARD. “All units: follow the beacon to bay 1.” Below it, a lamp: OUT ON COLLECTION.',
+  yard_shells:
+    'The loading bay. Empty battery shells, stacked to the roof. Every one has the same stamp: DELIVER: V-SPR.',
+
   photos:
     'A car full of boxes. On the dashboard, photos: a birthday, a beach, a little robot in a paper hat. The last one shows this road, bright with headlights.',
   halden_rollcall: 'ROLL CALL. Forty names, and every one is ticked. Under them, in large letters: SOUTH.',
@@ -137,6 +147,8 @@ export const TEXT = {
   task_gardener: 'GARDEN UNIT. Last task: “WATER PLANTS.” Status: PLANTS REMAINING: 1.',
   task_gauge:
     'GAUGE UNIT. Last task: “REPORT LEVELS TO TOMAS.” Day 611: “Levels normal.” “Thanks, pal. T.” Day 612: “Levels normal.” No reply. Day 613: no reply. The roll goes on to day 1,904.',
+  task_sorter:
+    'CRANE UNIT. Last task: “SORT: METAL / PLASTIC / UNITS.” The metal pile is small. The plastic pile is small. The third one is robots.',
   task_guard: 'SECURITY UNIT. Last task: “KEEP CHILDREN SAFE.” Status: CHILDREN NOT PRESENT.',
 
   // Choices
@@ -175,6 +187,21 @@ export const TEXT = {
   spark_share: 'The drone shakes off its wires. It chirps, circles once, and stays close. −10% charge.',
   spark_leave: 'You leave it in its wires. Its eye follows you for a long time.',
   spark_poor: 'Not enough charge to share. Find a charger first.',
+
+  searchlight: 'Rook’s searchlight. Hide behind the crates, and move when it turns away.',
+  claw_hit: 'Rook’s claw. −8% charge. Stay out of the light.',
+
+  second_signal:
+    'A second signal, right on top of the first. Stronger, and much closer. It comes from off the road.',
+  lure_answer:
+    'Kip answers. The mast locks on, and pulls. −20% charge. It was never a call. It is how the yard gets its robots.',
+  lure_leave: 'You let it call. It never stops for breath, not once.',
+  crane_hit: 'A magnet crane. It takes Kip for scrap. −8% charge. Go while its lamp is green.',
+  tuner_got:
+    'A radio tuner. {left} {right} turn the dial. The true signal is three beeps, then silence. The other one never stops.',
+  lock_deaf: 'A frequency lock. It listens for a signal, and Kip’s radio is jammed.',
+  lock_open: 'Three beeps, then silence. The gate slides open.',
+  beacon_bite: 'That one never stops for breath. The beacon bites. −6% charge.',
 
   rook_free:
     'The rubble shifts. Something huge stands up in the dark, looks at you, and lets you be. −25% charge.',
@@ -270,6 +297,15 @@ export const PROMPTS = {
   play: { options: [{ key: 'E', text: 'play voice log (−2%)' }] },
   playFree: { options: [{ key: 'E', text: 'play voice log' }] },
   takeThruster: { options: [{ key: 'E', text: 'take its thruster' }] },
+  takeTuner: { options: [{ key: 'E', text: 'take the radio tuner' }] },
+  tune: { options: [{ key: 'E', text: 'tune the radio' }] },
+  lure: {
+    title: 'A mast, calling without a pause. It is so loud that nothing else gets through.',
+    options: [
+      { key: 'E', text: 'answer it' },
+      { key: 'Q', text: 'leave it' },
+    ],
+  },
   takeArm: { options: [{ key: 'E', text: 'fit the spare arm' }] },
   rook: {
     title: 'A scrapyard robot, ten times your size, pinned under the ceiling at 6%.',
@@ -396,6 +432,7 @@ export const LABELS = {
   road: 'Highway north',
   metro: 'Metro',
   shaft: 'Air shaft',
+  yardRoad: 'Second signal',
   damRoad: 'Hydro dam',
   relayRoad: 'Relay hill',
   haldenRoad: 'Port Halden',
@@ -410,6 +447,8 @@ export const LABELS = {
   shop: 'SKY PARCEL',
   sealed: 'Needs thruster',
   panel: 'Panel 14',
+  yard: 'BAY 1',
+  deliver: 'DELIVER: V-SPR',
 } as const;
 
 export const HUD = {
@@ -419,6 +458,11 @@ export const HUD = {
   cold: 'COLD · drain ×2',
   glow: 'DARK · walking ×1.5',
   surge: 'METAL HUMMING · get off',
+  jammed: 'RADIO JAMMED',
+  tunerNoise: 'NOISE',
+  tunerTrue: '3 BEEPS, THEN SILENCE',
+  tunerFalse: 'IT NEVER STOPS',
+  tunerHelp: (leave: string) => `◀ ▶ turn the dial · ${leave} stop`,
   capacity: (cap: number) => `capacity ${cap}`,
   thruster: 'Thruster online',
 } as const;
@@ -444,6 +488,8 @@ export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'highway.@3#strip': 'stripped the gardener',
   'highway.@4#side': 'lit the side road',
   'highway.@4#ahead': 'lit the road ahead',
+  'scrapyard.O1#answer': 'answered the false signal',
+  'scrapyard.O1#leave': 'did not trust the second signal',
   'dam.G1#fix': 'sent the dam’s power north',
   'dam.G1#leave': 'left the dam gates jammed',
   'relay.B1#repair': 'switched the relay back on',

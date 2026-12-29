@@ -35,7 +35,7 @@ export function updateWorker(game: Game, o: Worker, dt: number): void {
   const act = controls.pressed('act');
   const alt = controls.pressed('alt');
 
-  if (o.job === 'gauge' || o.job === 'guard') {
+  if (o.job === 'gauge' || o.job === 'guard' || o.job === 'sorter') {
     showPrompt(game, o, 'read');
     if (!act) return;
     game.emit('read');

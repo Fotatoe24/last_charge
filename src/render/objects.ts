@@ -16,6 +16,7 @@ import { drawGasStation, drawHouse, drawRadioCar, drawUtilityRobot } from './hig
 import { drawRadio, drawSupplyCrate, drawWalker } from './pass';
 import { drawKip } from './kip';
 import { drawBeds, drawGreenhouse, drawStationObject } from './station';
+import { drawOffice, drawShells, drawYardObject, drawYardSign } from './scrapyard';
 import { drawZaps } from './spark';
 import { drawPackage, drawPhotoCar, drawRollCall, drawWorker } from './workers';
 import { H, label, P, rr, sx, tileColors, TS, W, type Ctx, type View } from './draw';
@@ -23,6 +24,7 @@ import { H, label, P, rr, sx, tileColors, TS, W, type Ctx, type View } from './d
 const ROAD_SIGNS: ReadonlySet<string> = new Set([
   'metro',
   'road',
+  'yardRoad',
   'damRoad',
   'relayRoad',
   'haldenRoad',
@@ -51,6 +53,7 @@ export function drawObjects(v: View, game: Game): void {
     if (o.kind === 'spark') drawStuckSpark(v, o);
     if (o.kind === 'upgrade') {
       if (o.upgrade === 'booster') drawBooster(v, o);
+      else if (o.upgrade === 'tuner') drawOffice(v, o);
       else if (o.upgrade === 'arm') drawDepot(v, o);
       else if (o.upgrade === 'scanner') drawInspector(v, o);
       else if (o.upgrade === 'syncLink') drawTurbine(v, o, game.save.upgrades.syncLink);
@@ -60,7 +63,8 @@ export function drawObjects(v: View, game: Game): void {
     }
     drawStationObject(v, game, o);
     if (o.kind === 'gate') drawGate(v, o);
-    if (o.kind === 'rook') drawRook(v, o);
+    if (o.kind === 'rook') drawRook(v, o, game.visit.search);
+    drawYardObject(v, game, o);
     if (o.kind === 'anchor' && game.save.flags.rookState === 'freed') drawAnchor(v, o, game.visit.lightning);
     if (o.kind === 'recorder') drawHome(v, o);
     if (o.kind === 'pip') {
@@ -126,6 +130,8 @@ export function drawObjects(v: View, game: Game): void {
       drawChalk(ctx, x, g, o.text, game.world.outdoor ? tileColors(game.world.theme).fill : null);
     else if (o.look === 'photos') drawPhotoCar(v, x, g, !o.unpowered);
     else if (o.look === 'rollCall') drawRollCall(ctx, x, g);
+    else if (o.look === 'yardSign') drawYardSign(ctx, x, g);
+    else if (o.look === 'shells') drawShells(ctx, x, g);
     else if (o.look === 'camp') drawCampSign(ctx, x, g);
     else if (o.look === 'tent') drawTent(ctx, x, g);
     else if (o.look === 'sign') drawWarningSign(ctx, x, g);

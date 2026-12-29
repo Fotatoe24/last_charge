@@ -13,9 +13,9 @@ The expansion review (December 2026) is not kept here: its fixes are already mer
 
 The GDD says Kip starts at 30% battery capacity. The game starts at capacity 100 with 4% charge, and that stays unless decided otherwise.
 
-## What is built (M0 to M16)
+## What is built (M0 to M17)
 
-Tower (five areas) → downtown → metro → highway → dam → relay hill → pass → Port Halden → station and generator hall. All five endings, the epilogue's first voice, two-robot mode, Spark as a follower, Rook, Pip, Nell's drawings and recorder, Vos's four logs, Endless mode. Since M15: the First Sunset, Kip's own log, his old crew and returned memory in the pass, and the First Green. Since M16: the robots that kept doing their last task, package 104, the seedling, the roll-call board and the two chargers on the night road.
+Tower (five areas) → downtown → metro → highway → scrapyard → dam → relay hill → pass → Port Halden → station and generator hall. All five endings, the epilogue's first voice, two-robot mode, Spark as a follower, Rook, Pip, Nell's drawings and recorder, Vos's four logs, Endless mode. Since M15: the First Sunset, Kip's own log, his old crew and returned memory in the pass, and the First Green. Since M16: the robots that kept doing their last task, package 104, the seedling, the roll-call board and the two chargers on the night road. Since M17: Rook's searchlight and claw in the metro, and the scrapyard with its crushers, magnet cranes, false signal and radio tuner.
 
 ## What the GDD changes in areas that exist
 
@@ -23,8 +23,9 @@ Tower (five areas) → downtown → metro → highway → dam → relay hill →
 |---|---|---|
 | Offices | Cleaner: strip or leave, last task `CLEAN FLOOR 22` | Nothing more |
 | Downtown | Hospital note, the caretaker, Spark, thruster | Nothing more |
-| Metro | Rook is pinned, and only talks | Also a stealth section around it: its searchlight sweeps the tunnel, its grabber arm reaches for Kip, and getting caught drains charge |
-| Highway | Notes, package 104, the janitor, the gardener, car radio, solar panel, night, the two chargers | Also Spark's song, a second false signal |
+| Metro | Rook, pinned: its searchlight sweeps the tunnel, its claw reaches for Kip, and getting caught drains charge | Nothing more |
+| Highway | Notes, package 104, the janitor, the gardener, car radio, solar panel, night, the two chargers, the second signal | Also Spark's song |
+| Scrapyard | The false signal, magnet cranes, crushers, the radio tuner, two frequency locks, the sorting robot, battery shells stamped `DELIVER: V-SPR` | Also Spark's fear of the cranes. Hidden logs found with the tuner come with Act 4 |
 | Dam | Logs, scanner, the gauge robot, gates, Sync link | Also valves, Emergency Overload |
 | Relay hill | Vos's third log behind the booster | The log is marked as an archived transmission from Port Halden |
 | Pass | Walkers (one last instruction: `FOLLOW SIGNAL: NORTH`), heat coil, radio walker, the old crew | Vesper adds the crew's names to the signal if Kip took their tags. Heat becomes a second meter |
@@ -35,12 +36,11 @@ Tower (five areas) → downtown → metro → highway → dam → relay hill →
 
 ## New areas
 
-- **The scrapyard** (rust red), between highway and dam: cranes, crushers, the false signal, the radio tuner, battery shells stamped `DELIVER: V-SPR`.
 - **Act 4, "The long night"**, three trips from the station: the **lighthouse** over cracking ice, the **antenna** field, and the **basement** with 214 empty batteries. Then Rook's delivery and the storm.
 
 ## New systems
 
-Kip's task log with adaptive lines · Last Tasks robots · radio tuning · Spark's scout mode · Emergency Overload (never damages parts) · reply wheel · weight · heat · maintenance shelters · mirrors and valves · hard runs.
+Kip's task log with adaptive lines · Last Tasks robots · radio tuning (built in M17 for the locks; the Warden and the hidden logs will use it) · Spark's scout mode · Emergency Overload (never damages parts) · reply wheel · weight · heat · maintenance shelters · mirrors and valves · hard runs.
 
 ## Flags
 
@@ -77,7 +77,7 @@ Essential work first, as the review advises. Each one ends with tests, a build a
 
 - **M15 · Story corrections and Kip's log.** **Done.** The 17 new lines in `voice.ts`. The crew moves from the roof to the pass, with the returned memory. First Sunset. Kip's task log, adaptive lines, `TASK: UNASSIGNED` and a last log per ending. First Green.
 - **M16 · Last tasks.** **Done.** Scan texts for the dead robots, the caretaker, janitor, gauge and security robots, package 104, the gardener and the seedling, the roll-call board, the two chargers.
-- **M17 · The scrapyard and Rook’s searchlight.** The stealth section in the metro. The scrapyard: level, cranes and crushers, the false signal, the radio tuner and frequency locks.
+- **M17 · The scrapyard and Rook’s searchlight.** **Done.** The stealth section in the metro. The scrapyard: level, cranes and crushers, the false signal, the radio tuner and frequency locks.
 - **M18 · Act 3.** The Warden, the station as a hub, the reply wheel, the Last Light.
 - **M19 · Act 4.** Lighthouse and ice, antenna field, basement, weight, the Aurora trail, Rook's delivery, the storm, the reworked generator hall with ways around the thruster, the Aurora's voice in the epilogue.
 - **M20 · Spark.** Its arc, scout mode, the song.

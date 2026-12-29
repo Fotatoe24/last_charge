@@ -1,6 +1,7 @@
 import { STORY } from '../core/tuning';
 import type { Obj } from '../entities/objects';
 import { P, rr, sx, TS, type Ctx, type View } from './draw';
+import { drawSorter } from './scrapyard';
 import { drawPlanter } from './station';
 
 type Worker = Extract<Obj, { kind: 'worker' }>;
@@ -23,6 +24,8 @@ export function drawWorker(v: View, o: Worker): void {
       return drawGauge(v.ctx, x, g);
     case 'guard':
       return drawSchool(v.ctx, x, g);
+    case 'sorter':
+      return drawSorter(v, x, g);
     case 'switch':
       return drawSwitch(v, x, g, o.done);
   }

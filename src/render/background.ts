@@ -7,6 +7,7 @@ import { drawStation } from './station';
 import { drawDamWalls } from './dam';
 import { drawTunnel } from './metro';
 import { drawStormSky } from './relay';
+import { drawYard } from './scrapyard';
 import { drawCamp } from './halden';
 import { drawMountains } from './pass';
 import { drawSuburbs } from './highway';
@@ -61,6 +62,7 @@ export function drawBackground(v: View, world: Backdrop, night = 0, daylight = 0
     ctx.fillRect(0, 0, W, H);
     if (world.theme === 'downtown') return drawFloodedCity(v);
     if (world.theme === 'highway') return drawSuburbs(v, night);
+    if (world.theme === 'scrapyard') return drawYard(v);
     if (world.theme === 'relay') return drawStormSky(v);
     if (world.theme === 'halden') return drawCamp(v);
     if (world.theme === 'pass') return drawMountains(v);

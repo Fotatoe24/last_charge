@@ -209,8 +209,21 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **Last tasks can be scanned** on every dead robot, the cleaner in the offices included. Reading one never uses up the choice. The gauge robot and the guard have no choice, so E reads them without a scanner.
 - **Each walker had its own job**, but all share the last instruction: `FOLLOW SIGNAL: NORTH`.
 - **The gardener follows Rook's pattern:** E mends its water line (12%, hold), Q takes its battery (+15%, and it counts as salvage), and walking past leaves it alone.
-- **Helping pays nothing.** The caretaker costs 8% and the janitor 5%. Neither changes an ending; they only show up in the choices summary.
+- **Helping pays nothing.** The caretaker costs 8% and the janitor 5%. Neither changes an ending; they only show up in the Logs.
 - **The seedling** costs 0.15% a second, only in cold areas and not at a charger. It cannot die. It stands beside Vesper once they have met, and is planted next to the sprout. In _Walk on_ Kip takes it south.
 - **Package 104** weighs nothing for now. Weight comes with Rook's delivery (M19). It can be left with Pip whatever Kip decided about the chip.
 - **The two chargers** share one switch at the gas station. The side road has a charger and a car with photos, and the road ahead has a charger past the wide gap. The other line stays dark for good. The road can be finished without either.
 - **Changed layouts:** a checkpoint that no longer has a charger at its exact column goes to the nearest working one.
+
+## M17
+
+- **The searchlight** sits on a mast on Rook's back, high enough that crates throw real shadows. It looks away for 1.9 seconds, then sweeps from far to near in 3. Crates hide Kip, and so does standing right under the lamp, so the choice at Rook is never interrupted.
+- **Getting caught** takes a third of a second in the light. The claw then needs 0.4 seconds to arrive, and misses if Kip is gone. It costs 8% and throws him back, but never takes the last charge. Freeing Rook or taking its battery ends the search.
+- **The metro is 14 tiles longer.** Older saves made at its second charger resume at the nearest one.
+- **The scrapyard is on the main road**, not a detour: the highway now ends at the second signal, and the yard's last gate leads to the dam. The tuner is needed later on, so nobody can miss it.
+- **Only crushers shut Kip down at once.** The GDD's story text says so, although its table names cranes as well. A magnet crane carries Kip back to its south side for 8%. The crushers stand between two chargers.
+- **All machines run on fixed timers**, so they can be learned. A green lamp means safe, amber or red means wait.
+- **The false signal** can be answered (−20%) or left. It changes no ending and only shows up in the Logs.
+- **The tuner:** E at a lock, then left and right. The true signal is three beeps and then silence. The false one never stops, and bites for 6% after 1.8 seconds. The line on the screen shows the same rhythm, so it can be played without sound.
+- **No spoken line for the tuner:** the voice script has none, so the pickup only shows text.
+- **Letters with two meanings:** in `scrapyard.txt`, `M` is a crusher, `A` a magnet crane, `Q` a frequency lock, `O` the mast and `:` a gate.

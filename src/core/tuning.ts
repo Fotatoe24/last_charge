@@ -58,6 +58,10 @@ export const DRAIN = {
   glow: 0.8, // extra while walking in the metro without Spark
   surge: 12, // lightning, while touching the frame on relay hill
   relay: 40, // repairing the relay, spread over the time it takes
+  claw: 8, // caught by Rook's grabber
+  crane: 8, // carried off by a magnet crane
+  lure: 20, // answering the false signal
+  beacon: 6, // listening to it for too long
   jack: 25, // freeing Rook, spread over the time it takes
   chip: 0.15, // per second, keeping Pip's memory warm
   cableCar: 5,
@@ -222,6 +226,83 @@ export const ROOK = {
   gone: 9, // seconds until it has walked off into the dark
 } as const;
 
+/** Rook's searchlight in the metro. Angles are in radians below the horizon. */
+export const SEARCH = {
+  lampX: -1.5, // the mast, relative to Rook
+  lampUp: 6.3,
+  wakes: 27, // tiles from Rook at which the lamp starts to search
+  reach: 19,
+  away: 1.9, // seconds the lamp looks elsewhere: time to move
+  warn: 0.5, // it brightens this long before it turns back
+  sweep: 3,
+  far: 0.26,
+  near: 1.15, // steeper than this is right under the lamp, where it cannot look
+  half: 0.085,
+  notice: 0.35, // seconds in the light until the claw goes out
+  clawTime: 0.4,
+  grip: 1.3,
+  rest: 1.6,
+  throwBack: 8,
+  throwUp: 6,
+  grain: 0.2, // step of the line of sight, in tiles
+} as const;
+
+/** The presses in the scrapyard. Times in seconds. */
+export const CRUSHER = {
+  half: 1.5,
+  height: 5,
+  open: 2,
+  warn: 0.6,
+  slam: 0.14,
+  down: 0.5,
+  rise: 0.5,
+  stagger: 0.23, // seconds of difference per column
+  mercy: 0.25, // this little under the edge only pushes Kip out
+  heard: 16,
+} as const;
+
+/** The magnet cranes in the scrapyard. */
+export const CRANE = {
+  half: 6, // the rail, to each side
+  row: 3,
+  magnet: 1.1, // Kip hangs this far below the rail's row
+  trip: 9, // there and back
+  stagger: 0.013,
+  reach: 1.2,
+  on: 1.9,
+  off: 1.6,
+  warn: 0.45,
+  liftTime: 0.45,
+  carryTime: 1.1,
+} as const;
+
+/** The second signal. */
+export const FALSE_SIGNAL = { from: 24, every: 1.6 } as const;
+
+/** The radio tuner. The dial runs from 0 to 1. */
+export const TUNER = {
+  start: 0.5,
+  slow: 0.1,
+  fast: 0.4,
+  speedUp: 0.3,
+  width: 0.1, // how far around a signal it can be heard
+  falseWidth: 0.2,
+  clear: 0.7,
+  hold: 1.1,
+  falseHold: 1.8, // long enough to notice and move on
+  thrown: 0.98,
+  beat: 0.28,
+  silence: 0.8,
+  falseBeat: 0.16,
+  locks: [
+    [{ at: 0.74, real: true }],
+    [
+      { at: 0.66, real: false },
+      { at: 0.2, real: true },
+    ],
+  ],
+} as const;
+
 /** The ceiling of the generator hall gives way when Kip comes near the generator. */
 export const ROOF = {
   notices: 3, // tiles before the middle, past the far door
@@ -305,6 +386,7 @@ export const AUDIO = {
   machines: 0.05,
   wind: 0.12,
   jet: 0.22,
+  radio: 0.05,
   lowBatteryEvery: 1.4,
 } as const;
 

@@ -27,6 +27,7 @@ export const debugDefaults = (): DebugOptions => ({
     syncLink: true,
     arm: true,
     booster: true,
+    tuner: true,
   },
   salvageCount: 0,
   sharedDrone: true,

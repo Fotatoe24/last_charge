@@ -10,6 +10,8 @@ import { bestFor } from '../modes/endless';
 import { blinkedOff, fraction, level, type Level } from '../systems/battery';
 import { barsShown } from '../systems/signal';
 import { hasPackage, hasSeedling } from '../systems/workers';
+import { isJammed } from '../systems/scrapyard';
+import { drawTuner } from './tuner';
 import { drawSeedling } from './workers';
 import { H, LEVEL_COLOR, P, rr, sx, TS, W, type Ctx, type View } from './draw';
 
@@ -22,6 +24,7 @@ export function drawHUD(v: View, game: Game): void {
   else if (game.visit.memory) drawBars(ctx, Math.min(1, game.visit.memory.t * 2));
   else if (talk) drawBars(ctx, Math.min(1, talk.t * 2));
   else drawStatus(v, game);
+  if (game.visit.tuning && game.inStory) drawTuner(v, game.visit.tuning);
   drawPrompt(v, game);
   if (game.mode !== 'choice') drawMessages(v, game); // the question is on the menu itself
   if (fade > 0) {
@@ -80,11 +83,12 @@ function drawStatus(v: View, game: Game): void {
   }
   const glowing = isGlowing(game);
   const danger = inDanger(game);
-  if (k.strain > 1 || glowing || danger) {
-    const chip = danger ? HUD.surge : glowing ? HUD.glow : HUD.cold;
+  const jammed = isJammed(game);
+  if (k.strain > 1 || glowing || danger || jammed) {
+    const chip = danger ? HUD.surge : jammed ? HUD.jammed : glowing ? HUD.glow : HUD.cold;
     ctx.font = '600 15px Inter, sans-serif';
     rr(ctx, 336, 22, ctx.measureText(chip).width + 28, 34, 10, 'rgba(14,15,20,.78)');
-    ctx.fillStyle = danger || glowing ? P.amber : '#a8d8f0';
+    ctx.fillStyle = danger || glowing || jammed ? P.amber : '#a8d8f0';
     ctx.textAlign = 'left';
     ctx.fillText(chip, 350, 44);
   }
@@ -177,6 +181,14 @@ function drawArmIcon(ctx: Ctx, x: number, y: number): void {
   drawMagnet(ctx, x - 5, y + 17, 0);
 }
 
+function drawTunerIcon(ctx: Ctx, x: number, y: number): void {
+  rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
+  ctx.fillStyle = '#ff9a6a';
+  for (let i = 0; i < 5; i++) ctx.fillRect(x - 10 + i * 5, y + 9, 2, i % 2 ? 5 : 8);
+  ctx.fillRect(x + 2, y + 6, 3, 21);
+  ctx.fillRect(x - 10, y + 24, 22, 3);
+}
+
 function drawBoosterIcon(ctx: Ctx, x: number, y: number): void {
   rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
   ctx.strokeStyle = '#c3a6ff';
@@ -236,6 +248,7 @@ const UPGRADE_ICONS: readonly (readonly [Upgrade, DrawIcon])[] = [
   ['scanner', drawScannerIcon],
   ['heatCoil', drawHeatIcon],
   ['arm', drawArmIcon],
+  ['tuner', drawTunerIcon],
   ['booster', drawBoosterIcon],
   ['syncLink', drawSyncIcon],
 ];

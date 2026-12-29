@@ -2,7 +2,9 @@ import { ROOK } from '../core/tuning';
 import type { Obj } from '../entities/objects';
 import { LABELS } from '../story/dialogue';
 import { H, label, P, rr, sx, TS, W, type Ctx, type View } from './draw';
+import type { Search } from '../systems/searchlight';
 import { drawWalker } from './pass';
+import { drawMast } from './searchlight';
 
 const SODIUM = '#ff9a3c';
 const RIB = 7; // tiles between two tunnel ribs
@@ -128,11 +130,12 @@ const RUST_DARK = '#583827';
 const RUST_LIGHT = '#a86f45';
 
 /** R-00K. It lies under the ceiling, and gets up and walks off if Kip frees it. */
-export function drawRook(v: View, o: Obj): void {
+export function drawRook(v: View, o: Obj, search: Search): void {
   const { ctx } = v;
   const g = o.floor * TS;
   const x = sx(v, o.x + 0.5);
   const freed = o.done && !o.stripped;
+  if (!o.done) drawMast(v, o, search);
   const up = freed ? Math.min(1, o.since / ROOK.rise) : 0;
   const walked = freed ? Math.max(0, o.since - ROOK.rise - 1) : 0;
   if (!freed || o.since < ROOK.gone) {

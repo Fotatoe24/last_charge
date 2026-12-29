@@ -13,6 +13,7 @@ import { clearTextCache } from './render/hud';
 import { render, type RenderOptions } from './render/render';
 import { fraction } from './systems/battery';
 import { MENU } from './core/tuning';
+import { reception } from './systems/tuner';
 import { rampAt } from './world/world';
 import { createScreens } from './ui/screens';
 
@@ -79,6 +80,7 @@ const loops: Loops = {
   wind: 0,
   machines: false,
   boosting: false,
+  radio: 0,
   speaking: false,
 };
 
@@ -103,7 +105,10 @@ startLoop(
     loops.charging = playing && game.charging;
     loops.charge = fraction(kip);
     loops.wind = game.mode === 'menu' ? MENU.wind : windy ? 0.4 + 0.6 * rampAt(world.storm, kip.x) : 0;
-    loops.machines = (playing && world.theme === 'dam') || game.mode === 'epilogue';
+    loops.machines =
+      (playing && (world.theme === 'dam' || world.theme === 'scrapyard')) || game.mode === 'epilogue';
+    const { tuning } = game.visit;
+    loops.radio = playing && tuning ? 1 - 0.85 * reception(tuning).clear : 0;
     loops.boosting = playing && kip.boosting;
     loops.speaking = game.voice.speaking;
     audio.setLoops(loops);

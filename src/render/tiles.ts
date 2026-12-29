@@ -3,6 +3,7 @@ import type { HiddenRoom } from '../systems/scanner';
 import { isFalseWall, isSolid, isWater, type World } from '../world/world';
 import { drawContainerTile } from './halden';
 import { drawMetalTile } from './metro';
+import { drawGateTile } from './scrapyard';
 import { P, ROWS, rr, sx, tileColors, TS, W, type Ctx, type View } from './draw';
 
 export function drawTiles(v: View, world: World, room: HiddenRoom): void {
@@ -101,7 +102,8 @@ export function drawTiles(v: View, world: World, room: HiddenRoom): void {
           ctx.fillRect(left, py + TS - 4, Math.floor(px + TS) - left, 4);
         }
       } else if (c === '|' || c === ':') {
-        drawDoorTile(ctx, px, py, c === ':');
+        if (world.theme === 'scrapyard') drawGateTile(ctx, px, py);
+        else drawDoorTile(ctx, px, py, c === ':');
       } else if (c === 'k') {
         drawContainerTile(ctx, world, x, y, px, py);
       } else if (c === 'm') {

@@ -3,6 +3,7 @@ import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { isHeld } from '../systems/roof';
 import { fraction } from '../systems/battery';
+import { beamShape } from './searchlight';
 import { H, sx, TS, W, type Ctx, type View } from './draw';
 
 /** Glow of objects that shine through the dark: height above their floor, radius (tiles), strength. */
@@ -91,6 +92,15 @@ export function drawDarkness(v: View, game: Game, amount: number): void {
     // Rook under the roof, or the places where slabs come down
     if (o.kind === 'roof' && o.done) shine(v, o.x + 0.5, o.floor - 3, isHeld(game) ? 5 : 4.4, 0.75);
     if (o.kind === 'sealed' && o.done) shine(v, o.x + 0.5, o.floor - 1.5, 2.4, 0.8);
+  }
+  if (game.world.theme === 'metro') {
+    const beam = beamShape(v, game);
+    if (beam) {
+      layer.globalAlpha = 0.6;
+      layer.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      layer.fill(beam);
+      layer.setTransform(1, 0, 0, 1, 0, 0);
+    }
   }
   v.ctx.globalAlpha = amount;
   v.ctx.drawImage(layer.canvas, 0, 0, W, H);

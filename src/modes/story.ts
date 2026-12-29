@@ -54,6 +54,16 @@ import {
 import { updateRoof } from '../systems/roof';
 import { updateRook } from '../systems/rook';
 import { readLastTask, updateSeedling, updateWorker } from '../systems/workers';
+import { newSearch, updateSearchlight, type Search } from '../systems/searchlight';
+import {
+  updateCrane,
+  updateCrusher,
+  updateFalseSignal,
+  updateLift,
+  updateLure,
+  type Lift,
+} from '../systems/scrapyard';
+import { updateLock, updateTuning, type Tuning } from '../systems/tuner';
 import { updateScanner, type HiddenRoom } from '../systems/scanner';
 import { updateWater } from '../systems/water';
 import { isDoorOpen, placeVesper, updateDuo } from '../systems/duo';
@@ -81,6 +91,9 @@ export interface Visit {
   toldStorm: boolean;
   lightning: Lightning;
   ride: Ride | null; // in the cable car
+  search: Search; // Rook's searchlight
+  tuning: Tuning | null; // turning the dial at a frequency lock
+  lift: Lift | null; // hanging from a magnet crane
   room: HiddenRoom;
   fetching: Obj | null; // the vent Spark is in
   turning: boolean; // the signal was just decoded: the task changes when it ends
@@ -106,6 +119,9 @@ export const newVisit = (): Visit => ({
   toldStorm: false,
   lightning: newLightning(),
   ride: null,
+  search: newSearch(),
+  tuning: null,
+  lift: null,
   room: { from: 0, to: 0, shown: 0 },
   fetching: null,
   turning: false,
@@ -250,7 +266,8 @@ export function resolve(
     | 'help'
     | 'side'
     | 'ahead'
-    | 'package',
+    | 'package'
+    | 'answer',
 ): void {
   const entry = answer ? `${o.id}#${answer}` : o.id;
   const { resolved } = game.save.flags;
@@ -268,6 +285,8 @@ export function updateStory(game: Game, dt: number): void {
   if (visit.memory) return updateMemory(game, visit.memory, dt);
   if (visit.talk) return updateTalk(game, visit.talk, dt);
   if (visit.ride) return updateRide(game, visit.ride, dt);
+  if (visit.tuning) return updateTuning(game, visit.tuning, dt);
+  if (visit.lift) return updateLift(game, visit.lift, dt);
   updateDuo(game, dt);
   if (visit.swing) return;
 
@@ -291,6 +310,7 @@ export function updateStory(game: Game, dt: number): void {
   updateLightning(game, dt);
   updateWater(game, dt);
   updateDaylight(game, dt);
+  updateFalseSignal(game);
   updateScanner(game, dt);
   updateFetch(game, dt);
   if (visit.turning && !game.voice.speaking) {
@@ -319,7 +339,8 @@ export function updateStory(game: Game, dt: number): void {
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
     if (STATION_KINDS.has(o.kind)) interactStation(game, o);
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
-    if (visit.scene || visit.memory || visit.talk || visit.swing || visit.ride) return;
+    if (visit.scene || visit.memory || visit.talk || visit.swing || visit.ride || visit.tuning || visit.lift)
+      return;
   }
 
   if (game.spark) updateSpark(game, game.spark, dt);
@@ -420,6 +441,7 @@ function interact(game: Game, o: Obj, dt: number): void {
       }
       if (near(game, o, REACH.use)) {
         if (o.text === 'metro_row') think(game, 'facingNorth');
+        if (o.text === 'yard_shells') think(game, 'shells');
         if (o.text === 'house_note') think(game, 'goneNorth');
         showPrompt(game, o, 'read');
         if (act) {
@@ -510,7 +532,24 @@ function interact(game: Game, o: Obj, dt: number): void {
       break;
 
     case 'rook':
+      updateSearchlight(game, o, dt);
       updateRook(game, o, dt);
+      break;
+
+    case 'crusher':
+      updateCrusher(game, o, dt);
+      break;
+
+    case 'crane':
+      updateCrane(game, o);
+      break;
+
+    case 'lock':
+      updateLock(game, o);
+      break;
+
+    case 'lure':
+      updateLure(game, o, dt);
       break;
 
     case 'recorder':
@@ -634,13 +673,14 @@ function interact(game: Game, o: Obj, dt: number): void {
 
 interface UpgradeInfo {
   prompt: PromptId;
-  voice: VoiceId;
+  voice?: VoiceId; // not every part has a line of its own
   text: TextId;
   capacity?: number;
 }
 /** What happens when Kip takes each upgrade. */
 const UPGRADES: Partial<Record<Upgrade, UpgradeInfo>> = {
   booster: { prompt: 'takeBooster', voice: 'SYS_BOOSTER', text: 'booster_got' },
+  tuner: { prompt: 'takeTuner', text: 'tuner_got' },
   arm: { prompt: 'takeArm', voice: 'SYS_ARM', text: 'arm_got' },
   thruster: { prompt: 'takeThruster', voice: 'SYS_THRUSTER', text: 'thruster_got' },
   solar: { prompt: 'takeSolar', voice: 'SYS_SOLAR', text: 'solar_got', capacity: BATTERY.solarCapacity },
@@ -656,7 +696,7 @@ function takeUpgrade(game: Game, o: Obj, upgrade: Upgrade, text?: TextId): void 
   game.kip.cap += info.capacity ?? 0;
   game.kip.arm = game.save.upgrades.arm;
   game.emit('upgrade');
-  game.voice.say(info.voice);
+  if (info.voice) game.voice.say(info.voice);
   game.say(TEXT[text ?? info.text], 8);
   resolve(game, o);
 }

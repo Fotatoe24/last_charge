@@ -22,6 +22,7 @@ type Shape =
         | 'recorder'
         | 'pip';
     }
+  | { kind: 'crusher' | 'crane' | 'lock' | 'lure' }
   | { kind: 'vesper' | 'fuse' | 'generator' | 'junction' | 'lever' | 'swing' | 'doorPanel' }
   | { kind: 'walker'; text: TextId; charged: boolean }
   | { kind: 'worker'; job: Job; text: TextId }
@@ -35,6 +36,7 @@ type Shape =
         | 'hatch'
         | 'escape'
         | 'road'
+        | 'yardRoad'
         | 'damRoad'
         | 'relayRoad'
         | 'haldenRoad'
@@ -66,8 +68,18 @@ export type Obj = Shape & {
 
 const TEXT_KINDS = { N: 'note', L: 'log', Z: 'sealed' } as const;
 
+/** These letters mean something else in the scrapyard. */
+const YARD: Partial<Record<string, 'crusher' | 'crane' | 'lock' | 'lure'>> = {
+  M: 'crusher',
+  A: 'crane',
+  Q: 'lock',
+  O: 'lure',
+};
+
 function shapeOf(level: Level, m: Marker): Shape {
   const meta = AREA_META[level.id as AreaId];
+  const machine = level.id === 'scrapyard' ? YARD[m.char] : undefined;
+  if (machine) return { kind: machine };
   switch (m.char) {
     case 'C':
       return { kind: 'charger' };

@@ -41,6 +41,7 @@ it('links the areas in order', () => {
     'downtown',
     'metro',
     'highway',
+    'scrapyard',
     'dam',
     'relay',
     'pass',

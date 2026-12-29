@@ -29,6 +29,11 @@ export type Sound =
   | 'gates'
   | 'crackle'
   | 'thunder'
+  | 'bait'
+  | 'slam'
+  | 'magnet'
+  | 'beepTrue'
+  | 'beepFalse'
   | 'menuMove'
   | 'menuPick';
 
@@ -39,6 +44,7 @@ export interface Loops {
   boosting: boolean;
   wind: number; // 0 to 1, how hard it blows
   machines: boolean; // the low hum of the dam
+  radio: number; // 0 to 1, noise between the stations
   speaking: boolean; // lowers the ambience
 }
 
@@ -61,6 +67,7 @@ export class GameAudio {
   private machines!: GainNode;
   private wind!: GainNode;
   private ambience!: GainNode;
+  private radio!: GainNode;
   private voice!: GainNode;
   private hissing!: GainNode;
   private effects!: GainNode; // everything that is not a voice
@@ -123,6 +130,9 @@ export class GameAudio {
     this.wind = ctx.createGain();
     this.wind.gain.value = 0;
     wind.connect(howl).connect(this.wind).connect(this.ambience);
+    this.radio = ctx.createGain();
+    this.radio.gain.value = 0;
+    wind.connect(this.radio).connect(this.effects);
     this.hissing = ctx.createGain();
     this.hissing.gain.value = 0;
     wind.connect(this.hissing).connect(this.voice);
@@ -183,6 +193,7 @@ export class GameAudio {
     this.ambience.gain.setTargetAtTime(loops.speaking ? VOICE.duck : 1, now, 0.15);
     this.machines.gain.setTargetAtTime(loops.machines ? AUDIO.machines : 0, now, 0.4);
     this.wind.gain.setTargetAtTime(loops.wind * AUDIO.wind, now, 0.6);
+    this.radio.gain.setTargetAtTime(loops.radio * AUDIO.radio, now, 0.05);
     this.jet.gain.setTargetAtTime(loops.boosting ? AUDIO.jet : 0, now, 0.04);
   }
 
@@ -271,6 +282,20 @@ export class GameAudio {
         this.hiss(0.12, 0.35, 6000);
         this.hiss(1.9, 0.45, 240);
         return this.tone({ from: 70, to: 32, length: 1.5, volume: 0.2, wave: 'triangle' });
+      case 'bait':
+        for (let i = 0; i < 6; i++)
+          this.tone({ from: 620, length: 0.09, volume: 0.05, wave: 'square', delay: i * 0.16 });
+        return;
+      case 'slam':
+        this.hiss(0.3, 0.4, 700);
+        return this.tone({ from: 90, to: 34, length: 0.35, volume: 0.3 });
+      case 'magnet':
+        this.hiss(0.1, 0.2, 2400);
+        return this.tone({ from: 70, to: 140, length: 0.7, volume: 0.14, wave: 'sawtooth' });
+      case 'beepTrue':
+        return this.tone({ from: 880, length: 0.16, volume: 0.04 + 0.14 * strength });
+      case 'beepFalse':
+        return this.tone({ from: 620, length: 0.09, volume: 0.02 + 0.06 * strength, wave: 'square' });
       case 'reboot':
         return this.tone({ from: 90, to: 360, length: 0.5, volume: 0.13, wave: 'triangle' });
     }

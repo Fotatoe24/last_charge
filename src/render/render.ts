@@ -17,6 +17,8 @@ import { drawDuoBehind } from './station';
 import { drawFrameCharge, drawStorm } from './relay';
 import { drawSnowfall } from './pass';
 import { drawScan } from './scan';
+import { drawYardFront } from './scrapyard';
+import { drawSearchlight } from './searchlight';
 import { drawSpark, drawZaps } from './spark';
 import { drawTitle } from './title';
 import { drawFalseWalls, drawTiles, drawWater } from './tiles';
@@ -91,6 +93,8 @@ export function render(
       ? VESPER.blackout
       : (sunset?.gloom ?? 0) * SUNSET.dark || night;
   if (darkness > 0) drawDarkness(view, game, darkness);
+  if (game.world.theme === 'metro') drawSearchlight(view, game);
+  if (game.world.theme === 'scrapyard') drawYardFront(view, game);
   if (night > 0) drawReflectors(view, game.world, night);
   if (game.world.theme === 'relay') drawStorm(view, game);
   if (game.world.theme === 'pass' || game.world.theme === 'halden') drawSnowfall(view, game);

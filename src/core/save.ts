@@ -33,6 +33,7 @@ export interface SaveData {
     syncLink: boolean;
     arm: boolean;
     booster: boolean;
+    tuner: boolean;
   };
   flags: {
     salvageCount: number;
@@ -74,6 +75,7 @@ export function emptySave(): SaveData {
       syncLink: false,
       arm: false,
       booster: false,
+      tuner: false,
     },
     flags: {
       salvageCount: 0,
