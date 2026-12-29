@@ -4,6 +4,8 @@ import type { Game } from '../game';
 import { near, resolve, showPrompt } from '../modes/story';
 import { TEXT } from '../story/dialogue';
 import { drain } from './battery';
+import { isStormy, updateLightning } from './lightning';
+import { dishTuned } from './trips';
 import { findWarden, trickWarden } from './warden';
 
 /** Kip stands still and turns the dial of his radio. */
@@ -25,6 +27,7 @@ interface Station {
 }
 export function stationsOf(lock: Obj): readonly Station[] {
   if (inStation(lock)) return TUNER.warden;
+  if (lock.kind === 'dish') return lock.done ? TUNER.deep : TUNER.dish;
   const n = Number(lock.id.split('.Q')[1]) - 1;
   return TUNER.locks[n % TUNER.locks.length];
 }
@@ -55,7 +58,10 @@ export function updateLock(game: Game, o: Obj): void {
     return;
   }
   showPrompt(game, o, 'tune');
-  if (!game.controls.pressed('act')) return;
+  if (game.controls.pressed('act')) startTuning(game, o);
+}
+
+export function startTuning(game: Game, o: Obj): void {
   game.kip.prompt = null;
   game.scanning = false;
   game.emit('scanOn');
@@ -65,6 +71,7 @@ export function updateLock(game: Game, o: Obj): void {
 export function updateTuning(game: Game, tuning: Tuning, dt: number): void {
   const { controls, visit, kip } = game;
   tuning.t += dt;
+  if (isStormy(game.world)) updateLightning(game, dt);
   if (controls.pressed('alt')) {
     visit.tuning = null;
     game.emit('scanOff');
@@ -82,6 +89,7 @@ export function updateTuning(game: Game, tuning: Tuning, dt: number): void {
 
   if (station.real) {
     visit.tuning = null;
+    if (tuning.lock.kind === 'dish') return dishTuned(game, tuning.lock);
     tuning.lock.done = true;
     resolve(game, tuning.lock);
     game.emit(inStation(tuning.lock) ? 'scanOff' : 'gates');
@@ -94,7 +102,15 @@ export function updateTuning(game: Game, tuning: Tuning, dt: number): void {
   tuning.dial = TUNER.thrown;
   drain(kip, Math.min(DRAIN.beacon, Math.max(0, kip.charge - 1)));
   game.emit('zap');
-  game.toast(inStation(tuning.lock) ? TEXT.warden_bite : TEXT.beacon_bite, 5, 'warn');
+  game.toast(
+    tuning.lock.kind === 'dish'
+      ? TEXT.dish_echo
+      : inStation(tuning.lock)
+        ? TEXT.warden_bite
+        : TEXT.beacon_bite,
+    5,
+    'warn',
+  );
 }
 
 /** The true signal: three beeps, then silence. The false one never stops. */

@@ -49,6 +49,7 @@ export interface SaveData {
     tookDelivery: boolean; // Rook's battery for Vesper (Act 4, not built yet)
     packageDelivered: boolean; // package 104, left with Pip
     seedling: boolean; // the gardener's
+    truthFound: boolean; // the Aurora's manifest and Dr. Arceo's last log
     kipLog: string[]; // ids of the lines Kip has written about himself
     logsHeard: string[];
     resolved: string[]; // used object ids; choices also record the answer, as in "f1_offices.R1#strip"
@@ -92,6 +93,7 @@ export function emptySave(): SaveData {
       tookDelivery: false,
       packageDelivered: false,
       seedling: false,
+      truthFound: false,
       kipLog: [],
       logsHeard: [],
       resolved: [],

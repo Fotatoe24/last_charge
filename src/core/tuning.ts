@@ -70,6 +70,7 @@ export const DRAIN = {
   sweep: 5, // the last corner of the park
   mend: 12, // mending the gardener's water line
   seedling: 0.15, // per second in the cold, keeping it warm
+  jolt: 6, // lightning in the dish while Kip is tuning it
   gate: 30, // the whole job, spread over the time it takes
   fall: 3,
   story: { idle: 0.2, walk: 1.6 },
@@ -308,7 +309,48 @@ export const TUNER = {
     { at: 0.36, real: true },
     { at: 0.1, real: false },
   ],
+  // The station's own dish: two echoes, and Dr. Arceo's log far down the dial.
+  dish: [
+    { at: 0.72, real: false },
+    { at: 0.34, real: false },
+    { at: 0.13, real: true },
+  ],
+  // Below everything else, very faint. Only for those who keep listening.
+  deep: [
+    { at: 0.3, real: false },
+    { at: 0.9, real: true },
+  ],
 } as const;
+
+/** What a generator part does to Kip while he carries it, times how heavy it is. */
+export const LOAD = {
+  of: { basement: 0.5, lighthouse: 1, antenna: 0.6 },
+  hop: 0.1, // slower off the ground
+  walk: 0.12,
+  drain: 0.25,
+} as const;
+
+/** The frozen bay. Seconds. */
+export const THIN_ICE = {
+  holds: 0.7, // under Kip alone: long enough to walk on, not to stand on
+  holdsLoaded: 0.12, // with something heavy it gives way before he is on the next piece
+  heavy: 0.9,
+  heals: 2.5,
+  refreeze: 3,
+} as const;
+
+/** The wind on the cliffs. It pushes Kip back south. */
+export const GUST = {
+  from: 20, // column
+  every: 6,
+  calm: 3.6,
+  warn: 1,
+  push: 2.2,
+  shelter: 3, // tiles behind something solid
+} as const;
+
+/** The empty batteries under the station. */
+export const SHELLS = { from: 12, to: 65, count: 214 } as const;
 
 /** The quarantine robot in the station. Distances in tiles, times in seconds. */
 export const WARDEN = {

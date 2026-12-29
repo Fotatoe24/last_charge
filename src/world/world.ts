@@ -16,6 +16,9 @@ export const THEMES = [
   'pass',
   'halden',
   'station',
+  'bay',
+  'cliffs',
+  'basement',
   'endless',
 ] as const;
 export type Theme = (typeof THEMES)[number];
@@ -49,10 +52,12 @@ export const OUTDOOR: ReadonlySet<Theme> = new Set<Theme>([
   'relay',
   'pass',
   'halden',
+  'bay',
+  'cliffs',
   'endless',
 ]);
 
-const SOLID = new Set(['#', '=', 'b', 'd', 'c', '^', '|', ':', 'm', 'k']);
+const SOLID = new Set(['#', '=', 'b', 'd', 'c', '^', 'i', '|', ':', 'm', 'k']);
 
 /** 0 before the ramp, 1 after it. */
 export function rampAt(ramp: Ramp | null | undefined, x: number): number {

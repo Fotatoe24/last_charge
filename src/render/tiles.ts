@@ -4,6 +4,7 @@ import { isFalseWall, isSolid, isWater, type World } from '../world/world';
 import { drawContainerTile } from './halden';
 import { drawMetalTile } from './metro';
 import { drawGateTile } from './scrapyard';
+import { drawThinIce } from './trips';
 import { P, ROWS, rr, sx, tileColors, TS, W, type Ctx, type View } from './draw';
 
 export function drawTiles(v: View, world: World, room: HiddenRoom): void {
@@ -41,7 +42,7 @@ export function drawTiles(v: View, world: World, room: HiddenRoom): void {
           ctx.fillStyle = P.out;
           ctx.fillRect(px, py + 12, TS + 1, 3);
         }
-        if (topOpen && (theme === 'pass' || theme === 'halden')) {
+        if (topOpen && (theme === 'pass' || theme === 'halden' || theme === 'bay' || theme === 'cliffs')) {
           // Deep snow with an uneven edge
           ctx.fillStyle = tile.top;
           ctx.fillRect(px, py + 10, TS + 1, 10);
@@ -110,6 +111,8 @@ export function drawTiles(v: View, world: World, room: HiddenRoom): void {
         drawMetalTile(ctx, px, py);
       } else if (c === '^') {
         drawIce(ctx, px, py);
+      } else if (c === 'i') {
+        drawThinIce(ctx, px, py);
       } else if (c === 'w') {
         if (isSolid(world, x, y + 1)) drawVentSteam(v, px, py + TS, x);
       } else if (c === 'b') {
@@ -252,14 +255,15 @@ export function drawWater(v: View, world: World): void {
   for (let x = x0; x <= x0 + Math.ceil(W / TS) + 2; x++) {
     for (let y = 0; y < ROWS; y++) {
       if (!isWater(world, x, y) && !(world.get(x, y) === 'c' && y === ROWS - 2)) continue;
-      const surface = !isWater(world, x, y - 1);
+      const surface = !isWater(world, x, y - 1) && !'^i'.includes(world.get(x, y - 1));
       const px = Math.floor(sx(v, x));
+      const w = Math.floor(sx(v, x + 1)) - px; // see-through, so tiles must not overlap
       const py = y * TS + (surface ? drop : 0);
       ctx.fillStyle = world.theme !== 'downtown' ? 'rgba(72,112,136,.5)' : 'rgba(60,80,96,.78)';
-      ctx.fillRect(px, py, TS + 1, (y + 1) * TS - py);
+      ctx.fillRect(px, py, w, (y + 1) * TS - py);
       if (!surface) continue;
       ctx.fillStyle = 'rgba(150,180,184,.75)';
-      ctx.fillRect(px, py, TS + 1, 3);
+      ctx.fillRect(px, py, w, 3);
       const drift = v.calm ? 0 : Math.sin(v.time * 1.3 + x * 1.7) * 9;
       ctx.fillStyle = 'rgba(150,180,184,.3)';
       ctx.fillRect(px + 14 + drift, py + 13, 26, 3);

@@ -9,6 +9,7 @@ import { drawTunnel } from './metro';
 import { drawStormSky } from './relay';
 import { drawYard } from './scrapyard';
 import { drawCamp } from './halden';
+import { drawBasement, drawBay, drawCliffs } from './trips';
 import { drawMountains } from './pass';
 import { drawSuburbs } from './highway';
 import { H, P, rr, sx, THEME_COLORS, TS, W, type Ctx, type View } from './draw';
@@ -66,6 +67,8 @@ export function drawBackground(v: View, world: Backdrop, night = 0, daylight = 0
     if (world.theme === 'relay') return drawStormSky(v);
     if (world.theme === 'halden') return drawCamp(v);
     if (world.theme === 'pass') return drawMountains(v);
+    if (world.theme === 'bay') return drawBay(v);
+    if (world.theme === 'cliffs') return drawCliffs(v);
     if (daylight > 0) drawEvening(ctx, daylight);
     // moon
     ctx.fillStyle = '#3a3f52';
@@ -98,6 +101,7 @@ export function drawBackground(v: View, world: Backdrop, night = 0, daylight = 0
   if (world.theme === 'station') return drawStation(v, world);
   if (world.theme === 'dam') return drawDamWalls(v);
   if (world.theme === 'metro') return drawTunnel(v);
+  if (world.theme === 'basement') return drawBasement(v);
   ctx.fillStyle = th.wall;
   ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = th.seam;

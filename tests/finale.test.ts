@@ -256,6 +256,13 @@ describe('the new storyline in the endings', () => {
     expect(ENDING_ORDER.filter((id) => waits(id, true))).toEqual(['calling', 'trade', 'both']);
     expect(ENDING_ORDER.filter((id) => waits(id, false))).toEqual([]);
   });
+  it('lets the Aurora answer by name, if Kip knows of it', () => {
+    const { game, lines, step, playOut } = atChoice({ relayOn: true, truthFound: true });
+    playOut('calling');
+    game.startEpilogue();
+    for (let t = 0; t < 30; t += LOOP.step) step();
+    expect(lines.slice(-2)).toEqual(['VO_ANSWER_01', 'VO_ANSWER_02']);
+  });
   it('plays the epilogue once and then lets go', () => {
     const { game, lines, step, playOut } = atChoice({ relayOn: true });
     let over = 0;

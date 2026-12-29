@@ -6,6 +6,7 @@ import { Game, type Ending } from '../src/game';
 import { LEVELS, mapArea } from '../src/levels/areas';
 import { COUNTED_LOGS } from '../src/story/voice';
 import { greetingFor, isBlackout } from '../src/systems/station';
+import { deliveredId, partId, toldId, TRIPS } from '../src/systems/trips';
 import { isAsking } from '../src/systems/talk';
 import { stationSave as start } from './bot';
 
@@ -79,7 +80,8 @@ describe('meeting Vesper', () => {
     expect(game.visit.talk).toBeNull();
     expect(before - game.kip.charge).toBeGreaterThan(VESPER.share - 0.1);
     expect(game.save.flags.logsHeard).toContain('VO_ARCEO_03');
-    expect(isBlackout(game)).toBe(false); // a quiet hour first
+    expect(isBlackout(game)).toBe(false); // the long night first
+    for (const trip of TRIPS) game.save.flags.resolved.push(partId(trip), deliveredId(trip), toldId(trip));
     place(at('station', 'E1') - 1);
     controls.press('right');
     run(1);

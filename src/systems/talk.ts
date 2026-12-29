@@ -7,6 +7,7 @@ import { TEXT, type TextId } from '../story/dialogue';
 import { type VoiceId } from '../story/voice';
 import { drain } from './battery';
 import { think } from './kiplog';
+import { partsDelivered, toldId, TRIPS, tripToTell, type Trip } from './trips';
 import { greetingFor, hasStormed, hasTalked, isPowered, STORMED } from './station';
 
 /** The four things Kip can say, in the order of the wheel. */
@@ -80,17 +81,41 @@ export function startMeeting(game: Game, vesper: Obj): void {
   });
 }
 
+/** Kip shows what he has brought back. Every time, Vesper understands him a little better. */
+function tellSteps(game: Game, trip: Trip): TalkStep[] {
+  const last = partsDelivered(game.save) === TRIPS.length && !left(game, trip);
+  return [
+    show(`tell_${trip}`),
+    ...(trip === 'basement' ? [say('VO_VESPER_BASEMENT')] : []),
+    ASK,
+    ...(last ? [show('parts_ready')] : []),
+  ];
+}
+/** True if there is another part to show after this one. */
+const left = ({ save }: Game, trip: Trip): boolean =>
+  TRIPS.some((t) => t !== trip && !save.flags.resolved.includes(toldId(t)));
+
 /** Until the storm, and while the generator is still out, Kip can always try again. */
 export function updateReplies(game: Game, vesper: Obj): void {
   if (!hasTalked(game.save) || isPowered(game.save) || !near(game, vesper, REACH.vesper)) return;
+  const trip = tripToTell(game.save);
+  if (trip) {
+    game.voice.preload('VO_VESPER_TALK_03');
+    game.voice.preload('VO_VESPER_TALK_04');
+    return begin(game, vesper, tellSteps(game, trip), () => {
+      game.save.flags.resolved.push(toldId(trip));
+      game.persist();
+    });
+  }
   showPrompt(game, vesper, 'reply');
   if (game.controls.pressed('act')) begin(game, vesper, [ASK], () => {});
 }
 
-/** The storm breaks when Kip is ready to leave for the generator hall. True if it did just now. */
+/** The storm breaks when Kip has all three parts and heads for the generator hall. True if it did just now. */
 export function breakStorm(game: Game): boolean {
   const vesper = game.objs.find((o) => o.kind === 'vesper');
   if (!vesper || !hasTalked(game.save) || hasStormed(game.save)) return false;
+  if (partsDelivered(game.save) < TRIPS.length) return false;
   begin(game, vesper, [say('VO_VESPER_STORM')], () => {
     game.save.flags.resolved.push(STORMED);
     game.persist();
@@ -172,15 +197,19 @@ function chooseReply(game: Game, talk: Talk): void {
   enterStep(game, stepNow(talk)!);
 }
 
-/** What Vesper makes of it, in Act 3. It speaks up the first time; after that it only looks. */
+/** What Vesper makes of it. It speaks up the first time; after that it only looks. In Act 4 it starts to learn. */
 function misreading(game: Game, reply: Reply): TalkStep {
-  const line = ({ yes: 'VO_VESPER_TALK_01', question: 'VO_VESPER_TALK_02' } as const)[reply as 'yes'];
+  const learning = partsDelivered(game.save) > 0;
+  const lines: Partial<Record<Reply, VoiceId>> = learning
+    ? { yes: 'VO_VESPER_TALK_03', heart: 'VO_VESPER_TALK_04' }
+    : { yes: 'VO_VESPER_TALK_01', question: 'VO_VESPER_TALK_02' };
+  const line = lines[reply];
   const { resolved } = game.save.flags;
   if (line && !resolved.includes(`said.${line}`)) {
     resolved.push(`said.${line}`);
     return say(line);
   }
-  return show(`reply_${reply}`);
+  return show(learning ? `learned_${reply}` : `reply_${reply}`);
 }
 
 /**

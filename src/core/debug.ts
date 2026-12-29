@@ -1,5 +1,6 @@
 import { newStorySave, type SaveData } from './save';
 import { LEVELS, type AreaId } from '../levels/areas';
+import { deliveredId, isTrip, partId, toldId, TRIPS } from '../systems/trips';
 import { COUNTED_LOGS } from '../story/voice';
 
 /** What the debug menu (`?debug` in the URL) can set. */
@@ -15,6 +16,8 @@ export interface DebugOptions {
   tookDelivery: boolean;
   package104: boolean; // in Kip's hands
   seedling: boolean;
+  truthFound: boolean;
+  partsFound: boolean; // the three generator parts, already in the station
   allLogs: boolean;
 }
 
@@ -39,6 +42,8 @@ export const debugDefaults = (): DebugOptions => ({
   tookDelivery: false,
   package104: false,
   seedling: false,
+  truthFound: false,
+  partsFound: false,
   allLogs: false,
 });
 
@@ -58,9 +63,12 @@ export function debugSave(old: SaveData, target: AreaId | 'choice', options: Deb
     tookDelivery,
     package104,
     seedling,
+    truthFound,
+    partsFound,
     allLogs,
   } = options;
-  const met = target === 'choice' || area.startsWith('hall');
+  const stormed = target === 'choice' || area.startsWith('hall');
+  const met = stormed || isTrip(area) || partsFound;
   const at = target === 'choice' ? level.markers.filter((m) => m.char === 'C').at(-1)! : level.spawn;
   const capacity = upgrades.solar ? 125 : 100;
   return {
@@ -85,11 +93,14 @@ export function debugSave(old: SaveData, target: AreaId | 'choice', options: Deb
       wardenMethod: !met ? 'none' : upgrades.thruster ? 'sneak' : 'thruster',
       packageDelivered: false,
       seedling,
+      truthFound,
       kipLog: [],
       logsHeard: allLogs ? [...COUNTED_LOGS] : [],
       resolved: [
         ...(package104 ? ['highway.@1#take'] : []),
-        ...(met ? ['station.M1#sneak', 'station.Y1', 'station.storm'] : []),
+        ...(met ? ['station.M1#sneak', 'station.Y1'] : []),
+        ...(stormed ? ['station.storm'] : []),
+        ...(partsFound && !isTrip(area) ? TRIPS.flatMap((t) => [partId(t), deliveredId(t), toldId(t)]) : []),
         ...(target === 'choice' ? ['station.power'] : []),
       ],
     },

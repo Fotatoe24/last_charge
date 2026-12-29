@@ -13,6 +13,8 @@ const GLOWS: Partial<Record<Obj['kind'], [up: number, radius: number, strength: 
   log: [2.8, 1.5, 0.65],
   terminal: [2.8, 1.5, 0.65],
   fuse: [0.5, 1.1, 0.7],
+  part: [0.5, 1.3, 0.75],
+  tripDoor: [1.7, 1.8, 0.5],
   generator: [1.5, 2.4, 0.6],
   junction: [1, 1.2, 0.6],
   lever: [3, 1.2, 0.6],

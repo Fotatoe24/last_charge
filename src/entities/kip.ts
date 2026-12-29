@@ -1,5 +1,5 @@
 import type { Controls } from '../core/input';
-import { CLIMB, DRAIN, EFFECTS, ICE, KIP, THRUSTER } from '../core/tuning';
+import { CLIMB, DRAIN, EFFECTS, ICE, KIP, LOAD, THRUSTER } from '../core/tuning';
 import type { PromptId } from '../story/dialogue';
 import { drain, type Battery } from '../systems/battery';
 import type { Reply } from '../systems/talk';
@@ -27,6 +27,8 @@ export interface Kip extends Body, Battery {
   climbing: boolean;
   numb: number; // seconds until the magnet grip works again after a surge
   symbol: Reply | null; // on his screen, in place of his eyes
+  load: number; // 0 to 1: how heavy what he carries is
+  wind: number; // tiles per second it pushes him
   solar: number; // how far the solar panel is folded out, 0 to 1
 }
 
@@ -60,6 +62,8 @@ export function createKip(x: number, floorRow: number, charge: number, cap: numb
     climbing: false,
     numb: 0,
     symbol: null,
+    load: 0,
+    wind: 0,
     solar: 0,
   };
 }
@@ -99,7 +103,9 @@ export function updateKip(
 
   const wasGround = k.ground;
   const fallSpeed = k.vy;
+  k.vx += k.wind;
   moveBody(k, world, dt);
+  if (k.vx !== 0) k.vx -= k.wind; // 0 if he was stopped by a wall
   if (wasGround && !k.ground && k.vy >= 0) k.coyote = KIP.coyote;
   if (k.ground) k.boostLeft = THRUSTER.duration;
 
@@ -139,7 +145,8 @@ function touchesMetal(k: Kip, controls: Controls, world: World): boolean {
 }
 
 function onIce(k: Kip, world: World): boolean {
-  return world.get(Math.floor(k.x + k.w / 2), Math.floor(k.y + k.h + 0.01)) === '^';
+  const under = world.get(Math.floor(k.x + k.w / 2), Math.floor(k.y + k.h + 0.01));
+  return under === '^' || under === 'i';
 }
 
 function walk(k: Kip, controls: Controls, ice: boolean, dt: number): void {
@@ -151,7 +158,8 @@ function walk(k: Kip, controls: Controls, ice: boolean, dt: number): void {
     k.vx *= Math.pow(ice ? ICE.friction : KIP.friction, dt);
     if (Math.abs(k.vx) < KIP.stopSpeed) k.vx = 0;
   }
-  k.vx = Math.max(-KIP.maxSpeed, Math.min(KIP.maxSpeed, k.vx));
+  const fastest = KIP.maxSpeed * (1 - LOAD.walk * k.load);
+  k.vx = Math.max(-fastest, Math.min(fastest, k.vx));
 }
 
 /** Returns true on the step a hop starts. */
@@ -163,7 +171,7 @@ function jump(k: Kip, controls: Controls, rules: KipRules, dt: number): boolean 
   k.coyote -= dt;
 
   if (k.buffer > 0 && (k.ground || k.coyote > 0) && k.charge > 0) {
-    k.vy = KIP.hopVelocity;
+    k.vy = KIP.hopVelocity * (1 - LOAD.hop * k.load);
     k.ground = false;
     k.coyote = 0;
     k.buffer = 0;

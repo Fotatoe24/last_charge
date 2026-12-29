@@ -21,8 +21,16 @@ export const AREA_ORDER = [
   'station',
 ] as const;
 /** Levels that belong to an area on the map without being a stop of their own. */
-const PARTS = { hall: 'station', hall_duo: 'station' } as const;
+const PARTS = {
+  basement: 'station',
+  lighthouse: 'station',
+  antenna: 'station',
+  hall: 'station',
+  hall_duo: 'station',
+} as const;
 export type AreaId = (typeof AREA_ORDER)[number] | keyof typeof PARTS;
+/** Where notes and logs can be found, in the order of the Logs screen. */
+export const LOG_AREAS: readonly AreaId[] = [...AREA_ORDER, 'basement', 'lighthouse', 'antenna'];
 /** The stop on the map a level belongs to. */
 export const mapArea = (id: string): string => (PARTS as Record<string, string>)[id] ?? id;
 export const FIRST_AREA: AreaId = AREA_ORDER[0];
@@ -60,7 +68,7 @@ export interface AreaMeta {
   texts?: Record<string, TextId>;
   /** Voice logs in terminals, by marker name. */
   voices?: Record<string, VoiceId>;
-  /** Messages on the toy recorder, in order. They do not count as voice logs. */
+  /** Messages without a terminal: Nell's toy recorder, in order, and what the dish hears. They do not count. */
   recorder?: readonly VoiceId[];
   /** What each upgrade pickup gives, by marker name. */
   upgrades?: Record<string, Upgrade>;
@@ -78,6 +86,7 @@ export interface AreaMeta {
   damPower?: readonly string[];
   /** How the final exit looks. A fire escape if left out. */
   exit?:
+    | 'stairs'
     | 'metro'
     | 'haldenRoad'
     | 'cableCar'
@@ -200,6 +209,20 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
     hidden: ['T1'],
     secrets: [{ marker: 'T1', needs: 'booster' }],
     exit: 'hall',
+  },
+  basement: {
+    texts: { N1: 'basement_sign', N2: 'basement_slips' },
+    exit: 'stairs',
+  },
+  lighthouse: {
+    texts: { N1: 'bay_sign', N2: 'aurora_manifest' },
+    voices: { T1: 'VO_VOS_05' },
+    exit: 'stationRoad',
+  },
+  antenna: {
+    texts: { N1: 'cliff_sign', Q1: 'aurora_message' },
+    recorder: ['VO_ARCEO_04', 'VO_AURORA_01'],
+    exit: 'stationRoad',
   },
   hall: { damPower: ['C2', 'C3'] },
   hall_duo: { damPower: ['C2', 'C3'] },

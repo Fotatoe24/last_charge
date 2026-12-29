@@ -13,9 +13,9 @@ The expansion review (December 2026) is not kept here: its fixes are already mer
 
 The GDD says Kip starts at 30% battery capacity. The game starts at capacity 100 with 4% charge, and that stays unless decided otherwise.
 
-## What is built (M0 to M17)
+## What is built (M0 to M18, and the first part of M19)
 
-Tower (five areas) → downtown → metro → highway → scrapyard → dam → relay hill → pass → Port Halden → station and generator hall. All five endings, the epilogue's first voice, two-robot mode, Spark as a follower, Rook, Pip, Nell's drawings and recorder, Vos's four logs, Endless mode. Since M15: the First Sunset, Kip's own log, his old crew and returned memory in the pass, and the First Green. Since M16: the robots that kept doing their last task, package 104, the seedling, the roll-call board and the two chargers on the night road. Since M17: Rook's searchlight and claw in the metro, and the scrapyard with its crushers, magnet cranes, false signal and radio tuner.
+Tower (five areas) → downtown → metro → highway → scrapyard → dam → relay hill → pass → Port Halden → station and generator hall. All five endings, the epilogue's first voice, two-robot mode, Spark as a follower, Rook, Pip, Nell's drawings and recorder, Vos's four logs, Endless mode. Since M15: the First Sunset, Kip's own log, his old crew and returned memory in the pass, and the First Green. Since M16: the robots that kept doing their last task, package 104, the seedling, the roll-call board and the two chargers on the night road. Since M17: Rook's searchlight and claw in the metro, and the scrapyard with its crushers, magnet cranes, false signal and radio tuner. Since M18: the Warden, the reply wheel and the Last Light. Since M19: the three trips of Act 4, weight, thin ice, wind, and the trail of the *Aurora*.
 
 ## What the GDD changes in areas that exist
 
@@ -30,30 +30,29 @@ Tower (five areas) → downtown → metro → highway → scrapyard → dam → 
 | Relay hill | Vos's third log behind the booster | The log is marked as an archived transmission from Port Halden |
 | Pass | Walkers (one last instruction: `FOLLOW SIGNAL: NORTH`), heat coil, radio walker, the old crew | Heat becomes a second meter |
 | Port Halden | Pip (who can be given the package), the school container with its security robot and roll-call board, recorder, cable car | Nothing more |
-| Station | The Warden, the Last Light, the talk with the reply wheel, then a quiet station. The storm breaks when Kip goes to the generator hall | The station is the hub for the three trips of Act 4; the storm comes at the end of them |
+| Station | The Warden, the Last Light, the talk with the reply wheel, then the three trips. Vesper understands Kip a little better after each. The storm breaks at the hall door once all three parts are there | Also Rook's delivery, and Vesper faltering |
 | Generator hall | Kip looks for three fuses. Every gap has a slower way without the thruster | The parts come from Act 4. The hall is only the crossing |
-| Endings | Vesper's line, the First Green, card, Kip's own task, the seedling beside the sprout, credits | Also the Aurora's voice in the epilogue |
+| Endings | Vesper's line, the First Green, card, Kip's own task, the seedling beside the sprout, credits. In the epilogue the *Aurora* answers by name if `truthFound` | Nothing more |
 
 ## New areas
 
-- **Act 4, "The long night"**, three trips from the station: the **lighthouse** over cracking ice, the **antenna** field, and the **basement** with 214 empty batteries. Then Rook's delivery and the storm.
+- **Act 4, "The long night"**, three trips from the station: the **lighthouse** over cracking ice, the **antenna** field, and the **basement** with 214 empty batteries. Built in M19. Still to come: Rook's delivery and the full storm.
 
 ## New systems
 
-Kip's task log with adaptive lines · Last Tasks robots · radio tuning (built in M17 for the locks and in M18 for the Warden; the hidden logs will use it) · Spark's scout mode · Emergency Overload (never damages parts) · reply wheel (Act 3 built in M18) · weight · heat · maintenance shelters · mirrors and valves · hard runs.
+Kip's task log with adaptive lines · Last Tasks robots · radio tuning (built in M17 for the locks and in M18 for the Warden, in M19 for the dish and the hidden logs) · Spark's scout mode · Emergency Overload (never damages parts) · reply wheel (Act 3 built in M18, Act 4 in M19) · weight (built in M19 for the generator parts) · heat · maintenance shelters · mirrors and valves · hard runs.
 
 ## Flags
 
-- **In the game:** `salvageCount`, `sharedDrone`, `damFixed`, `tookRadio`, `rookState`, `relayOn`, `pipCarried`, `logsHeard`, `crewState` (`stripped`, `tags`, `none`), `tookDelivery` (read by the final choice, set by nothing until M19), and the Sync link as an upgrade.
-- **New:** `truthFound`.
-- **In the game since M16:** `packageDelivered`, `seedling`. **Since M18:** `wardenMethod` (`none`, `sneak`, `trick`, `thruster`, and see question 6).
+- **In the game:** `salvageCount`, `sharedDrone`, `damFixed`, `tookRadio`, `rookState`, `relayOn`, `pipCarried`, `logsHeard`, `crewState` (`stripped`, `tags`, `none`), `tookDelivery` (read by the final choice, set by nothing until the second part of M19), and the Sync link as an upgrade.
+- **In the game since M16:** `packageDelivered`, `seedling`. **Since M18:** `wardenMethod` (`none`, `sneak`, `trick`, `thruster`, and see question 6). **Since M19:** `truthFound`.
 
 ## Decided
 
 | # | Question | Decision (December 2026) |
 |---|---|---|
 | 1 | **Saving** | Chargers keep saving, quietly. Shelters are the bigger stops: logs, radio, collected objects. |
-| 2 | **`VO_VESPER_STORM`** | Plays at the end of Act 4, when Kip returns with the parts and the storm breaks. Until Act 4 is built (M19) the storm breaks when Kip goes to the generator hall after the talk, because the hall needs a reason. |
+| 2 | **`VO_VESPER_STORM`** | Plays at the end of Act 4, when Kip returns with the parts and the storm breaks. Built this way in M19: it breaks at the hall door, with all three parts in the station. |
 | 5 | **Rook in the metro** | No chase. Rook stays pinned at 6%, and the chase becomes the stealth section above. |
 | 7 | **Both wake without the dam** | New line `VO_VESPER_CHOICE_TWO_ROOK` when `tookDelivery` is true and `damFixed` is false. If both are true, `VO_VESPER_CHOICE_TWO`. |
 
@@ -79,9 +78,10 @@ Essential work first, as the review advises. Each one ends with tests, a build a
 - **M16 · Last tasks.** **Done.** Scan texts for the dead robots, the caretaker, janitor, gauge and security robots, package 104, the gardener and the seedling, the roll-call board, the two chargers.
 - **M17 · The scrapyard and Rook’s searchlight.** **Done.** The stealth section in the metro. The scrapyard: level, cranes and crushers, the false signal, the radio tuner and frequency locks.
 - **M18 · Act 3.** **Done.** The Warden, the station as a hub, the reply wheel, the Last Light.
-- **M19 · Act 4.** Lighthouse and ice, antenna field, basement, weight, the Aurora trail, Rook's delivery, the storm, the reworked generator hall (its ways around the thruster exist since M18), the Aurora's voice in the epilogue.
+- **M19 · Act 4, first part.** **Done.** Lighthouse and ice, antenna field, basement, weight, the Aurora trail, the Aurora's voice in the epilogue.
+- **M19 · Act 4, second part.** Rook's delivery, the storm, Vesper faltering, the reworked generator hall (its ways around the thruster exist since M18).
 - **M20 · Spark.** Its arc, scout mode, the song.
 - **M21 · Emergency Overload and new puzzles.** Overload, mirrors, valves, power routing.
 - **M22 · Shelters, heat and hard runs.** Then a full balance pass, performance and a new Lighthouse check.
 
-M19 is large and may be split. The backlog in the GDD (Botanical Gardens, prologue, New Game+) stays out.
+The backlog in the GDD (Botanical Gardens, prologue, New Game+) stays out.

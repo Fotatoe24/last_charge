@@ -244,3 +244,19 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **The crew's names** go out with the signal if Kip took their tags. This is shown as text, since there is no spoken line.
 - **Spark** blinks at Vesper before the first question, as the hint that light works.
 - **The station is 45 tiles longer.** Older saves resume at the nearest charger. In a story that had already met Vesper, the Warden stands aside.
+
+## M19, first part
+
+- **Two parts.** This one has the three trips, weight and the trail of the _Aurora_. Rook's delivery, the storm itself and the reworked hall follow.
+- **The trips belong to the station** on the map, like the generator hall. Their doors open after the first talk with Vesper and shut when the storm breaks. They can be done in any order, and visited again until then.
+- **Each trip runs one way** and ends at a door back to the radio room. Kip can also come home by map. Either way the part is set down.
+- **The storm breaks at the hall door once all three parts are there** (decision 2). A story that was already past the storm goes on without the trips.
+- **The parts** are a coil (lighthouse), a voltage regulator (basement) and a power breaker (antenna field). The design only names the coil. For now the hall still asks for its three fuses as well; the second part changes that.
+- **Weight** counts for the generator parts only: hops up to 19% lower, steps up to 12% slower, up to 25% more drain. The seed tray, Pip's chip and package 104 stay weightless, since a chip that slows Kip down would punish kindness twice.
+- **Thin ice** is dark, thick ice is pale and striped. Thin ice holds a robot that keeps walking. With the coil it gives way at once, so he has to hop from one thick piece to the next. A fall costs 3% and puts him on thick ice, and the hole freezes over after 3 seconds.
+- **Wind** blows for 2.4 of every 6 seconds and pushes Kip south, with a second of warning. Anything solid just north of him keeps it off.
+- **The dish** has two echoes that bite and one true signal. Lightning strikes every 6.5 seconds, and if Kip is tuning at that moment it costs 6% and throws the needle off. Without the tuner (older saves) the breaker can be taken as it is.
+- **`VO_ARCEO_04` and `VO_AURORA_01` are free**, and do not count for the ten logs. `VO_VOS_05` does not count either, but costs 2%, as the design says.
+- **`truthFound`** needs the manifest read and the dish turned true. It adds the _Aurora_'s own voice to the epilogue. That was planned for M19 without a place, and fits here because the flag would otherwise do nothing.
+- **The basement counts the shells** at the top of the screen as Kip walks past. After 214 his task gets a question mark, and keeps it.
+- **The wheel after a trip:** _yes_ and _heart_ get `VO_VESPER_TALK_03` and `_04` the first time. Other answers are described in the message box, now as understood.

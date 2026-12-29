@@ -1,4 +1,4 @@
-import { DRAIN, EFFECTS, LIGHTNING, ROOK, STORY } from '../core/tuning';
+import { DRAIN, EFFECTS, LIGHTNING, ROOK, STORY, TUNER } from '../core/tuning';
 import type { Kip } from '../entities/kip';
 import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
@@ -14,7 +14,7 @@ export interface Lightning {
 }
 export const newLightning = (): Lightning => ({ next: LIGHTNING.first, since: Infinity });
 
-export const isStormy = (world: World): boolean => world.theme === 'relay';
+export const isStormy = (world: World): boolean => world.theme === 'relay' || world.theme === 'cliffs';
 
 /** Metal carries a strike: the frame, and the bridges. */
 export function conducts(world: World, x: number, y: number): boolean {
@@ -59,6 +59,15 @@ export function updateLightning(game: Game, dt: number): void {
   lightning.next += LIGHTNING.every;
   lightning.since = 0;
   game.emit('thunder');
+  if (visit.tuning) {
+    // It comes down the dish, and knocks the needle off.
+    visit.tuning.held = 0;
+    visit.tuning.dial = TUNER.thrown;
+    drain(kip, Math.min(DRAIN.jolt, Math.max(0, kip.charge - 1)));
+    game.emit('zap');
+    game.toast(TEXT.dish_jolt, 4, 'warn');
+    return;
+  }
   if (kip.dead || !touchesFrame(kip, world) || isGrounded(game, kip.x)) return;
   drain(kip, DRAIN.surge);
   kip.numb = LIGHTNING.numb;

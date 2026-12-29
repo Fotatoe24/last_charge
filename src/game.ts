@@ -298,6 +298,7 @@ export class Game {
     this.controls.endStep();
     this.voice.stop();
     this.voice.preload('VO_ANSWER_01');
+    if (this.save.flags.truthFound) this.voice.preload('VO_ANSWER_02');
     this.epilogue = { t: 0, quiet: 0 };
     this.mode = 'epilogue';
   }
@@ -317,6 +318,7 @@ export class Game {
     if (at(EPILOGUE.ping)) this.emit('ping');
     if (at(EPILOGUE.answer)) {
       this.voice.say('VO_ANSWER_01');
+      if (this.save.flags.truthFound) this.voice.say('VO_ANSWER_02'); // Kip knows who they are
       const { endingsSeen } = this.save;
       if (!endingsSeen.includes(EPILOGUE_SEEN)) endingsSeen.push(EPILOGUE_SEEN);
       this.persist();
@@ -370,6 +372,7 @@ export class Game {
         visit.lift !== null ||
         visit.ride !== null;
       const handsOff = scene || visit.asVesper;
+      if (scene) this.kip.wind = 0;
       this.rules.canBoost = this.save.upgrades.thruster;
       this.rules.drain = scene ? NO_DRAIN : DRAIN.story;
       updateKip(this.kip, handsOff ? HANDS_OFF : this.controls, this.world, this.rules, this.kipEvents, dt);

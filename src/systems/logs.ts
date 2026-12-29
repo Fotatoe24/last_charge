@@ -1,5 +1,5 @@
 import type { SaveData } from '../core/save';
-import { AREA_META, AREA_ORDER } from '../levels/areas';
+import { AREA_META, LOG_AREAS } from '../levels/areas';
 import { AREA_NAMES, CHOICE_SUMMARY, choiceSentence, LOG_KINDS, speakerOf, TEXT } from '../story/dialogue';
 import { collectKipLog } from './kiplog';
 import { voiceLine, type VoiceLine } from '../story/voice';
@@ -27,13 +27,14 @@ const KIND_OF: Record<string, LogEntry['kind']> = {
   W: 'walker',
   R: 'robot',
   '@': 'robot',
+  Q: 'log',
 };
 
 /** Everything the player has read, heard and decided, in the order of the route. */
 export function collectLogs(save: SaveData): LogEntry[] {
   const { resolved } = save.flags;
   const entries: LogEntry[] = [];
-  for (const area of AREA_ORDER) {
+  for (const area of LOG_AREAS) {
     const place = AREA_NAMES[area];
     const add = (kind: LogEntry['kind'], text: string) =>
       entries.push({ kind, title: `${LOG_KINDS[kind]} · ${place}`, place, about: LOG_KINDS[kind], text });

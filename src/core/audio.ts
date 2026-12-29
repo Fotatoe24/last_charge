@@ -31,6 +31,7 @@ export type Sound =
   | 'thunder'
   | 'bait'
   | 'slam'
+  | 'ice'
   | 'magnet'
   | 'beepTrue'
   | 'beepFalse'
@@ -286,6 +287,9 @@ export class GameAudio {
         for (let i = 0; i < 6; i++)
           this.tone({ from: 620, length: 0.09, volume: 0.05, wave: 'square', delay: i * 0.16 });
         return;
+      case 'ice':
+        this.hiss(0.05 + 0.12 * strength, 0.3 * strength, 3200);
+        return this.tone({ from: 900, to: 180, length: 0.16, volume: 0.1 * strength, wave: 'triangle' });
       case 'slam':
         this.hiss(0.3, 0.4, 700);
         return this.tone({ from: 90, to: 34, length: 0.35, volume: 0.3 });

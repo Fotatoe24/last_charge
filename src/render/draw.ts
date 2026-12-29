@@ -55,6 +55,9 @@ export const THEME_COLORS = {
   pass: { wall: '#8b9db0', seam: '#8b9db0' },
   halden: { wall: '#574f3f', seam: '#574f3f' },
   station: { wall: '#97a6b0', seam: '#8797a2' },
+  bay: { wall: '#a9bccb', seam: '#a9bccb' },
+  cliffs: { wall: '#3a465f', seam: '#3a465f' },
+  basement: { wall: '#2b3038', seam: '#23272e' },
   endless: { wall: '#221f2e', seam: '#221f2e' },
 } as const;
 
@@ -75,6 +78,9 @@ const TILE_COLORS: Partial<Record<Theme, TileColors>> = {
   relay: { top: '#76718c', topHi: '#9a94b2', fill: '#443f56', seam: '#393548' },
   halden: { top: '#d8d3c4', topHi: '#efe9d6', fill: '#5a5448', seam: '#4c473c' },
   station: { top: '#c3ced6', topHi: '#eef4f8', fill: '#5a6772', seam: '#4d5963' },
+  bay: { top: '#e6ecf2', topHi: '#ffffff', fill: '#6f7f8e', seam: '#62717f' },
+  cliffs: { top: '#d3dbe6', topHi: '#f2f6fa', fill: '#4c566b', seam: '#414a5d' },
+  basement: { top: '#6f7682', topHi: '#8b93a0', fill: '#3a4049', seam: '#30353d' },
   pass: { top: '#e6ecf2', topHi: '#ffffff', fill: '#7a808c', seam: '#6b717d' },
 };
 export const tileColors = (theme: Theme): TileColors => TILE_COLORS[theme] ?? CONCRETE;

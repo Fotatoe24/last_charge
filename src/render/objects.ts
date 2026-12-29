@@ -17,6 +17,8 @@ import { drawRadio, drawSupplyCrate, drawWalker } from './pass';
 import { drawKip } from './kip';
 import { drawBeds, drawGreenhouse, drawStationObject } from './station';
 import { drawOffice, drawShells, drawYardObject, drawYardSign } from './scrapyard';
+import { areTripsOpen, isDelivered, tripOf, type Trip } from '../systems/trips';
+import { drawPart, drawStationDish, drawTripDoor } from './trips';
 import { drawDisplay, drawQuarantineSign } from './warden';
 import { drawZaps } from './spark';
 import { drawPackage, drawPhotoCar, drawRollCall, drawWorker } from './workers';
@@ -65,6 +67,12 @@ export function drawObjects(v: View, game: Game): void {
     }
     drawStationObject(v, game, o);
     if (o.kind === 'gate') drawGate(v, o);
+    if (o.kind === 'tripDoor') {
+      const trip = tripOf(o);
+      drawTripDoor(ctx, x, g, trip, isDelivered(game.save, trip), areTripsOpen(game.save));
+    }
+    if (o.kind === 'part' && !o.done) drawPart(ctx, x + 0.5 * TS, g, game.save.area as Trip);
+    if (o.kind === 'dish') drawStationDish(v, o, game);
     if (o.kind === 'rook') drawRook(v, o, game.visit.search);
     drawYardObject(v, game, o);
     if (o.kind === 'anchor' && game.save.flags.rookState === 'freed') drawAnchor(v, o, game.visit.lightning);

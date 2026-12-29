@@ -1,6 +1,6 @@
 import { Controls, type Action } from '../src/core/input';
 import { emptySave, type SaveData } from '../src/core/save';
-import { CRANE, CRUSHER, DRAIN, LOOP, SEARCH, WARDEN } from '../src/core/tuning';
+import { CRANE, CRUSHER, DRAIN, LOOP, SEARCH, THIN_ICE, WARDEN } from '../src/core/tuning';
 import { updateKip, type Kip } from '../src/entities/kip';
 import { Game, type Ending } from '../src/game';
 import { conducts, isGrounded, isStormy, touchesFrame } from '../src/systems/lightning';
@@ -8,6 +8,7 @@ import { magnetAt, slabAt } from '../src/systems/scrapyard';
 import { sightAngle } from '../src/systems/searchlight';
 import { isAsking } from '../src/systems/talk';
 import { findWarden, isCovered, scannerAt } from '../src/systems/warden';
+import { areTripsOpen, gustAt, isDelivered, isTrip, type Trip } from '../src/systems/trips';
 import { stationsOf } from '../src/systems/tuner';
 import { isMetal, isWater } from '../src/world/world';
 
@@ -49,7 +50,8 @@ function tryOut(game: Game, move: (t: number) => { right: boolean; jump: boolean
   const controls = new Controls();
   const rules = { canBoost: canBoost(game), drain: DRAIN.story };
   const start = kip.x;
-  const deepest = kip.y + (game.endless || game.save.area === 'hall' ? HALL_DROP : MAX_DROP);
+  const { area } = game.save;
+  const deepest = kip.y + (game.endless || area === 'hall' || isTrip(area) ? HALL_DROP : MAX_DROP);
   for (let t = 0; t < 3; t += LOOP.step) {
     const { right, jump } = move(t);
     set(controls, 'right', right);
@@ -60,6 +62,11 @@ function tryOut(game: Game, move: (t: number) => { right: boolean; jump: boolean
     const row = Math.floor(kip.y + kip.h - 0.21);
     const wet = [0.1, 0.9].some((dx) => isWater(game.world, Math.floor(kip.x + dx), row));
     if (wet) return null;
+    // Too heavy for thin ice
+    const under = [0.1, 0.9].map((dx) =>
+      game.world.get(Math.floor(kip.x + dx), Math.floor(kip.y + kip.h + 0.01)),
+    );
+    if (kip.load >= THIN_ICE.heavy && kip.ground && under.includes('i')) return null;
     if (t > minTime && kip.ground && Math.abs(kip.vx) < 6) {
       if (right && t < minTime + 0.2) continue;
       return { x: kip.x, gain: kip.x - start, feet: kip.y + kip.h };
@@ -167,16 +174,25 @@ export function playStory(options: BotOptions): BotResult {
     const turning =
       (['gate', 'rook', 'relay', 'janitor', 'gardener'].includes(k.prompt ?? '') && choice === 'act') ||
       (k.prompt === 'wardenDock' && warden === 'thruster');
-    const quiet = k.prompt === 'wardenDock' || k.prompt === 'reply' || (k.prompt === 'tune' && !needsTuning);
+    const door = isTrip(k.prompt ?? '') ? (k.prompt as Trip) : null;
+    const goes = !!door && areTripsOpen(game.save) && !isDelivered(game.save, door);
+    const quiet =
+      (door && !goes) ||
+      k.prompt === 'wardenDock' ||
+      k.prompt === 'reply' ||
+      (k.prompt === 'tune' && !needsTuning);
     const needed =
       !!upgrade ||
+      goes ||
+      k.prompt === 'takePart' ||
+      k.prompt === 'tuneDish' ||
       (k.prompt === 'tune' && needsTuning) ||
       k.prompt === 'insertFuses' ||
       k.prompt === 'callVesper' ||
       k.prompt === 'cableCar' ||
       k.prompt === 'decide';
     const { scene, talk } = game.visit;
-    const wait =
+    let wait =
       charging ||
       cleaning ||
       turning ||
@@ -199,8 +215,11 @@ export function playStory(options: BotOptions): BotResult {
     if (!hop && k.ground && !wait) {
       const atMetal = k.arm && isMetal(game.world, Math.floor(k.x + k.w + 0.1), Math.floor(k.y + 1));
       const canWalk = atMetal ? { gain: 1 } : tryOut(game, () => ({ right: true, jump: false }), 0.25);
+      const gusty = game.world.theme === 'cliffs' && gustAt(game.visit.time) !== 0;
       if (!canWalk || canWalk.gain < 0.5) {
-        hop = planHop(game);
+        // Never hop while a gust blows or is on its way.
+        if (gusty) wait = true;
+        else hop = planHop(game);
         hopT = 0;
       }
     }
@@ -398,6 +417,9 @@ export function playEndless(seed: number, metres: number, limit = 900) {
 
 /** Act 1 only: from waking up to leaving the roof. */
 export const playAct1 = (choice: 'act' | 'alt') => playStory({ choice, stopAfter: 'roof' });
+
+/** The three trips of the long night, in the order the bot comes past their doors. */
+export const TRIP_ROUTE = ['lighthouse', 'station', 'basement', 'station', 'antenna', 'station'] as const;
 
 type Flags = Partial<SaveData['flags']>;
 /** A save at the start of the station, or of one of its halls. */

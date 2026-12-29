@@ -102,9 +102,11 @@ startLoop(
     render(ctx, game, options);
     const { playing, world, kip } = game;
     const windy = playing && (world.cold || world.theme === 'pass' || world.theme === 'relay');
+    const gust = playing && kip.wind !== 0 ? 1 : 0;
     loops.charging = playing && game.charging;
     loops.charge = fraction(kip);
-    loops.wind = game.mode === 'menu' ? MENU.wind : windy ? 0.4 + 0.6 * rampAt(world.storm, kip.x) : 0;
+    loops.wind =
+      game.mode === 'menu' ? MENU.wind : windy ? 0.4 + 0.6 * Math.max(gust, rampAt(world.storm, kip.x)) : 0;
     // In the radio room there is nothing but the transmitter's hum.
     loops.machines =
       (playing && (world.theme === 'dam' || world.theme === 'scrapyard' || game.visit.lastLight > 0)) ||

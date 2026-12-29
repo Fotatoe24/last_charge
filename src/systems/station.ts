@@ -98,7 +98,7 @@ export function interactStation(game: Game, o: Obj): void {
     case 'generator':
       if (isPowered(save)) {
         // Vesper's line first, then back to the radio room.
-        if (!game.voice.speaking) returnToRadioRoom(game);
+        if (!game.voice.speaking) returnToRadioRoom(game, () => TEXT.hall_done);
         break;
       }
       if (!kipNear(REACH.robot)) break;
@@ -179,9 +179,9 @@ function openFarDoor(game: Game): void {
   game.emit('open');
 }
 
-function returnToRadioRoom(game: Game): void {
+export function returnToRadioRoom(game: Game, greeting: () => string): void {
   const beside = LEVELS.get('station')!
     .markers.filter((m) => m.char === 'C')
     .at(-1)!;
-  enterArea(game, 'station', { charge: game.kip.charge, at: beside.x, greeting: () => TEXT.hall_done });
+  enterArea(game, 'station', { charge: game.kip.charge, at: beside.x, greeting });
 }

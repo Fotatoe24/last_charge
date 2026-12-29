@@ -30,10 +30,10 @@ export const VOICE_EVENTS = [
   'endingBothWake',
   'endingTrade',
   'epilogue',
-  // Not built yet, see docs/STORYLINE.md
   'lighthouse',
   'antenna',
   'act4',
+  // Not built yet, see docs/STORYLINE.md
   'overload',
 ] as const;
 

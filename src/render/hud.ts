@@ -2,6 +2,7 @@ import type { Obj } from '../entities/objects';
 import type { Upgrade } from '../levels/areas';
 import type { Game, ToastTone } from '../game';
 import { isGlowing } from '../systems/glow';
+import { isCold } from '../systems/cold';
 import { inDanger } from '../systems/lightning';
 import { drawMagnet } from './metro';
 import { KIP_LOG } from '../core/tuning';
@@ -16,6 +17,8 @@ import { drawReplyWheel } from './reply';
 import { drawTuner } from './tuner';
 import { drawSeedling } from './workers';
 import { H, LEVEL_COLOR, P, rr, sx, TS, W, type Ctx, type View } from './draw';
+
+const PALE: ReadonlySet<string> = new Set(['pass', 'station', 'bay']);
 
 export function drawHUD(v: View, game: Game): void {
   const { ctx } = v;
@@ -73,6 +76,7 @@ function drawStatus(v: View, game: Game): void {
       [game.save.flags.pipCarried, drawChipIcon],
       [hasPackage(game), drawPackageIcon],
       [hasSeedling(game), drawSeedlingIcon],
+      [k.load > 0, drawPartIcon],
     ];
     for (const [name, draw] of UPGRADE_ICONS) {
       if (!upgrades[name]) continue;
@@ -88,20 +92,39 @@ function drawStatus(v: View, game: Game): void {
   const glowing = isGlowing(game);
   const danger = inDanger(game);
   const jammed = isJammed(game);
-  if (k.strain > 1 || glowing || danger || jammed) {
-    const chip = danger ? HUD.surge : jammed ? HUD.jammed : glowing ? HUD.glow : HUD.cold;
+  const cold = isCold(game);
+  const windy = k.wind !== 0;
+  if (cold || glowing || danger || jammed || windy || k.load > 0) {
+    const chip = danger
+      ? HUD.surge
+      : jammed
+        ? HUD.jammed
+        : glowing
+          ? HUD.glow
+          : windy
+            ? HUD.gust
+            : cold
+              ? HUD.cold
+              : HUD.load;
     ctx.font = '600 15px Inter, sans-serif';
     rr(ctx, 336, 22, ctx.measureText(chip).width + 28, 34, 10, 'rgba(14,15,20,.78)');
-    ctx.fillStyle = danger || glowing || jammed ? P.amber : '#a8d8f0';
+    ctx.fillStyle = danger || glowing || jammed || (!windy && !cold) ? P.amber : '#a8d8f0';
     ctx.textAlign = 'left';
     ctx.fillText(chip, 350, 44);
+  }
+  if (game.save.area === 'basement' && game.inStory && game.visit.shells > 0) {
+    ctx.textAlign = 'center';
+    ctx.font = '700 24px "Chakra Petch", sans-serif';
+    rr(ctx, W / 2 - 96, 22, 192, 44, 12, 'rgba(14,15,20,.78)');
+    ctx.fillStyle = P.kip;
+    ctx.fillText(HUD.shells(game.visit.shells), W / 2, 53);
   }
   // task + area
   // The snow is nearly as light as the text, so it gets a dark plate.
   const best = run ? Math.max(bestFor(game.save, run.day), Math.floor(run.maxX)) : 0;
   const small = run ? HUD.best(best) : world.name;
   const large = run ? HUD.metres(Math.floor(run.maxX)) : HUD.task(TASKS[game.task]);
-  if (run || world.theme === 'pass' || world.theme === 'station') {
+  if (run || PALE.has(world.theme)) {
     ctx.font = '700 24px "Chakra Petch", sans-serif';
     const w = Math.max(ctx.measureText(large).width, run ? 120 : 0) + 36;
     rr(ctx, W - 12 - w, 18, w, run?.unlocked ? 94 : 70, 14, 'rgba(14,15,20,.78)');
@@ -229,6 +252,12 @@ function drawSeedlingIcon(ctx: Ctx, x: number, y: number): void {
   ctx.scale(0.7, 0.7);
   drawSeedling(ctx, 0, 0);
   ctx.restore();
+}
+
+/** A generator part in Kip's arms. */
+function drawPartIcon(ctx: Ctx, x: number, y: number): void {
+  rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
+  for (let i = 0; i < 4; i++) rr(ctx, x - 10 + i * 6, y + 9, 5, 17, 2, i % 2 ? '#c9803e' : '#a8642c');
 }
 
 function drawHeatIcon(ctx: Ctx, x: number, y: number): void {

@@ -23,6 +23,7 @@ type Shape =
         | 'pip';
     }
   | { kind: 'crusher' | 'crane' | 'lock' | 'lure' | 'warden' | 'dock' }
+  | { kind: 'tripDoor' | 'part' | 'dish' }
   | { kind: 'vesper' | 'fuse' | 'generator' | 'junction' | 'lever' | 'swing' | 'doorPanel' }
   | { kind: 'walker'; text: TextId; charged: boolean }
   | { kind: 'worker'; job: Job; text: TextId }
@@ -69,10 +70,13 @@ export type Obj = Shape & {
 const TEXT_KINDS = { N: 'note', L: 'log', Z: 'sealed' } as const;
 
 /** Letters that mean something else in these areas. */
-type Machine = 'crusher' | 'crane' | 'lock' | 'lure' | 'warden' | 'dock';
+type Machine = 'crusher' | 'crane' | 'lock' | 'lure' | 'warden' | 'dock' | 'tripDoor' | 'part' | 'dish';
 const MACHINES: Partial<Record<string, Partial<Record<string, Machine>>>> = {
   scrapyard: { M: 'crusher', A: 'crane', Q: 'lock', O: 'lure' },
-  station: { M: 'warden', Q: 'lock', J: 'dock' },
+  station: { M: 'warden', Q: 'lock', J: 'dock', O: 'tripDoor' },
+  basement: { F: 'part' },
+  lighthouse: { F: 'part' },
+  antenna: { F: 'part', Q: 'dish' },
 };
 
 function shapeOf(level: Level, m: Marker): Shape {

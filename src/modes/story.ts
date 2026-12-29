@@ -19,6 +19,7 @@ import {
 import {
   AREA_NAMES,
   leaveWarning,
+  partsMissing,
   rebooted,
   resumed,
   SCREENS,
@@ -69,9 +70,24 @@ import { updateLock, updateTuning, type Tuning } from '../systems/tuner';
 import { updateScanner, type HiddenRoom } from '../systems/scanner';
 import { updateWater } from '../systems/water';
 import { isDoorOpen, placeVesper, updateDuo } from '../systems/duo';
-import { canEnterHall, interactStation, STATION_KINDS, isPowered } from '../systems/station';
+import { canEnterHall, hasTalked, interactStation, STATION_KINDS, isPowered } from '../systems/station';
 import { breakStorm, updateLastLight, updateTalk, type Talk } from '../systems/talk';
 import { isLockdownOver, newScan, updateDock, updateWarden, type Scan } from '../systems/warden';
+import {
+  deliverParts,
+  goHome,
+  isBroken,
+  isTrip,
+  updateDish,
+  updateIce,
+  updatePart,
+  updateShells,
+  updateTripDoor,
+  updateWind,
+  partsDelivered,
+  weighTruth,
+  type Ice,
+} from '../systems/trips';
 import { makeDeco } from '../world/deco';
 import { isSolid, OUTDOOR, rampAt } from '../world/world';
 
@@ -103,6 +119,8 @@ export interface Visit {
   liftY: number;
   doorX: number; // column of the blast door at floor level, or -1
   swing: { t: number; from: { x: number; y: number } } | null; // Kip is in the air on Vesper's arm
+  ice: Ice; // thin ice on the bay
+  shells: number; // empty batteries counted in the basement
   told: Set<string>; // things that are only said once per visit
   target: Obj | null; // the object the prompt is about
   ledge: { x: number; y: number }; // where Kip returns after a fall
@@ -134,6 +152,8 @@ export const newVisit = (): Visit => ({
   liftY: STORY.floorRow,
   doorX: -1,
   swing: null,
+  ice: new Map(),
+  shells: 0,
   told: new Set(),
   target: null,
   ledge: { x: 0, y: 0 },
@@ -185,6 +205,7 @@ export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   game.finale = null;
   game.endless = null;
   const level = LEVELS.get(id)!;
+  if (id === 'station') deliverParts(save);
   game.world = {
     name: AREA_NAMES[id],
     width: level.width,
@@ -197,6 +218,7 @@ export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
     deco: makeDeco(level.theme, level.width, 7 + areaIndex(id)),
     get: (x, y) => {
       const c = level.grid[y]?.[x] ?? '#';
+      if (c === 'i' && isBroken(game.visit.ice, x)) return '~';
       return (c === '|' || c === ':') && isDoorOpen(game, c, x, y) ? '.' : c;
     },
   };
@@ -316,6 +338,9 @@ export function updateStory(game: Game, dt: number): void {
   updateChip(game, dt);
   updateSeedling(game, dt);
   updateLightning(game, dt);
+  updateIce(game, dt);
+  updateWind(game);
+  updateShells(game);
   updateWater(game, dt);
   updateDaylight(game, dt);
   updateFalseSignal(game);
@@ -375,7 +400,7 @@ function isSafeLedge({ kip, world }: Game): boolean {
   const row = Math.floor(kip.y + kip.h + 0.01);
   const last = Math.floor(kip.x + kip.w + STORY.ledgeMargin);
   for (let x = Math.floor(kip.x - STORY.ledgeMargin); x <= last; x++) {
-    if (!isSolid(world, x, row)) return false;
+    if (!isSolid(world, x, row) || world.get(x, row) === 'i') return false;
   }
   return true;
 }
@@ -458,8 +483,21 @@ function interact(game: Game, o: Obj, dt: number): void {
           game.emit('read');
           game.say(TEXT[o.text], 6);
           resolve(game, o);
+          weighTruth(game);
         }
       }
+      break;
+
+    case 'tripDoor':
+      updateTripDoor(game, o);
+      break;
+
+    case 'part':
+      updatePart(game, o);
+      break;
+
+    case 'dish':
+      updateDish(game, o);
       break;
 
     case 'terminal':
@@ -680,11 +718,22 @@ function interact(game: Game, o: Obj, dt: number): void {
         kip.vx = 0;
         break;
       }
+      if (isTrip(save.area)) {
+        goHome(game);
+        break;
+      }
       if (o.style === 'hall' && !canEnterHall(save)) {
         kip.x = edge - kip.w;
         kip.vx = 0;
         if (!breakStorm(game) && game.note.t <= 0)
-          game.toast(isPowered(save) ? TEXT.hall_done : TEXT.hall_locked, 2.5);
+          game.toast(
+            isPowered(save)
+              ? TEXT.hall_done
+              : hasTalked(save)
+                ? partsMissing(partsDelivered(save))
+                : TEXT.hall_locked,
+            2.5,
+          );
         break;
       }
       const after = LEVELS.get(save.area)?.next;
@@ -725,8 +774,8 @@ function takeUpgrade(game: Game, o: Obj, upgrade: Upgrade, text?: TextId): void 
   resolve(game, o);
 }
 
-/** Logs that do not count are a bonus, and free. */
-const isFree = (id: VoiceId) => !(COUNTED_LOGS as readonly VoiceId[]).includes(id);
+/** Logs that do not count are a bonus, and free. Dr. Vos's last one still runs on its own old machine. */
+const isFree = (id: VoiceId) => id !== 'VO_VOS_05' && !(COUNTED_LOGS as readonly VoiceId[]).includes(id);
 
 function playLog(game: Game, o: Obj, id: VoiceId): void {
   const { logsHeard } = game.save.flags;

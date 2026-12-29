@@ -1,6 +1,7 @@
-import { EFFECTS, LAST_LIGHT, SUNSET, VESPER } from '../core/tuning';
+import { EFFECTS, LAST_LIGHT, LIGHTNING, SUNSET, VESPER } from '../core/tuning';
 import type { Game } from '../game';
 import { nightness } from '../systems/daylight';
+import { isStormy } from '../systems/lightning';
 import { memoryGlow } from '../systems/memory';
 import { isBlackout } from '../systems/station';
 import { daylightLeft } from '../systems/sunset';
@@ -21,6 +22,7 @@ import { drawYardFront } from './scrapyard';
 import { drawSearchlight } from './searchlight';
 import { drawSpark, drawZaps } from './spark';
 import { drawWardenLight } from './warden';
+import { drawCliffBolt, drawCracks, drawGust } from './trips';
 import { drawTitle } from './title';
 import { drawFalseWalls, drawTiles, drawWater } from './tiles';
 
@@ -31,7 +33,7 @@ export interface RenderOptions {
   contrast?: boolean;
 }
 
-const WATER_THEMES: ReadonlySet<string> = new Set(['downtown', 'metro', 'dam', 'halden', 'station']);
+const WATER_THEMES: ReadonlySet<string> = new Set(['downtown', 'metro', 'dam', 'halden', 'station', 'bay']);
 const view: View = {
   ctx: null as unknown as Ctx,
   cam: 0,
@@ -79,7 +81,8 @@ export function render(
   drawTiles(view, game.world, game.visit.room);
   if (game.endless) drawEndlessObjects(view, game.endless);
   else drawObjects(view, game);
-  if (game.world.theme === 'relay') drawFrameCharge(view, game);
+  if (isStormy(game.world)) drawFrameCharge(view, game);
+  if (game.world.theme === 'bay') drawCracks(view, game);
   drawFalseWalls(view, game.world, game.visit.room, game.scanning);
   drawDust(view, game);
   if (game.world.theme === 'station') drawDuoBehind(view, game);
@@ -102,7 +105,13 @@ export function render(
   if (game.world.theme === 'scrapyard') drawYardFront(view, game);
   if (night > 0) drawReflectors(view, game.world, night);
   if (game.world.theme === 'relay') drawStorm(view, game);
-  if (game.world.theme === 'pass' || game.world.theme === 'halden') drawSnowfall(view, game);
+  if (game.world.theme === 'cliffs') {
+    const { since } = game.visit.lightning;
+    if (since < LIGHTNING.flash) drawCliffBolt(view, game, 1 - since / LIGHTNING.flash);
+    drawGust(view, game);
+  }
+  if (game.world.theme === 'pass' || game.world.theme === 'halden' || game.world.theme === 'bay')
+    drawSnowfall(view, game);
   if (game.scanning) drawScan(view, game);
   if (memory) {
     // The old day shows through the snow.

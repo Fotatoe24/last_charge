@@ -3,6 +3,7 @@ import { assignKey, defaultKeys, keyLabel, mainKey, REMAPPABLE, withKeys, type K
 import { TOUCH_SIZES } from '../core/save';
 import type { Clip, VoiceBackend } from '../core/voice';
 import type { Ending, Game } from '../game';
+import { TRIPS } from '../systems/trips';
 import { AREA_ORDER, hasNewlyReachable, hasClosedGaps, isUnlocked, mapArea } from '../levels/areas';
 import {
   ACTION_NAMES,
@@ -277,6 +278,8 @@ export function createScreens(
       'tookDelivery',
       'package104',
       'seedling',
+      'truthFound',
+      'partsFound',
     ] as const;
     show(
       SCREENS.debug,
@@ -300,6 +303,7 @@ export function createScreens(
         'div',
         'row',
         ...AREA_ORDER.map((id) => start(id, AREA_NAMES[id])),
+        ...TRIPS.map((id) => start(id, AREA_NAMES[id])),
         start(hall, AREA_NAMES[hall]),
         start('choice', SCREENS.debugChoice),
       ),

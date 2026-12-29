@@ -17,6 +17,9 @@ export const AREA_NAMES = {
   pass: 'Frozen pass',
   halden: 'Port Halden',
   station: 'Research station',
+  basement: 'The basement',
+  lighthouse: 'The lighthouse',
+  antenna: 'Antenna field',
   hall: 'Generator hall',
   hall_duo: 'Generator hall',
 } as const;
@@ -30,6 +33,7 @@ export const TASKS = {
   findSource: 'FIND SOURCE',
   dontStop: 'DON’T LET IT STOP',
   keepVesper: 'KEEP VESPER RUNNING',
+  keepVesperDoubt: 'KEEP VESPER RUNNING…?',
   unassigned: 'UNASSIGNED',
   findSomeone: 'FIND SOMEONE',
   endless: 'Go as far as you can',
@@ -58,6 +62,10 @@ export const KIP_LOGS = {
   unitUsable: 'UNIT AT 0%. PARTS: USABLE.',
   unitUnfinished: 'UNIT AT 0%. TASK: UNFINISHED.',
   sparkBehind: 'SPARK: 3 M BEHIND.',
+  shellCount: 'SHELLS COUNTED: 214.',
+  signalCost: 'COST OF SIGNAL: 214 UNITS.',
+  aurora: 'SIGNAL 3: FROM THE SOUTH.',
+  truth: 'VESSEL AURORA: ARRIVED. PEOPLE: FOUND?',
   keepCalling: 'TASK: KEEP CALLING.',
   byKip: 'ASSIGNED BY: K1P.',
 } as const;
@@ -86,6 +94,11 @@ export const TEXT = {
     'Port Halden. Thousands waited here, under the light of the station. The lanterns are still on.',
   station_intro: 'The research station. Snow up to the windows. Inside, one light is still on.',
   hall_intro: 'The generator hall. Dark and freezing. Find three fuses and bring the power back.',
+
+  basement_intro: 'The basement, right under the radio room. No light, and a very long row of shelves.',
+  lighthouse_intro:
+    'The frozen bay. The lighthouse is on the far side. Between here and there, the ice is thin in places.',
+  antenna_intro: 'The antenna field, along the cliffs. The wind comes in gusts. So does the lightning.',
 
   // Notes and logs
   f1_note: 'A cold coffee and a note: “Back Monday.” The date on it is years old.',
@@ -235,7 +248,42 @@ export const TEXT = {
   station_display:
     'STATION DISPLAY: “STORM WARNING. Arriving tonight. Generator: will not last until morning without new parts.”',
   station_hub:
-    'The radio room is quiet. Charge up, look around, or try your light on Vesper again. The generator hall is to the north.',
+    'Three parts would keep the generator alive: one in the basement, one in the lighthouse, one in the antenna field. The doors are on both sides of the radio room.',
+  trip_early: 'Someone is in the radio room. Talk to them first.',
+  trip_stormed: 'The storm is here. Nobody goes out in that.',
+  trip_empty: 'Back in the radio room.',
+  part_home: 'Back in the radio room. Kip sets the part down. He can hop properly again.',
+  part_basement:
+    'A voltage regulator, from the back of the last shelf. It is heavy: shorter hops, more drain.',
+  part_lighthouse:
+    'The generator coil, half as heavy as Kip. Thin ice will not hold him with this. Hop from one thick piece to the next.',
+  part_antenna: 'A power breaker, from the foot of the dish. It is heavy: shorter hops, more drain.',
+  part_locked: 'The breaker is holding the dish in place. Point the dish true first.',
+  parts_ready: 'Vesper sets the three parts in a row and nods to the north. The generator hall.',
+  tell_basement:
+    'Kip sets the regulator down. Then he draws a line on the floor, and another. He gets to 214.',
+  tell_lighthouse: 'Kip sets the coil down. There is ice on it. Vesper wipes it off with one long finger.',
+  tell_antenna: 'Kip sets the breaker down. The ping sounds clearer now. Vesper listens to it three times.',
+  learned_yes: 'Two blinks. Vesper blinks back, twice.',
+  learned_no: 'One long blink. Vesper takes its hand away. It understood that one.',
+  learned_question:
+    'A question mark. Vesper thinks about it, and tips its visor to one side: it does not know either.',
+  learned_heart: 'A heart. Vesper puts its hand where its own battery is.',
+  ice_thin: 'Thin ice. It holds for a moment. Keep moving.',
+  gust: 'A gust is coming. Get behind something solid, or keep away from the edge.',
+  dish_jolt: 'Lightning in the dish. −6% charge. The needle is gone again.',
+  dish_echo: 'Only an echo, and it never stops. −6% charge.',
+
+  basement_sign:
+    'A delivery sheet by the stairs. “Received by: V-SPR.” The same line, on every page, for nine years.',
+  basement_slips:
+    'The last shelf. Every shell has a tag. DELIVERY. MAIL. GARDEN. CARE. These were the batteries of the ones who came when it called.',
+  bay_sign: 'A sign at the shore: “WHITE ICE: walk. DARK ICE: do not stop. Nothing heavy on dark ice. H.V.”',
+  aurora_manifest:
+    'VESSEL: AURORA. PASSENGERS: 40. DESTINATION: SOUTHERN MEDICAL FACILITY. A list of names. The sea got into the last few, and nobody can read them now.',
+  cliff_sign:
+    'A sign on the fence: “Dish 1 drifts in the wind. Turn it back to THREE BEEPS. Not in a storm!”',
+  aurora_message: 'The dish catches a text, broken in places. AURORA: ARRIVED. MEDICAL TEAM: … SIGNAL LOST.',
   reply_spark: 'Spark blinks at the tall robot, twice. Its visor blinks back, twice. It can read light.',
   reply_yes: 'Two blinks. Vesper looks at Kip’s battery instead.',
   reply_no: 'One long blink. Vesper waits politely for the rest of it.',
@@ -304,6 +352,10 @@ export const rebooted = (pct: number) => `SYSTEM REBOOT. Battery ${pct}%.`;
 
 export const fuseFound = (n: number) => `A fuse. ${n} of 3.`;
 
+/** At the hall door, before the storm. */
+export const partsMissing = (n: number) =>
+  `The generator hall. The generator needs three new parts first. ${n} of 3 are here.`;
+
 export const leaveWarning = (pct: number) =>
   `Battery only ${pct}%. The next charger may be far. Going back to top up is safer.`;
 
@@ -343,6 +395,12 @@ export const PROMPTS = {
       { key: 'Q', text: 'leave it off' },
     ],
   },
+  tuneDish: { options: [{ key: 'E', text: 'turn the dish' }] },
+  tuneDeep: { options: [{ key: 'E', text: 'listen deeper' }] },
+  basement: { options: [{ key: 'E', text: 'go down to the basement' }] },
+  lighthouse: { options: [{ key: 'E', text: 'go out to the lighthouse' }] },
+  antenna: { options: [{ key: 'E', text: 'go out to the antenna field' }] },
+  takePart: { options: [{ key: 'E', text: 'take the generator part' }] },
   reply: { options: [{ key: 'E', text: 'answer with your light' }] },
   wardenDock: {
     title:
@@ -467,6 +525,9 @@ export const LABELS = {
   passRoad: 'Mountain pass',
   stationRoad: 'Research station',
   hall: 'Generator hall',
+  basement: 'Basement',
+  lighthouse: 'Lighthouse',
+  antenna: 'Antenna field',
   noPower: 'No power',
   gas: 'FUEL',
   wet: 'Shorted out',
@@ -487,6 +548,9 @@ export const HUD = {
   cold: 'COLD · drain ×2',
   glow: 'DARK · walking ×1.5',
   surge: 'METAL HUMMING · get off',
+  load: 'HEAVY · short hops, more drain',
+  gust: 'GUST',
+  shells: (n: number) => `SHELLS: ${n}`,
   jammed: 'RADIO JAMMED',
   tunerNoise: 'NOISE',
   tunerTrue: '3 BEEPS, THEN SILENCE',
@@ -649,6 +713,7 @@ interface SummaryFlags {
   wardenMethod: string;
   packageDelivered: boolean;
   seedling: boolean;
+  truthFound: boolean;
 }
 export function choicesSummary(f: SummaryFlags, logs: number): string {
   const robots = f.salvageCount === 1 ? '1 robot' : `${f.salvageCount} robots`;
@@ -672,6 +737,7 @@ export function choicesSummary(f: SummaryFlags, logs: number): string {
     }[f.wardenMethod] ?? []),
     ...(f.packageDelivered ? ['You delivered package 104.'] : []),
     ...(f.seedling ? ['You carried a living seedling.'] : []),
+    ...(f.truthFound ? ['You learned what became of the Aurora.'] : []),
   ].join(' ');
 }
 

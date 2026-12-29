@@ -12,7 +12,7 @@ export function drawIntroCard(v: View, game: Game): void {
 
 /** After the credits: nothing to see, only the reply. */
 export function drawEpilogue(v: View, game: Game): void {
-  fillCard(v, game.voice.line?.voice === 'answer' ? game.voice.line.text : '', '');
+  fillCard(v, ['answer', 'aurora'].includes(game.voice.line?.voice ?? '') ? game.voice.line!.text : '', '');
 }
 
 /** White text in the middle of a black screen, with a small hint below it. */
