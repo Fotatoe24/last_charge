@@ -5,13 +5,14 @@ import type { EndlessState } from '../modes/endless';
 import { LABELS } from '../story/dialogue';
 import { drawCell, drawDeliveryShop, drawHospitalDoor, drawRoadSign, drawStuckSpark } from './downtown';
 import { drawGate, drawInspector, drawTurbine, drawVent } from './dam';
+import { drawChalk, drawDepot, drawRobotRow, drawRook, drawShaftExit } from './metro';
 import { drawGasStation, drawHouse, drawRadioCar, drawUtilityRobot } from './highway';
 import { drawRadio, drawSupplyCrate, drawWalker } from './pass';
 import { drawBeds, drawGreenhouse, drawStationObject } from './station';
 import { drawZaps } from './spark';
 import { H, label, P, rr, sx, TS, W, type Ctx, type View } from './draw';
 
-const ROAD_SIGNS: ReadonlySet<string> = new Set(['road', 'damRoad', 'passRoad', 'stationRoad']);
+const ROAD_SIGNS: ReadonlySet<string> = new Set(['metro', 'road', 'damRoad', 'passRoad', 'stationRoad']);
 
 export function drawObjects(v: View, game: Game): void {
   const { ctx } = v;
@@ -32,7 +33,8 @@ export function drawObjects(v: View, game: Game): void {
     if (o.kind === 'cell' && !o.done) drawCell(v, o.x + 0.5, o.floor - 0.8);
     if (o.kind === 'spark') drawStuckSpark(v, o);
     if (o.kind === 'upgrade') {
-      if (o.upgrade === 'scanner') drawInspector(v, o);
+      if (o.upgrade === 'arm') drawDepot(v, o);
+      else if (o.upgrade === 'scanner') drawInspector(v, o);
       else if (o.upgrade === 'syncLink') drawTurbine(v, o, game.save.upgrades.syncLink);
       else if (o.upgrade === 'heatCoil') drawSupplyCrate(v, o);
       else if (o.upgrade === 'solar') drawUtilityRobot(v, o);
@@ -40,6 +42,7 @@ export function drawObjects(v: View, game: Game): void {
     }
     drawStationObject(v, game, o);
     if (o.kind === 'gate') drawGate(v, o);
+    if (o.kind === 'rook') drawRook(v, o);
     if (o.kind === 'walker') drawWalker(ctx, x, g, o.x, o.stripped);
     if (o.kind === 'radioWalker') {
       drawWalker(ctx, x, g, 1, false);
@@ -64,6 +67,8 @@ export function drawObjects(v: View, game: Game): void {
           ctx.lineTo(x + TS * 1.4, y);
           ctx.stroke();
         }
+      } else if (o.style === 'shaft') {
+        drawShaftExit(ctx, x, g);
       } else if (ROAD_SIGNS.has(o.style)) {
         drawRoadSign(ctx, x, g, LABELS[o.style]);
       } else if (o.style === 'hatch') {
@@ -82,9 +87,11 @@ export function drawObjects(v: View, game: Game): void {
         ctx.lineWidth = 3;
         ctx.strokeRect(x, g - 3.2 * TS, 2.5 * TS, 3.2 * TS);
       }
-      if (!ROAD_SIGNS.has(o.style)) label(ctx, LABELS[o.style], x + TS, g - 3.6 * TS);
+      if (!ROAD_SIGNS.has(o.style) && o.style !== 'shaft') label(ctx, LABELS[o.style], x + TS, g - 3.6 * TS);
     }
     if (o.kind === 'note' && o.look === 'hospital') drawHospitalDoor(ctx, x, g);
+    else if (o.look === 'chalk') drawChalk(ctx, x, g);
+    else if (o.look === 'row') drawRobotRow(ctx, x, g);
     else if (o.look === 'beds') drawBeds(ctx, x, g);
     else if (o.look === 'greenhouse') drawGreenhouse(ctx, x, g);
     else if (o.kind === 'note' && o.look) drawHouse(ctx, x, g, o.look === 'drawing');

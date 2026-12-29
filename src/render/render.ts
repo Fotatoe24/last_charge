@@ -25,7 +25,7 @@ export interface RenderOptions {
   contrast?: boolean;
 }
 
-const WATER_THEMES: ReadonlySet<string> = new Set(['downtown', 'dam', 'station']);
+const WATER_THEMES: ReadonlySet<string> = new Set(['downtown', 'metro', 'dam', 'station']);
 const view: View = {
   ctx: null as unknown as Ctx,
   cam: 0,

@@ -9,6 +9,7 @@ export const AREA_NAMES = {
   f3_server: 'F3 · Server room',
   roof: 'Roof · Panel 14',
   downtown: 'Flooded downtown',
+  metro: 'The metro',
   highway: 'Highway and suburbs',
   dam: 'Hydro dam',
   pass: 'Frozen pass',
@@ -40,6 +41,7 @@ export const TEXT = {
   roof_intro: 'The roof. Your old job is still waiting: panel 14.',
 
   downtown_intro: 'Flooded downtown. The streets are under water. The signal comes from the north.',
+  metro_intro: 'The metro. No sun, and no chargers in the tunnels. Fill up here first.',
   highway_intro: 'The highway. Every car points north. None of them got there.',
   dam_intro: 'The hydro dam. The lights are on. Something here is still running.',
   pass_intro: 'The frozen pass. The cold doubles every drain. Look for warm vents, and keep moving.',
@@ -54,6 +56,9 @@ export const TEXT = {
   f3_crew: 'CREW LOG: “Crew K1–K4: rooftop array, tower 7. K1P sent for repair.”',
 
   hospital_note: 'A note taped to the hospital door: “No more beds.”',
+
+  metro_chalk: 'A chalk drawing on the wall: a girl, a round little robot, and an arrow. “This way, Pip!”',
+  metro_row: 'Three robots at 0%, all facing north. Their battery hatches have been torn open.',
 
   house_note: 'A note on the front door: “Gone north to the station.”',
   house_drawing: 'A child’s drawing on the door: a family, a house, and a little robot holding their hands.',
@@ -86,6 +91,11 @@ export const TEXT = {
   spark_leave: 'You leave it in its wires. Its eye follows you for a long time.',
   spark_poor: 'Not enough charge to share. Find a charger first.',
 
+  rook_free:
+    'The rubble shifts. Something huge stands up in the dark, looks at you, and lets you be. −25% charge.',
+  rook_strip: '+40% battery capacity, still warm. The tunnel is very quiet now.',
+  rook_poor: 'Not enough charge. The jack would take 25%. Find a charger first.',
+
   gate_fix: 'The gates grind open. Far to the north, something just got brighter. −30% charge.',
   gate_leave: 'You leave the wheel. The needle on the gauge keeps sinking.',
   gate_poor: 'Not enough charge. The gates would take 30%. Find a charger first.',
@@ -106,6 +116,8 @@ export const TEXT = {
   need_vesper: 'Too wide for the thruster. Vesper’s arm is long enough to swing Kip across.',
 
   // Events
+  arm_got: 'The arm that broke before the Quiet works again. Walk against a metal wall to climb it.',
+  shaft_stuck: 'The shaft hatch is stiff. It takes two arms. There was a depot back there.',
   heatcoil_got: 'Insulated shell and heat coil. The cold no longer drains extra charge.',
   storm: 'Through the blizzard, on the northern coast: one small light, blinking. The station.',
   scanner_got:
@@ -158,6 +170,14 @@ export const PROMPTS = {
   open: { options: [{ key: 'E', text: 'force the door' }] },
   play: { options: [{ key: 'E', text: 'play voice log (−2%)' }] },
   takeThruster: { options: [{ key: 'E', text: 'take its thruster' }] },
+  takeArm: { options: [{ key: 'E', text: 'fit the spare arm' }] },
+  rook: {
+    title: 'A scrapyard robot, ten times your size, pinned under the ceiling at 6%.',
+    options: [
+      { key: 'E', text: 'hold to jack it free (−25%)', hold: true },
+      { key: 'Q', text: 'take its battery' },
+    ],
+  },
   takeSolar: { options: [{ key: 'E', text: 'take its battery and solar panel' }] },
   takeHeatCoil: { options: [{ key: 'E', text: 'open the supply crate' }] },
   walker: {
@@ -220,6 +240,8 @@ export const LABELS = {
   hatch: 'Roof hatch',
   escape: 'Fire escape',
   road: 'Highway north',
+  metro: 'Metro',
+  shaft: 'Air shaft',
   damRoad: 'Hydro dam',
   passRoad: 'Mountain pass',
   stationRoad: 'Research station',
@@ -238,6 +260,7 @@ export const HUD = {
   metres: (m: number) => `${m} m`,
   task: (task: string) => `TASK: ${task}`,
   cold: 'COLD · drain ×2',
+  glow: 'DARK · walking ×1.5',
   capacity: (cap: number) => `capacity ${cap}`,
   thruster: 'Thruster online',
 } as const;
@@ -250,6 +273,8 @@ export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'roof.K1#leave': 'left your crew in peace',
   'downtown.D1#share': 'shared your charge with a drone',
   'downtown.D1#leave': 'left a drone in its wires',
+  'metro.M1#free': 'freed a scrapyard robot in the metro',
+  'metro.M1#strip': 'took a trapped robot’s battery in the metro',
   'dam.G1#fix': 'sent the dam’s power north',
   'dam.G1#leave': 'left the dam gates jammed',
   'pass.W3#strip': 'stripped the walker who went for help',
@@ -265,6 +290,9 @@ export const SPEAKERS: Partial<Record<Voice, string>> = {
   arceo: 'Dr. Arceo',
   tomas: 'Tomas',
   mae: 'Mae',
+  vos: 'Dr. Vos',
+  nell: 'Nell',
+  rook: 'Rook',
   vesper: 'Vesper',
 };
 /** The decoded signal has no known sender yet. */
@@ -272,7 +300,8 @@ export const speakerOf = (line: VoiceLine): string | undefined =>
   line.id === 'VO_SIGNAL_01' ? 'Signal' : SPEAKERS[line.voice];
 export function subtitle(line: VoiceLine): string {
   const speaker = speakerOf(line);
-  return speaker ? `${speaker}: ${line.text}` : line.text;
+  const text = line.voice === 'rook' ? line.text.toUpperCase() : line.text; // Rook speaks in work orders
+  return speaker ? `${speaker}: ${text}` : text;
 }
 type EndingName = 'calling' | 'garden' | 'walk' | 'both';
 export const ENDINGS: Record<EndingName, { title: string; choice: string; detail: string }> = {
@@ -325,6 +354,7 @@ export const CREDITS: readonly (readonly [string, string])[] = [
   ['On the radio', 'Dr. Lina Arceo'],
   ['At the dam', 'Tomas and Mae'],
   ['Scouting ahead', 'Spark'],
+  ['Recovering all usable parts', 'Rook'],
   ['Still walking', 'everyone who went north'],
   ['Thank you for playing', 'Last Charge'],
 ];

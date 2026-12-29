@@ -47,6 +47,7 @@ export const THEME_COLORS = {
   server: { wall: '#1a1c22', seam: '#15171c' },
   roof: { wall: '#1e2230', seam: '#1e2230' },
   downtown: { wall: '#66736c', seam: '#66736c' },
+  metro: { wall: '#1c1917', seam: '#141210' },
   highway: { wall: '#3a3446', seam: '#3a3446' },
   dam: { wall: '#4a5a6e', seam: '#415062' },
   pass: { wall: '#8b9db0', seam: '#8b9db0' },
@@ -64,6 +65,7 @@ const CONCRETE: TileColors = P;
 /** Themes whose ground is not plain concrete. */
 const TILE_COLORS: Partial<Record<Theme, TileColors>> = {
   downtown: { top: '#6f7c77', topHi: '#93a19a', fill: '#3b4643', seam: '#303a37' },
+  metro: { top: '#57504a', topHi: '#756b61', fill: '#38332f', seam: '#2b2724' },
   highway: { top: '#4a4d55', topHi: '#686c76', fill: '#3a3d44', seam: '#31343a' },
   dam: { top: '#7288a0', topHi: '#93a9c0', fill: '#36455a', seam: '#2d3a4c' },
   station: { top: '#c3ced6', topHi: '#eef4f8', fill: '#5a6772', seam: '#4d5963' },

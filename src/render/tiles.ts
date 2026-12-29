@@ -1,6 +1,7 @@
 import { WATER } from '../core/tuning';
 import type { HiddenRoom } from '../systems/scanner';
 import { isFalseWall, isSolid, isWater, type World } from '../world/world';
+import { drawMetalTile } from './metro';
 import { P, ROWS, rr, sx, tileColors, TS, W, type Ctx, type View } from './draw';
 
 export function drawTiles(v: View, world: World, room: HiddenRoom): void {
@@ -100,6 +101,8 @@ export function drawTiles(v: View, world: World, room: HiddenRoom): void {
         }
       } else if (c === '|' || c === ':') {
         drawDoorTile(ctx, px, py, c === ':');
+      } else if (c === 'm') {
+        drawMetalTile(ctx, px, py);
       } else if (c === '^') {
         drawIce(ctx, px, py);
       } else if (c === 'w') {

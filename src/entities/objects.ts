@@ -4,7 +4,19 @@ import type { VoiceId } from '../story/voice';
 import type { Level, Marker } from '../world/parser';
 
 type Shape =
-  | { kind: 'charger' | 'cleaner' | 'crew' | 'panel' | 'cell' | 'spark' | 'gate' | 'vent' | 'radioWalker' }
+  | {
+      kind:
+        | 'charger'
+        | 'cleaner'
+        | 'crew'
+        | 'panel'
+        | 'cell'
+        | 'spark'
+        | 'gate'
+        | 'vent'
+        | 'radioWalker'
+        | 'rook';
+    }
   | { kind: 'vesper' | 'fuse' | 'generator' | 'junction' | 'lever' | 'swing' | 'doorPanel' }
   | { kind: 'walker'; text: TextId; charged: boolean }
   | { kind: 'upgrade'; upgrade: Upgrade }
@@ -12,7 +24,17 @@ type Shape =
   | { kind: 'terminal'; voice: VoiceId }
   | {
       kind: 'exit';
-      style: 'stairs' | 'hatch' | 'escape' | 'road' | 'damRoad' | 'passRoad' | 'stationRoad' | 'hall';
+      style:
+        | 'stairs'
+        | 'hatch'
+        | 'escape'
+        | 'road'
+        | 'damRoad'
+        | 'passRoad'
+        | 'stationRoad'
+        | 'hall'
+        | 'metro'
+        | 'shaft';
     };
 
 export type Obj = Shape & {
@@ -28,6 +50,7 @@ export type Obj = Shape & {
   wet: boolean; // stands in water: a charger here is shorted out
   unpowered: boolean; // charger that waits for power from the dam
   full: boolean; // charger: the battery was already full here
+  since: number; // seconds since it was used on this visit
   pingT: number | null; // seconds since the signal was first heard (panel 14)
 };
 
@@ -54,6 +77,8 @@ function shapeOf(level: Level, m: Marker): Shape {
       return { kind: 'cell' };
     case 'D':
       return { kind: 'spark' };
+    case 'M':
+      return { kind: 'rook' };
     case 'O':
       return { kind: 'radioWalker' };
     case 'W': {
@@ -113,6 +138,7 @@ export function createObject(id: string, shape: Shape, x: number, floor: number)
     wet: false,
     unpowered: false,
     full: false,
+    since: Infinity,
     pingT: null,
   };
 }

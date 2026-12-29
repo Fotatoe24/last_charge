@@ -1,9 +1,9 @@
 import type { Controls } from '../core/input';
-import { DRAIN, EFFECTS, ICE, KIP, THRUSTER } from '../core/tuning';
+import { CLIMB, DRAIN, EFFECTS, ICE, KIP, THRUSTER } from '../core/tuning';
 import type { PromptId } from '../story/dialogue';
 import { drain, type Battery } from '../systems/battery';
 import { moveBody, type Body } from '../world/collision';
-import type { World } from '../world/world';
+import { isMetal, type World } from '../world/world';
 
 export interface Kip extends Body, Battery {
   face: 1 | -1;
@@ -22,6 +22,8 @@ export interface Kip extends Body, Battery {
   cleaning: boolean;
   strain: number; // multiplies every drain
   insulated: boolean; // wears the insulated shell
+  arm: boolean; // the broken arm is repaired: magnet grip
+  climbing: boolean;
   solar: number; // how far the solar panel is folded out, 0 to 1
 }
 
@@ -51,6 +53,8 @@ export function createKip(x: number, floorRow: number, charge: number, cap: numb
     cleaning: false,
     strain: 1,
     insulated: false,
+    arm: false,
+    climbing: false,
     solar: 0,
   };
 }
@@ -86,6 +90,8 @@ export function updateKip(
   }
   k.vy = Math.min(k.vy + KIP.gravity * dt, KIP.maxFall);
 
+  climb(k, controls, world, dt);
+
   const wasGround = k.ground;
   const fallSpeed = k.vy;
   moveBody(k, world, dt);
@@ -108,6 +114,22 @@ export function updateKip(
   k.squash *= Math.pow(EFFECTS.squashRecover, dt);
   if (k.dead) k.slump = Math.min(1, k.slump + dt / EFFECTS.slumpTime);
   updateBlink(k, dt);
+}
+
+/** Holding toward a metal wall makes Kip climb it. */
+function climb(k: Kip, controls: Controls, world: World, dt: number): void {
+  k.climbing = k.arm && k.charge > 0 && !k.boosting && touchesMetal(k, controls, world);
+  if (!k.climbing) return;
+  k.vy = -CLIMB.speed;
+  k.walkT += dt * CLIMB.stride;
+  drain(k, DRAIN.climb * dt);
+}
+
+function touchesMetal(k: Kip, controls: Controls, world: World): boolean {
+  const dir = Number(controls.held('right')) - Number(controls.held('left'));
+  if (dir === 0) return false;
+  const x = Math.floor(dir > 0 ? k.x + k.w + 0.02 : k.x - 0.02);
+  return isMetal(world, x, Math.floor(k.y + k.h - 0.01)) || isMetal(world, x, Math.floor(k.y + k.h / 2));
 }
 
 function onIce(k: Kip, world: World): boolean {

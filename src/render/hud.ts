@@ -1,6 +1,8 @@
 import type { Obj } from '../entities/objects';
 import type { Upgrade } from '../levels/areas';
 import type { Game } from '../game';
+import { isGlowing } from '../systems/glow';
+import { drawMagnet } from './metro';
 import { HUD, PROMPTS, subtitle, TASKS, type Prompt } from '../story/dialogue';
 import { bestFor } from '../modes/endless';
 import { blinkedOff, fraction, level, type Level } from '../systems/battery';
@@ -61,12 +63,13 @@ function drawStatus(v: View, game: Game): void {
       x += 40;
     }
   }
-  if (k.strain > 1) {
-    rr(ctx, 336, 22, 156, 34, 10, 'rgba(14,15,20,.78)');
+  const glowing = isGlowing(game);
+  if (k.strain > 1 || glowing) {
+    rr(ctx, 336, 22, glowing ? 180 : 156, 34, 10, 'rgba(14,15,20,.78)');
     ctx.font = '600 15px Inter, sans-serif';
-    ctx.fillStyle = '#a8d8f0';
+    ctx.fillStyle = glowing ? P.amber : '#a8d8f0';
     ctx.textAlign = 'left';
-    ctx.fillText(HUD.cold, 350, 44);
+    ctx.fillText(glowing ? HUD.glow : HUD.cold, 350, 44);
   }
   // task + area
   // The snow is nearly as light as the text, so it gets a dark plate.
@@ -152,6 +155,11 @@ function drawSyncIcon(ctx: Ctx, x: number, y: number): void {
   }
 }
 
+function drawArmIcon(ctx: Ctx, x: number, y: number): void {
+  rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
+  drawMagnet(ctx, x - 5, y + 17, 0);
+}
+
 function drawHeatIcon(ctx: Ctx, x: number, y: number): void {
   rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
   ctx.strokeStyle = '#ff8a5a';
@@ -172,6 +180,7 @@ const UPGRADE_ICONS: readonly (readonly [Upgrade, DrawIcon])[] = [
   ['solar', drawSolarIcon],
   ['scanner', drawScannerIcon],
   ['heatCoil', drawHeatIcon],
+  ['arm', drawArmIcon],
   ['syncLink', drawSyncIcon],
 ];
 
@@ -238,8 +247,12 @@ function drawPrompt(v: View, game: Game): void {
   const titleH = title.length ? title.length * 23 * s + 10 * s : 0;
   const h = titleH + row + 8 * s;
 
-  const anchorX = prompt.title ? sx(v, target.x + CARD_OFFSET[target.kind]!) : sx(v, actor.x + actor.w / 2);
-  const tip = prompt.title ? (target.floor - 2.75) * TS : (actor.y - 0.65) * TS;
+  const anchorX = prompt.title
+    ? sx(v, target.x + (CARD_OFFSET[target.kind] ?? 0.5))
+    : sx(v, actor.x + actor.w / 2);
+  const tip = prompt.title
+    ? (target.floor - (target.kind === 'rook' && !v.touch ? 4.9 : 2.75)) * TS
+    : (actor.y - 0.65) * TS;
   const x = Math.max(16, Math.min(W - 16 - w, anchorX - w / 2));
   const top = tip - 12 - h;
 

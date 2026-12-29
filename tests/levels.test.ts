@@ -39,6 +39,7 @@ it('links the areas in order', () => {
     'f3_server',
     'roof',
     'downtown',
+    'metro',
     'highway',
     'dam',
     'pass',

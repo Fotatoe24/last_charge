@@ -26,6 +26,9 @@ export const KIP = {
 
 export const THRUSTER = { accel: 70, maxRise: 7, duration: 0.9 } as const;
 
+/** The magnet grip on metal walls. */
+export const CLIMB = { speed: 3.4, stride: 1.6 } as const;
+
 /** Slippery ground. */
 export const ICE = { accel: 14, friction: 0.45 } as const;
 
@@ -37,6 +40,9 @@ export const DRAIN = {
   water: 10,
   shareSpark: 10,
   scanner: 1.5,
+  climb: 2,
+  glow: 0.8, // extra while walking in the metro without Spark
+  jack: 25, // freeing Rook, spread over the time it takes
   gate: 30, // the whole job, spread over the time it takes
   fall: 3,
   story: { idle: 0.2, walk: 1.6 },
@@ -59,6 +65,7 @@ export const BATTERY = {
   cleanerCharge: 10,
   crewCharge: 15,
   walkerCharge: 15,
+  rookCapacity: 40,
   high: 0.6, // teal above, amber below
   low: 0.25, // red below, eyes dim
   critical: 0.1, // blinks below
@@ -69,6 +76,7 @@ export const REACH = {
   charger: 1.2,
   sealed: 2.5,
   robot: 1.8,
+  rook: 2.6,
   vesper: 2.6,
   swing: 3,
   radio: 14, // how far the radio walker's ping carries
@@ -140,6 +148,16 @@ export const VESPER = {
   edge: 81, // Vesper cannot get past the collapsed walkway
   light: 2.6,
   blackout: 0.6, // how dark the domes get when the generator stops
+} as const;
+
+/** The huge scrapyard robot in the metro. */
+export const ROOK = {
+  notices: 9, // tiles from which it speaks up
+  jackTime: 6,
+  salvage: 3, // its battery counts for this many robots
+  rise: 1.8, // seconds to get up once it is free
+  speed: 2.4,
+  gone: 9, // seconds until it has walked off into the dark
 } as const;
 
 /** The ending scenes. Times in seconds, places in tiles on the stage. */
@@ -214,7 +232,18 @@ export const VOICE = {
   systemRepeat: 10, // the same system line is not repeated sooner than this
   preloadReach: 10, // tiles from a terminal at which its recording starts loading
   // Evens out the recordings: some were made louder than others.
-  levels: { narrator: 1.2, arceo: 0.7, tomas: 1, mae: 1, vesper: 1, system: 1 },
+  levels: {
+    narrator: 1.2,
+    arceo: 0.7,
+    tomas: 1,
+    mae: 1,
+    vos: 1,
+    nell: 1,
+    vesper: 1,
+    rook: 1,
+    answer: 1,
+    system: 1,
+  },
   faint: 0.3, // for a line that comes from very far away
   duck: 0.4, // ambience volume while someone speaks
   static: 0.012,

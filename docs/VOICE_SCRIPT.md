@@ -10,7 +10,7 @@ Every spoken line in the game, with the ID, the voice, when it plays and the exa
 2. **Manifest.** Create `src/story/voice.ts` with one entry per line in this file:
    ```ts
    export interface VoiceLine { id: string; voice: Voice; text: string; trigger: string; radio?: boolean; }
-   type Voice = 'narrator' | 'arceo' | 'tomas' | 'mae' | 'vesper' | 'system';
+   type Voice = 'narrator' | 'arceo' | 'tomas' | 'mae' | 'vos' | 'nell' | 'vesper' | 'rook' | 'answer' | 'system';
    ```
    The `text` is the subtitle and must match this file word for word.
 3. **Voice player** (`src/core/voice.ts`):
@@ -34,7 +34,11 @@ Every spoken line in the game, with the ID, the voice, when it plays and the exa
 | `arceo` | Dr. Lina Arceo, station scientist | Recording: `radio: true` (apply a light band-pass filter, 300 Hz–3.4 kHz, plus faint static, in code if the file is clean). |
 | `tomas` | Tomas, dam engineer | Recording: `radio: true`. |
 | `mae` | Mae, dam engineer | Recording: `radio: true`. |
+| `vos` | Dr. Henrik Vos, station scientist | Recording: `radio: true`. |
+| `nell` | Nell, a girl of about eight | Toy recorder: `toy: true` (band-pass 500 Hz–4 kHz, a little hiss, no static). |
 | `vesper` | Vesper (V-SPR), caretaker robot | Live in the room. Only the decoded signal lines are `radio: true`. |
+| `rook` | Rook (R-00K), scrapyard salvage robot | Live. Subtitles in capital letters (the text below is normal case so the voice doesn't shout). |
+| `answer` | An unknown child | Hidden epilogue only. `radio: true` with heavy static. Must not be Nell's voice. |
 | `system` | Kip's operating system | Short announcements. Optional: controlled by the System voice setting. |
 
 ---
@@ -51,7 +55,7 @@ Plays over black title cards before B1 starts, one line per card, 1.5 s of silen
 
 ---
 
-## 4. Voice logs (7 count towards `logsHeard`)
+## 4. Voice logs (10 count towards `logsHeard`)
 
 | ID | Voice | Trigger | Text |
 |---|---|---|---|
@@ -61,6 +65,9 @@ Plays over black title cards before B1 starts, one line per card, 1.5 s of silen
 | `VO_MAE_01` | mae | `dam`, gauge room terminal | Tomas thinks if he keeps joking, it won't be real. The roads are empty now. No more cars heading north. I keep checking the gauges like someone's going to thank us. |
 | `VO_MAE_02` | mae | `dam`, last terminal | The station called. They want us to come up while we still can. Tomas won't go, so I won't either. If we leave, the station goes dark. Somebody has to stay. |
 | `VO_SIGNAL_01` | vesper (`radio: true`, heavy static) | `dam`, turning-point terminal; afterwards the task becomes `DON'T LET IT STOP` | This is V-SPR, caretaker unit, northern station. Still here. Still here. Still waiting. Still here. |
+| `VO_VOS_01` | vos | `relay`, terminal at the tower's base | Henrik Vos, relay station four. The camp passed six thousand people today. We have beds for four hundred. Lina says the cold buys us time. Time for what? |
+| `VO_VOS_02` | vos | `relay`, terminal halfway up the tower | I've switched the relay off. Lina's transmitter still reaches the dam, but no farther. If she hates me for it, fine. I won't keep calling people to a place that can't save them. |
+| `VO_VOS_03` | vos | `relay`, terminal behind the signal booster at the top | Three of the children woke up this morning. I don't know what it means. If anyone ever turns this relay back on… listen for them. |
 | `VO_ARCEO_03` | arceo | `station`, Vesper plays it during the radio-room conversation (free, counts as heard) | Vesper, listen to me. The cure didn't work, and I'm so tired. I need you to keep calling. Don't stop. Someone will come. And when they do… show them the seeds. |
 
 Not counted as a log:
@@ -68,6 +75,18 @@ Not counted as a log:
 | ID | Voice | Trigger | Text |
 |---|---|---|---|
 | `VO_SIGNAL_02` | vesper (`radio: true`, very faint, under the music) | Final scene, only if `tookRadio` is false (the radio walker was left calling) | …still… here… |
+| `VO_VOS_04` | vos | `station`, sealed terminal that only shows up with the signal booster (bonus, free) | Lina. I was wrong to leave, and right to be afraid. Both can be true. Keep the light on. |
+
+### Nell's recorder (Port Halden, free, not counted)
+
+Found inside the container where Pip stands. The three play in order, one per press of E.
+
+| ID | Voice | Trigger | Text |
+|---|---|---|---|
+| `VO_NELL_01` | nell | `halden`, toy recorder, 1st press | Pip! It's me. Mum says you can't come in the tent because you're too wet. So you wait here, okay? Good robot. |
+| `VO_NELL_02` | nell | `halden`, toy recorder, 2nd press | Pip, I drew you again. You're on the big box now, with the light on top. Dad says the light means they're still awake up there. |
+| `VO_NELL_03` | nell | `halden`, toy recorder, 3rd press | We're going up to the station today. You have to wait here and keep my coat dry. I'll come back. Promise. Wait for me, Pip. |
+| `VO_NELL_04` | nell | Final scene of every ending, only if `pipCarried` (the message saved on Pip's chip) | Hi Pip. The robot up here is called Vesper. It's really, really tall. It says it'll look after us. Night night. |
 
 ---
 
@@ -88,6 +107,8 @@ Check in this order: wary first, then friend, else stranger.
 |---|---|---|---|
 | `VO_VESPER_THANKS` | vesper | Kip automatically shares 5% charge | Thank you. That is the first warmth I have felt in years. |
 | `VO_VESPER_ORDER` | vesper | Explains the signal (then `VO_ARCEO_03` plays) | She told me to keep calling. So I called. Every hour, for nine years. You are the first to answer. |
+| `VO_VESPER_PIP` | vesper | After `VO_ARCEO_03`, only if `pipCarried` | That chip… it belongs to Pip. A girl called Nell used to sit by my window and draw. Every night she asked me if Pip was still waiting. |
+| `VO_VESPER_RELAY` | vesper | After `VO_VESPER_PIP` (or `VO_ARCEO_03` if that didn't play), only if `relayOn` | The relay is open again. My voice is reaching places it has not reached in years. |
 | `VO_VESPER_SEEDS` | vesper | Opens its chest compartment | These are the last seeds from the greenhouse. I kept them warm with what I had left. |
 | `VO_VESPER_STORM` | vesper | The blizzard knocks out the generator (climax starts) | The generator. The storm has taken it. Without it, the seeds will freeze. And so will we. |
 
@@ -104,6 +125,19 @@ Check in this order: wary first, then friend, else stranger.
 | `VO_VESPER_RESTORED` | vesper | Generator restored | Power. Not much. Enough for one of us. Maybe. |
 | `VO_VESPER_CHOICE` | vesper | Final choice screen opens, power for one | There is only enough for one machine. You came all this way. You choose. |
 | `VO_VESPER_CHOICE_TWO` | vesper | Final choice screen opens, hidden ending available (`damFixed` and `salvageCount <= 1`) | The dam's power is still coming. There may be enough… for both of us. |
+| `VO_VESPER_ROOK` | vesper | Final choice screen, right after the choice line, only if `rookState` is `freed` | I know that machine. It took the walkers apart, one by one. Now it offers itself. |
+
+---
+
+## 5b. Rook
+
+| ID | Voice | Trigger | Text |
+|---|---|---|---|
+| `VO_ROOK_TRAPPED` | rook | `metro`, Kip comes into range of the pinned Rook | Unit detected. Small. Low value. Recover all usable parts. Recover all usable parts. |
+| `VO_ROOK_FREED` | rook | `metro`, after Kip frees it (`rookState = 'freed'`) | Load lifted. Logged. You are not on my list. |
+| `VO_ROOK_DARK` | rook | `metro`, as Kip takes its battery (`rookState = 'stripped'`) | Parts recovered… by you. Logical. |
+| `VO_ROOK_RELAY` | rook | `relay`, Kip reaches the tower, only if `rookState` is `freed` | Copper. Good copper. Climb when the sky is quiet. I hold the ground. Payment for the metro. |
+| `VO_ROOK_ROOF` | rook | Climax, generator hall, only if `rookState` is `freed`, when the roof starts to fall | Roof failing. I hold. Go. |
 
 ---
 
@@ -122,6 +156,17 @@ Vesper's line plays during the ending scene; the narrator line plays over the cl
 | `N_END_WALK_SPARK` | narrator | Ending *Walk on*, card, right after `N_END_WALK`, only if `sharedDrone` | Spark flew ahead of him, blinking at every empty window. |
 | `VO_VESPER_END_BOTH` | vesper | Hidden ending *Both wake*, scene | Two voices are louder than one. |
 | `N_END_BOTH` | narrator | Hidden ending *Both wake*, card | The station had just enough for two. They planted the seeds together, and the signal kept calling, now from two voices. Somewhere, someone might be listening. |
+| `VO_ROOK_TRADE` | rook | Ending *The trade*, scene, as Rook plugs into the cradle | I took enough. This one I give. |
+| `VO_VESPER_END_TRADE` | vesper | Ending *The trade*, scene, after Rook goes dark | Rest now. We will keep the light on. |
+| `N_END_TRADE` | narrator | Ending *The trade*, card | Rook's lights went out by the window. Kip and Vesper planted the seeds together, and the snow slowly covered the big machine that had finally given something back. |
+
+### Hidden epilogue: *Someone answers*
+
+Plays after the credits of *Keep calling*, *The trade* or *Both wake*, only if `relayOn`. Black screen, the radio room's hum, then the reply.
+
+| ID | Voice | Trigger | Text |
+|---|---|---|---|
+| `VO_ANSWER_01` | answer | Post-credits, `relayOn` and one of the three endings above | Hello? Is someone there? |
 
 ---
 
@@ -141,6 +186,9 @@ Vesper's line plays during the ending scene; the narrator line plays over the cl
 | `SYS_SCANNER` | system | Scanner upgrade picked up (`dam`) | Scanner online. |
 | `SYS_HEATCOIL` | system | Insulated shell and heat coil picked up (`pass`) | Heat coil online. |
 | `SYS_SYNC` | system | Sync link found (`dam`) | Sync link found. |
+| `SYS_ARM` | system | Arm repaired in the maintenance depot (`metro`) | Arm repaired. Magnet grip online. |
+| `SYS_BOOSTER` | system | Signal booster picked up (`relay`) | Signal booster online. |
+| `SYS_RELAY` | system | Relay repaired (`relay`, sets `relayOn`) | Relay restored. |
 | `SYS_TASK_PANEL` | system | Arriving on the `roof` | New task: clean panel fourteen. |
 | `SYS_TASK_SOURCE` | system | After the signal ping on the roof | New task: find source. |
 | `SYS_TASK_STOP` | system | After `VO_SIGNAL_01` | New task: don't let it stop. |
@@ -150,4 +198,8 @@ Vesper's line plays during the ending scene; the narrator line plays over the cl
 
 ## 8. Count
 
-52 lines in total: 3 opening, 8 logs and signals, 16 Vesper, 9 endings, 16 system (36 without the system voice).
+75 lines in total: 3 opening, 12 logs and signals, 4 Nell, 19 Vesper, 5 Rook, 12 endings, 1 epilogue, 19 system (56 without the system voice).
+
+By voice: narrator 9, Arceo 3, Tomas 1, Mae 2, Vos 4, Nell 4, Vesper 26, Rook 6, answer 1, system 19.
+
+New areas used in triggers: `metro`, `relay`, `halden`. New flags: `rookState` (`'freed' | 'stripped' | 'none'`), `relayOn`, `pipCarried`. `VO_VESPER_GREET_FRIEND` now needs all 10 counted logs.

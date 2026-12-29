@@ -122,7 +122,14 @@ const wrap = (n: number, size: number) => ((n % size) + size) % size;
 const WALKER_COLORS = ['#7f8f9c', '#8f8578', '#76868a'];
 
 /** A robot frozen mid-step, leaning into the wind, with snow on its head and feet. */
-export function drawWalker(ctx: Ctx, x: number, g: number, seed: number, stripped: boolean): void {
+export function drawWalker(
+  ctx: Ctx,
+  x: number,
+  g: number,
+  seed: number,
+  stripped: boolean,
+  snow = true,
+): void {
   ctx.save();
   ctx.translate(x + 0.5 * TS, g);
   ctx.rotate(0.1);
@@ -134,6 +141,7 @@ export function drawWalker(ctx: Ctx, x: number, g: number, seed: number, strippe
   rr(ctx, 0.52 * TS, -1.52 * TS, 0.42 * TS, 0.52 * TS, 7, '#1d2329', P.out, 2);
   // An arm reaching north
   rr(ctx, 0.5 * TS, -0.86 * TS, 0.85 * TS, 0.24 * TS, 7, '#6b7782', P.out, 3);
+  if (!snow) return ctx.restore();
   ctx.fillStyle = '#eef3f7';
   ctx.beginPath();
   ctx.ellipse(0.5 * TS, -1.74 * TS, 0.52 * TS, 0.14 * TS, 0, 0, 7);

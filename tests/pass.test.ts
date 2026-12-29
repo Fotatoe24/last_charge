@@ -20,7 +20,7 @@ const start = (heatCoil = false, over: Partial<SaveData> = {}): SaveData => ({
   charge: 100,
   capacity: 125,
   task: 'dontStop',
-  upgrades: { thruster: true, solar: true, scanner: true, heatCoil, syncLink: false },
+  upgrades: { thruster: true, solar: true, scanner: true, heatCoil, syncLink: false, arm: true },
   ...over,
 });
 

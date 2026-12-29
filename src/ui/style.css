@@ -155,7 +155,7 @@ input:focus-visible,
   position: relative;
 }
 /* The road between two stops. */
-.map li:not(:nth-child(5n))::after {
+.map li:not(:nth-child(5n), :last-child)::after {
   content: '';
   position: absolute;
   top: 50%;

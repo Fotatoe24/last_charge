@@ -3,7 +3,7 @@ import { emptySave, type SaveData } from '../src/core/save';
 import { DRAIN, LOOP } from '../src/core/tuning';
 import { updateKip, type Kip } from '../src/entities/kip';
 import { Game, type Ending } from '../src/game';
-import { isWater } from '../src/world/world';
+import { isMetal, isWater } from '../src/world/world';
 
 export interface BotResult {
   ending: Ending | null;
@@ -131,7 +131,7 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
     const upgrade = game.objs.find(
       (o) => o.kind === 'upgrade' && !o.done && Math.abs(k.x - o.x) < 1 && Math.abs(k.y + k.h - o.floor) < 1,
     );
-    const turning = k.prompt === 'gate' && choice === 'act';
+    const turning = (k.prompt === 'gate' || k.prompt === 'rook') && choice === 'act';
     const needed =
       !!upgrade || k.prompt === 'insertFuses' || k.prompt === 'callVesper' || k.prompt === 'decide';
     const { scene, talk } = game.visit;
@@ -144,7 +144,8 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
       hopT = 0;
     }
     if (!hop && k.ground && !wait) {
-      const canWalk = tryOut(game, () => ({ right: true, jump: false }), 0.25);
+      const atMetal = k.arm && isMetal(game.world, Math.floor(k.x + k.w + 0.1), Math.floor(k.y + 1));
+      const canWalk = atMetal ? { gain: 1 } : tryOut(game, () => ({ right: true, jump: false }), 0.25);
       if (!canWalk || canWalk.gain < 0.5) {
         hop = planHop(game);
         hopT = 0;
@@ -291,7 +292,7 @@ export const stationSave = (area = 'station', flags: Flags = {}, syncLink = fals
     charge: 100,
     capacity: 125,
     task: 'dontStop',
-    upgrades: { thruster: true, solar: true, scanner: true, heatCoil: true, syncLink },
+    upgrades: { thruster: true, solar: true, scanner: true, heatCoil: true, syncLink, arm: true },
     flags: { ...save.flags, ...flags },
   };
 };

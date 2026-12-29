@@ -8,6 +8,7 @@ export const THEMES = [
   'server',
   'roof',
   'downtown',
+  'metro',
   'highway',
   'dam',
   'pass',
@@ -39,7 +40,7 @@ export interface World {
 /** Areas under the open sky. */
 export const OUTDOOR: ReadonlySet<Theme> = new Set<Theme>(['roof', 'downtown', 'highway', 'pass', 'endless']);
 
-const SOLID = new Set(['#', '=', 'b', 'd', 'c', '^', '|', ':']);
+const SOLID = new Set(['#', '=', 'b', 'd', 'c', '^', '|', ':', 'm']);
 
 /** 0 before the ramp, 1 after it. */
 export function rampAt(ramp: Ramp | null | undefined, x: number): number {
@@ -52,6 +53,10 @@ export function isSolid(world: World, x: number, y: number): boolean {
   if (x < 0) return true;
   return SOLID.has(world.get(x, y));
 }
+
+/** Kip's magnet grip holds on this. */
+export const isMetal = (world: World, x: number, y: number): boolean =>
+  x >= 0 && y >= 0 && y < VIEW.rows && world.get(x, y) === 'm';
 
 export function isWater(world: World, x: number, y: number): boolean {
   return x >= 0 && y >= 0 && y < VIEW.rows && world.get(x, y) === '~';

@@ -1,3 +1,4 @@
+import { drawMagnet } from './metro';
 import { BATTERY } from '../core/tuning';
 import { isWalking, type Kip } from '../entities/kip';
 import { blinkedOff, fraction, level, type Level } from '../systems/battery';
@@ -126,6 +127,7 @@ export function drawKip(v: View, k: Kip): void {
   ctx.beginPath();
   ctx.arc(0.24 * t, 0.36 * t, 0.07 * t, 0, 7);
   ctx.fill();
+  if (k.arm) drawGripArm(ctx, k.climbing, k.walkT);
   // arm pod + brush
   if (k.cleaning) {
     drawBrushArm(ctx, v.time);
@@ -149,6 +151,18 @@ function drawSegment(ctx: Ctx, x: number, y: number, w: number, h: number, color
     ctx.fillRect(x, y, w * 0.38, h);
     ctx.fillRect(x + w * 0.62, y, w * 0.38, h);
   } else ctx.fillRect(x + w * 0.33, y, w * 0.34, h);
+}
+
+/** The repaired arm: at rest in front of the body, or hauling Kip up a metal wall. */
+function drawGripArm(ctx: Ctx, climbing: boolean, walkT: number): void {
+  const t = TS;
+  const reach = climbing ? Math.sin(walkT * Math.PI) * 0.12 : 0;
+  ctx.save();
+  ctx.translate(0.84 * t, 0.92 * t);
+  ctx.rotate(climbing ? -1.15 + reach : 0.75);
+  rr(ctx, -0.1 * t, -0.09 * t, (climbing ? 0.44 : 0.3) * t, 0.18 * t, 0.08 * t, P.kip, P.out, 3);
+  drawMagnet(ctx, (climbing ? 0.4 : 0.26) * t, 0, climbing ? 1.15 - reach : 0);
+  ctx.restore();
 }
 
 /** The arm reaching out and sweeping the brush over a panel. */

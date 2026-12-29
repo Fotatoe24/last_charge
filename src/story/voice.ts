@@ -1,6 +1,7 @@
 // Every spoken line, generated from docs/VOICE_SCRIPT.md. That file is the source of truth: change it first.
 
-export type Voice = 'narrator' | 'arceo' | 'tomas' | 'mae' | 'vesper' | 'system';
+export type Voice =
+  'narrator' | 'arceo' | 'tomas' | 'mae' | 'vos' | 'nell' | 'vesper' | 'rook' | 'answer' | 'system';
 
 /** Triggers that are not tied to one area. All others start with an area id. */
 export const VOICE_EVENTS = [
@@ -16,9 +17,11 @@ export const VOICE_EVENTS = [
   'endingGarden',
   'endingWalkOn',
   'endingBothWake',
+  'endingTrade',
+  'epilogue',
 ] as const;
 
-/** The logs that count for the summary and for Vesper's greeting. */
+/** The logs that count for the summary and for Vesper's greeting. Vos's three join them with relay hill. */
 export const COUNTED_LOGS = [
   'VO_ARCEO_01',
   'VO_ARCEO_02',
@@ -34,8 +37,9 @@ export interface VoiceLine {
   voice: Voice;
   text: string; // the subtitle
   trigger: string; // an event above, or "<area>.<object or moment>"
-  radio?: boolean;
-  faint?: boolean; // barely audible // a recording: band-pass filter and faint static
+  radio?: boolean; // a recording: band-pass filter and faint static
+  toy?: boolean; // Nell's toy recorder: a narrower filter and a little hiss
+  faint?: boolean; // barely audible
 }
 
 const LINES = [
@@ -100,6 +104,27 @@ const LINES = [
     text: 'This is V-SPR, caretaker unit, northern station. Still here. Still here. Still waiting. Still here.',
   },
   {
+    id: 'VO_VOS_01',
+    voice: 'vos',
+    trigger: 'relay.towerBase',
+    radio: true,
+    text: 'Henrik Vos, relay station four. The camp passed six thousand people today. We have beds for four hundred. Lina says the cold buys us time. Time for what?',
+  },
+  {
+    id: 'VO_VOS_02',
+    voice: 'vos',
+    trigger: 'relay.halfway',
+    radio: true,
+    text: "I've switched the relay off. Lina's transmitter still reaches the dam, but no farther. If she hates me for it, fine. I won't keep calling people to a place that can't save them.",
+  },
+  {
+    id: 'VO_VOS_03',
+    voice: 'vos',
+    trigger: 'relay.booster',
+    radio: true,
+    text: "Three of the children woke up this morning. I don't know what it means. If anyone ever turns this relay back on… listen for them.",
+  },
+  {
     id: 'VO_ARCEO_03',
     voice: 'arceo',
     trigger: 'station.radioRoom',
@@ -113,6 +138,41 @@ const LINES = [
     radio: true,
     faint: true,
     text: '…still… here…',
+  },
+  {
+    id: 'VO_VOS_04',
+    voice: 'vos',
+    trigger: 'station.sealedTerminal',
+    radio: true,
+    text: 'Lina. I was wrong to leave, and right to be afraid. Both can be true. Keep the light on.',
+  },
+  {
+    id: 'VO_NELL_01',
+    voice: 'nell',
+    trigger: 'halden.recorder',
+    toy: true,
+    text: "Pip! It's me. Mum says you can't come in the tent because you're too wet. So you wait here, okay? Good robot.",
+  },
+  {
+    id: 'VO_NELL_02',
+    voice: 'nell',
+    trigger: 'halden.recorder',
+    toy: true,
+    text: "Pip, I drew you again. You're on the big box now, with the light on top. Dad says the light means they're still awake up there.",
+  },
+  {
+    id: 'VO_NELL_03',
+    voice: 'nell',
+    trigger: 'halden.recorder',
+    toy: true,
+    text: "We're going up to the station today. You have to wait here and keep my coat dry. I'll come back. Promise. Wait for me, Pip.",
+  },
+  {
+    id: 'VO_NELL_04',
+    voice: 'nell',
+    trigger: 'finalScene',
+    toy: true,
+    text: "Hi Pip. The robot up here is called Vesper. It's really, really tall. It says it'll look after us. Night night.",
   },
   {
     id: 'VO_VESPER_GREET_WARY',
@@ -143,6 +203,18 @@ const LINES = [
     voice: 'vesper',
     trigger: 'station.radioRoom',
     text: 'She told me to keep calling. So I called. Every hour, for nine years. You are the first to answer.',
+  },
+  {
+    id: 'VO_VESPER_PIP',
+    voice: 'vesper',
+    trigger: 'station.radioRoom',
+    text: 'That chip… it belongs to Pip. A girl called Nell used to sit by my window and draw. Every night she asked me if Pip was still waiting.',
+  },
+  {
+    id: 'VO_VESPER_RELAY',
+    voice: 'vesper',
+    trigger: 'station.radioRoom',
+    text: 'The relay is open again. My voice is reaching places it has not reached in years.',
   },
   {
     id: 'VO_VESPER_SEEDS',
@@ -207,6 +279,32 @@ const LINES = [
     text: "The dam's power is still coming. There may be enough… for both of us.",
   },
   {
+    id: 'VO_VESPER_ROOK',
+    voice: 'vesper',
+    trigger: 'finalChoice',
+    text: 'I know that machine. It took the walkers apart, one by one. Now it offers itself.',
+  },
+  {
+    id: 'VO_ROOK_TRAPPED',
+    voice: 'rook',
+    trigger: 'metro.M1',
+    text: 'Unit detected. Small. Low value. Recover all usable parts. Recover all usable parts.',
+  },
+  {
+    id: 'VO_ROOK_FREED',
+    voice: 'rook',
+    trigger: 'metro.M1',
+    text: 'Load lifted. Logged. You are not on my list.',
+  },
+  { id: 'VO_ROOK_DARK', voice: 'rook', trigger: 'metro.M1', text: 'Parts recovered… by you. Logical.' },
+  {
+    id: 'VO_ROOK_RELAY',
+    voice: 'rook',
+    trigger: 'relay.tower',
+    text: 'Copper. Good copper. Climb when the sky is quiet. I hold the ground. Payment for the metro.',
+  },
+  { id: 'VO_ROOK_ROOF', voice: 'rook', trigger: 'station.climax', text: 'Roof failing. I hold. Go.' },
+  {
     id: 'VO_VESPER_END_CALLING',
     voice: 'vesper',
     trigger: 'endingKeepCalling',
@@ -260,6 +358,20 @@ const LINES = [
     trigger: 'endingBothWake',
     text: 'The station had just enough for two. They planted the seeds together, and the signal kept calling, now from two voices. Somewhere, someone might be listening.',
   },
+  { id: 'VO_ROOK_TRADE', voice: 'rook', trigger: 'endingTrade', text: 'I took enough. This one I give.' },
+  {
+    id: 'VO_VESPER_END_TRADE',
+    voice: 'vesper',
+    trigger: 'endingTrade',
+    text: 'Rest now. We will keep the light on.',
+  },
+  {
+    id: 'N_END_TRADE',
+    voice: 'narrator',
+    trigger: 'endingTrade',
+    text: "Rook's lights went out by the window. Kip and Vesper planted the seeds together, and the snow slowly covered the big machine that had finally given something back.",
+  },
+  { id: 'VO_ANSWER_01', voice: 'answer', trigger: 'epilogue', radio: true, text: 'Hello? Is someone there?' },
   {
     id: 'SYS_REBOOT',
     voice: 'system',
@@ -277,6 +389,9 @@ const LINES = [
   { id: 'SYS_SCANNER', voice: 'system', trigger: 'dam.upgrade', text: 'Scanner online.' },
   { id: 'SYS_HEATCOIL', voice: 'system', trigger: 'pass.upgrade', text: 'Heat coil online.' },
   { id: 'SYS_SYNC', voice: 'system', trigger: 'dam.syncLink', text: 'Sync link found.' },
+  { id: 'SYS_ARM', voice: 'system', trigger: 'metro.U1', text: 'Arm repaired. Magnet grip online.' },
+  { id: 'SYS_BOOSTER', voice: 'system', trigger: 'relay.booster', text: 'Signal booster online.' },
+  { id: 'SYS_RELAY', voice: 'system', trigger: 'relay.relay', text: 'Relay restored.' },
   { id: 'SYS_TASK_PANEL', voice: 'system', trigger: 'roof.arrival', text: 'New task: clean panel fourteen.' },
   { id: 'SYS_TASK_SOURCE', voice: 'system', trigger: 'roof.signal', text: 'New task: find source.' },
   { id: 'SYS_TASK_STOP', voice: 'system', trigger: 'dam.turningPoint', text: "New task: don't let it stop." },

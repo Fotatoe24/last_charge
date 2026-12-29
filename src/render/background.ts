@@ -4,6 +4,7 @@ import { ZONES } from '../modes/endless';
 import { OUTDOOR, type World } from '../world/world';
 import { drawStation } from './station';
 import { drawDamWalls } from './dam';
+import { drawTunnel } from './metro';
 import { drawMountains } from './pass';
 import { drawSuburbs } from './highway';
 import { H, P, rr, sx, THEME_COLORS, TS, W, type Ctx, type View } from './draw';
@@ -85,6 +86,7 @@ export function drawBackground(v: View, world: Backdrop, night = 0): void {
   }
   if (world.theme === 'station') return drawStation(v, world);
   if (world.theme === 'dam') return drawDamWalls(v);
+  if (world.theme === 'metro') return drawTunnel(v);
   ctx.fillStyle = th.wall;
   ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = th.seam;

@@ -32,6 +32,8 @@ import { charge, drain, fraction } from '../systems/battery';
 import { updateCold } from '../systems/cold';
 import { nightness, updateDaylight } from '../systems/daylight';
 import { repeatPing, startSignalScene, updateSignalScene, type SignalScene } from '../systems/signal';
+import { updateGlow } from '../systems/glow';
+import { updateRook } from '../systems/rook';
 import { updateScanner, type HiddenRoom } from '../systems/scanner';
 import { updateWater } from '../systems/water';
 import { isDoorOpen, placeVesper, updateDuo } from '../systems/duo';
@@ -151,6 +153,7 @@ export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   game.visit = newVisit();
   game.visit.toldNight = nightness(game.world, x) > 0.5;
   game.visit.toldStorm = rampAt(game.world.storm, x) >= 1;
+  game.kip.arm = save.upgrades.arm;
   updateCold(game);
   if (id === 'hall' || id === 'hall_duo') HALL_LINES.forEach((line) => game.voice.preload(line));
   if (id === 'station' && isPowered(save)) game.voice.preload(choiceLine(save));
@@ -189,7 +192,11 @@ function setTask(game: Game, task: TaskId): void {
 }
 
 /** Records that an object was used, and the answer if it was a choice. Saved at once: choices are permanent. */
-export function resolve(game: Game, o: Obj, answer?: 'strip' | 'leave' | 'share' | 'fix' | 'take'): void {
+export function resolve(
+  game: Game,
+  o: Obj,
+  answer?: 'strip' | 'leave' | 'share' | 'fix' | 'take' | 'free',
+): void {
   const entry = answer ? `${o.id}#${answer}` : o.id;
   const { resolved } = game.save.flags;
   if (!resolved.includes(entry)) resolved.push(entry);
@@ -214,6 +221,7 @@ export function updateStory(game: Game, dt: number): void {
   }
 
   updateCold(game);
+  updateGlow(game, dt);
   updateWater(game, dt);
   updateDaylight(game, dt);
   updateScanner(game, dt);
@@ -425,6 +433,10 @@ function interact(game: Game, o: Obj, dt: number): void {
       if (!o.done && near(game, o, REACH.robot)) radioChoice(game, o);
       break;
 
+    case 'rook':
+      updateRook(game, o, dt);
+      break;
+
     case 'gate':
       kip.holdE = 0;
       if (!o.done && near(game, o, REACH.panel)) gateChoice(game, o, dt);
@@ -487,6 +499,13 @@ function interact(game: Game, o: Obj, dt: number): void {
         kip.vx = 0;
         break;
       }
+      const needs = AREA_META[save.area as AreaId]?.exitNeeds;
+      if (needs && !save.upgrades[needs.upgrade]) {
+        if (game.msg.t <= 0) game.say(TEXT[needs.text], 4);
+        kip.x = edge - kip.w;
+        kip.vx = 0;
+        break;
+      }
       if (o.style === 'hall' && !canEnterHall(save)) {
         if (game.msg.t <= 0) game.say(isPowered(save) ? TEXT.hall_done : TEXT.hall_locked, 2.5);
         kip.x = edge - kip.w;
@@ -509,6 +528,7 @@ interface UpgradeInfo {
 }
 /** What happens when Kip takes each upgrade. */
 const UPGRADES: Partial<Record<Upgrade, UpgradeInfo>> = {
+  arm: { prompt: 'takeArm', voice: 'SYS_ARM', text: 'arm_got' },
   thruster: { prompt: 'takeThruster', voice: 'SYS_THRUSTER', text: 'thruster_got' },
   solar: { prompt: 'takeSolar', voice: 'SYS_SOLAR', text: 'solar_got', capacity: BATTERY.solarCapacity },
   scanner: { prompt: 'takeScanner', voice: 'SYS_SCANNER', text: 'scanner_got' },
@@ -521,6 +541,7 @@ function takeUpgrade(game: Game, o: Obj, upgrade: Upgrade, text?: TextId): void 
   o.done = true;
   game.save.upgrades[upgrade] = true;
   game.kip.cap += info.capacity ?? 0;
+  game.kip.arm = game.save.upgrades.arm;
   game.emit('upgrade');
   game.voice.say(info.voice);
   game.say(TEXT[text ?? info.text], 8);
@@ -554,37 +575,46 @@ function updateFetch(game: Game, dt: number): void {
   game.emit('chirpHappy');
 }
 
-/** Turning the wheel costs charge as it goes. Kip can stop and come back to finish it. */
-function gateChoice(game: Game, o: Obj, dt: number): void {
-  const { kip, save, controls } = game;
-  showPrompt(game, o, 'gate');
-  game.visit.holdTime = STORY.gateHold;
-  const rate = DRAIN.gate / STORY.gateHold;
-  if (controls.pressed('alt') && o.progress === 0) {
-    o.done = o.left = true;
-    game.emit('leave');
-    game.say(TEXT.gate_leave, 5);
-    resolve(game, o, 'leave');
-  } else if (controls.held('act')) {
-    if (kip.charge <= (STORY.gateHold - o.progress) * rate) {
-      if (controls.pressed('act')) game.say(TEXT.gate_poor, 4);
+interface Job {
+  seconds: number;
+  cost: number; // for the whole job
+  poor: TextId; // said when there is too little charge to finish it
+}
+/** Work done by holding E. It costs charge as it goes, and Kip can stop and come back. True once it is done. */
+export function holdJob(game: Game, o: Obj, dt: number, { seconds, cost, poor }: Job): boolean {
+  const { kip, controls } = game;
+  const rate = cost / seconds;
+  game.visit.holdTime = seconds;
+  if (controls.held('act')) {
+    if (kip.charge <= (seconds - o.progress) * rate) {
+      if (controls.pressed('act')) game.say(TEXT[poor], 4);
     } else {
       const turns = Math.floor(o.progress * 2);
       o.progress += dt;
       kip.cleaning = true;
       drain(kip, rate * dt);
       if (Math.floor(o.progress * 2) !== turns) game.emit('wheel');
-      if (o.progress >= STORY.gateHold) {
-        o.done = true;
-        save.flags.damFixed = true;
-        game.emit('gates');
-        game.fx.bump(EFFECTS.shakeLand);
-        game.say(TEXT.gate_fix, 6);
-        resolve(game, o, 'fix');
-      }
     }
   }
   kip.holdE = o.progress;
+  return o.progress >= seconds;
+}
+
+function gateChoice(game: Game, o: Obj, dt: number): void {
+  showPrompt(game, o, 'gate');
+  if (game.controls.pressed('alt') && o.progress === 0) {
+    o.done = o.left = true;
+    game.emit('leave');
+    game.say(TEXT.gate_leave, 5);
+    resolve(game, o, 'leave');
+  } else if (holdJob(game, o, dt, { seconds: STORY.gateHold, cost: DRAIN.gate, poor: 'gate_poor' })) {
+    o.done = true;
+    game.save.flags.damFixed = true;
+    game.emit('gates');
+    game.fx.bump(EFFECTS.shakeLand);
+    game.say(TEXT.gate_fix, 6);
+    resolve(game, o, 'fix');
+  }
 }
 
 function radioChoice(game: Game, o: Obj): void {

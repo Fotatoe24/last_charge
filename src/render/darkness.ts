@@ -15,6 +15,7 @@ const GLOWS: Partial<Record<Obj['kind'], [up: number, radius: number, strength: 
   junction: [1, 1.2, 0.6],
   lever: [3, 1.2, 0.6],
   doorPanel: [1.4, 1, 0.6],
+  upgrade: [1.6, 2, 0.6],
 };
 const SCALE = 0.5; // the overlay is blurry anyway, so half size is enough
 const SPOT = 256;
@@ -78,6 +79,12 @@ export function drawDarkness(v: View, game: Game, amount: number): void {
     if (o.kind === 'cell' && !o.done) shine(v, o.x + 0.5, o.floor - 0.5, 1.4, 0.9);
     const glow = GLOWS[o.kind];
     if (glow) shine(v, o.x + (o.kind === 'exit' ? 1 : 0.5), o.floor - glow[0], glow[1], glow[2]);
+    // Rook's lamp, high enough to show how big it is
+    if (o.kind === 'rook' && !o.stripped && o.since > 100) {
+      if (!o.done) shine(v, o.x - 1.8, o.floor - 2.3, 2.7, 0.8);
+    } else if (o.kind === 'rook' && !o.stripped) {
+      shine(v, o.x, o.floor - 3, 5, Math.max(0, 0.9 - o.since / 9));
+    }
     if (o.kind === 'sealed' && o.done) shine(v, o.x + 0.5, o.floor - 1.5, 2.4, 0.8);
   }
   v.ctx.globalAlpha = amount;

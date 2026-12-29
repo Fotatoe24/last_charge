@@ -11,6 +11,7 @@ export const AREA_ORDER = [
   'f3_server',
   'roof',
   'downtown',
+  'metro',
   'highway',
   'dam',
   'pass',
@@ -18,6 +19,8 @@ export const AREA_ORDER = [
 ] as const;
 /** Levels that belong to an area on the map without being a stop of their own. */
 const PARTS = { hall: 'station', hall_duo: 'station' } as const;
+/** Areas of the new storyline that are still to come. Their voice lines are already in voice.ts. */
+export const PLANNED_AREAS: readonly string[] = ['relay', 'halden'];
 export type AreaId = (typeof AREA_ORDER)[number] | keyof typeof PARTS;
 /** The stop on the map a level belongs to. */
 export const mapArea = (id: string): string => (PARTS as Record<string, string>)[id] ?? id;
@@ -26,7 +29,16 @@ export const FIRST_AREA: AreaId = AREA_ORDER[0];
 export type Upgrade = keyof SaveData['upgrades'];
 
 export type Look =
-  'hospital' | 'house' | 'drawing' | 'radio' | 'gasStation' | 'signal' | 'beds' | 'greenhouse';
+  | 'hospital'
+  | 'house'
+  | 'drawing'
+  | 'radio'
+  | 'gasStation'
+  | 'signal'
+  | 'beds'
+  | 'greenhouse'
+  | 'chalk'
+  | 'row';
 
 export interface AreaMeta {
   /** Shown a few seconds after the intro on the first visit. */
@@ -44,7 +56,9 @@ export interface AreaMeta {
   /** Chargers that only work with power from the dam, by marker name. */
   damPower?: readonly string[];
   /** How the final exit looks. A fire escape if left out. */
-  exit?: 'road' | 'damRoad' | 'passRoad' | 'stationRoad' | 'hall';
+  exit?: 'metro' | 'shaft' | 'road' | 'damRoad' | 'passRoad' | 'stationRoad' | 'hall';
+  /** The final exit stays shut without this upgrade. */
+  exitNeeds?: { upgrade: Upgrade; text: TextId };
   /** Shown instead of the usual message when Kip falls without this upgrade. */
   fallHint?: { without: Upgrade; text: TextId };
   /** Things that need an upgrade from a later area. The map marks them once Kip has it. */
@@ -60,8 +74,15 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
     texts: { N1: 'hospital_note' },
     looks: { N1: 'hospital' },
     upgrades: { U1: 'thruster' },
-    exit: 'road',
+    exit: 'metro',
     fallHint: { without: 'thruster', text: 'gap_wide' },
+  },
+  metro: {
+    texts: { N1: 'metro_chalk', N2: 'metro_row' },
+    looks: { N1: 'chalk', N2: 'row' },
+    upgrades: { U1: 'arm' },
+    exit: 'shaft',
+    exitNeeds: { upgrade: 'arm', text: 'shaft_stuck' },
   },
   highway: {
     texts: { N1: 'house_note', N2: 'house_drawing' },

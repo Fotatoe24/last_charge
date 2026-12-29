@@ -265,7 +265,7 @@ export function createScreens(
         true,
       );
     const hall = debug.upgrades.syncLink ? 'hall_duo' : 'hall';
-    const flags = ['sharedDrone', 'damFixed', 'tookRadio'] as const;
+    const flags = ['sharedDrone', 'damFixed', 'tookRadio', 'rookFreed'] as const;
     show(
       SCREENS.debug,
       'h2',

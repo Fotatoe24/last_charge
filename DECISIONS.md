@@ -130,3 +130,14 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **The title is a scene, not a page:** Kip on a roof with the moon behind, and a radio mast in the north whose beeps reach the antenna a moment later. The drawing is never covered; the menu stands beside it.
 - **The battery on the title is the one in the save.** Without a story it is the 4% Kip wakes up with.
 - **One marker** moves with the arrow keys, the gamepad and the mouse. Arrow up and down work in every other menu too.
+
+## M11
+
+- **The new storyline** comes in four milestones (see `docs/STORYLINE.md`). The voice script and `voice.ts` already hold all 75 lines; those of areas that do not exist yet simply never play.
+- **One charger at each end of the metro.** The storyline has none, but a player who runs dry has to be able to try again, so the platform and the depot have one and the tunnels in between have none.
+- **The glow costs +0.8% a second while walking**, half as much again as walking itself. With Spark along it is free.
+- **Rook is a choice without "leave it".** Walking past is allowed and keeps `rookState` at `none`; Kip can come back later.
+- **Rook's battery** gives +40% capacity and counts as three robots. That alone is enough for Vesper's wary greeting, and rules out _Both wake_.
+- **The magnet grip** needs no key of its own: walking against a metal wall climbs it. Dragging crates, which the storyline also mentions, is left out until a level needs it.
+- **The thruster could skip the shaft**, so the hatch at the top needs two arms.
+- **Older saves** that are already past the metro keep going. Kip can travel back to it from the map.
