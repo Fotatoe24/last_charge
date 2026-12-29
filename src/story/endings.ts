@@ -8,7 +8,7 @@ export type EndingId = (typeof ENDING_ORDER)[number];
 const MAX_SALVAGE = 1;
 
 export function availableEndings({ flags }: SaveData): EndingId[] {
-  const both = flags.damFixed && flags.salvageCount <= MAX_SALVAGE;
+  const both = (flags.damFixed || flags.tookDelivery) && flags.salvageCount <= MAX_SALVAGE;
   const trade = flags.rookState === 'freed';
   return ENDING_ORDER.filter((id) => (id !== 'both' || both) && (id !== 'trade' || trade));
 }
@@ -16,11 +16,16 @@ export function availableEndings({ flags }: SaveData): EndingId[] {
 /** How Vesper asks the last question. If Rook is there, it has an offer of its own. */
 export function choiceLines(save: SaveData): VoiceId[] {
   const options = availableEndings(save);
+  const forTwo = save.flags.damFixed ? 'VO_VESPER_CHOICE_TWO' : 'VO_VESPER_CHOICE_TWO_ROOK';
   return [
-    options.includes('both') ? 'VO_VESPER_CHOICE_TWO' : 'VO_VESPER_CHOICE',
+    options.includes('both') ? forTwo : 'VO_VESPER_CHOICE',
     ...(options.includes('trade') ? (['VO_VESPER_ROOK'] as const) : []),
   ];
 }
+
+/** Every piece of what Kip forgot: the task log, the crew's log in the sealed room, and the crew itself. */
+export const foundMemory = ({ flags }: SaveData): boolean =>
+  ['f3_server.L1', 'f3_server.Z1', 'pass.K1'].every((id) => flags.resolved.includes(id));
 
 /** After these the signal goes on, so someone can answer it, if the relay carries it far enough. */
 export const hasEpilogue = (id: EndingId, { flags }: SaveData): boolean =>

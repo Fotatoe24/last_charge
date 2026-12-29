@@ -6,6 +6,7 @@ const KEY = 'lastcharge.save.v1';
 const OLD_BEST_KEY = 'lastcharge.best'; // the prototype's key
 
 export const ROOK_STATES = ['none', 'freed', 'stripped'] as const;
+export const CREW_STATES = ['none', 'stripped', 'tags'] as const;
 export const TOUCH_SIZES = ['small', 'medium', 'large'] as const;
 export interface Settings extends VoiceSettings {
   masterVolume: number; // volumes are 0 to 100
@@ -41,6 +42,9 @@ export interface SaveData {
     relayOn: boolean;
     pipCarried: boolean;
     rookState: string; // one of ROOK_STATES
+    crewState: string; // one of CREW_STATES
+    tookDelivery: boolean; // Rook's battery for Vesper (Act 4, not built yet)
+    kipLog: string[]; // ids of the lines Kip has written about himself
     logsHeard: string[];
     resolved: string[]; // used object ids; choices also record the answer, as in "f1_offices.R1#strip"
   };
@@ -77,6 +81,9 @@ export function emptySave(): SaveData {
       relayOn: false,
       pipCarried: false,
       rookState: 'none',
+      crewState: 'none',
+      tookDelivery: false,
+      kipLog: [],
       logsHeard: [],
       resolved: [],
     },
@@ -126,6 +133,7 @@ export function parseSave(json: string | null): SaveData {
   }
   if (!(TOUCH_SIZES as readonly string[]).includes(settings.touchSize)) settings.touchSize = 'medium';
   if (!(ROOK_STATES as readonly string[]).includes(save.flags.rookState)) save.flags.rookState = 'none';
+  if (!(CREW_STATES as readonly string[]).includes(save.flags.crewState)) save.flags.crewState = 'none';
   save.flags.logsHeard = save.flags.logsHeard.map((id) => (id === 'f2_arceo' ? 'VO_ARCEO_01' : id)); // old id
   return save;
 }

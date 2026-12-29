@@ -1,7 +1,7 @@
 import { STORY, VESPER } from '../core/tuning';
 import type { Game } from '../game';
 import { CRADLE, PLANTERS, WINDOW, type Finale } from '../modes/finale';
-import { CREDITS, FINALE_TEXT, HUD, SKIP_INTRO, TASKS } from '../story/dialogue';
+import { CREDITS, FINALE_TEXT, HUD, OWN_TASKS, SKIP_INTRO, TASKS } from '../story/dialogue';
 import { fillCard } from './intro';
 import { H, P, rr, sx, TS, W, type Ctx, type View } from './draw';
 import { drawBars, drawMessages } from './hud';
@@ -18,8 +18,7 @@ export function drawFinale(v: View, game: Game, f: Finale): void {
   if (f.card) {
     const line = game.voice.line;
     const spoken = line && line.voice !== 'system' ? line.text : null;
-    const task = f.id === 'walk' ? HUD.task(TASKS.findSomeone) : '';
-    return game.mode === 'ended' ? fillCard(v, '', '') : fillCard(v, spoken ?? task, SKIP_INTRO);
+    return game.mode === 'ended' ? fillCard(v, '', '') : fillCard(v, spoken ?? OWN_TASKS[f.id], SKIP_INTRO);
   }
   v.cam = f.cam;
   ctx.save();

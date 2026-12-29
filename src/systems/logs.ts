@@ -1,6 +1,7 @@
 import type { SaveData } from '../core/save';
 import { AREA_META, AREA_ORDER } from '../levels/areas';
 import { AREA_NAMES, CHOICE_SUMMARY, choiceSentence, LOG_KINDS, speakerOf, TEXT } from '../story/dialogue';
+import { collectKipLog } from './kiplog';
 import { voiceLine, type VoiceLine } from '../story/voice';
 
 export interface LogEntry {
@@ -10,6 +11,13 @@ export interface LogEntry {
   about: string; // what it is, or who is speaking
   text: string;
   line?: VoiceLine; // voice logs can be played again
+}
+
+/** Kip's own lines, as one entry. */
+export function kipLogEntry({ flags }: SaveData): LogEntry | null {
+  const lines = collectKipLog(flags.kipLog);
+  const name = LOG_KINDS.kip;
+  return lines.length ? { kind: 'kip', title: name, place: name, about: '', text: lines.join('\n') } : null;
 }
 
 const KIND_OF: Record<string, LogEntry['kind']> = { N: 'note', L: 'log', Z: 'log', W: 'walker' };

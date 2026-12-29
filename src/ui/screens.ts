@@ -7,6 +7,7 @@ import { AREA_ORDER, hasNewlyReachable, isUnlocked, mapArea } from '../levels/ar
 import {
   ACTION_NAMES,
   AREA_NAMES,
+  BUILT_FOR,
   CONTROLS_HELP,
   CREDITS,
   ENDINGS,
@@ -17,11 +18,11 @@ import {
   TOUCH_LABELS,
 } from '../story/dialogue';
 import { bestFor, dailySeed, dayNumber } from '../modes/endless';
-import { choiceLines, ENDING_ORDER, EPILOGUE_SEEN, type EndingId } from '../story/endings';
+import { choiceLines, ENDING_ORDER, EPILOGUE_SEEN, foundMemory, type EndingId } from '../story/endings';
 import { debugDefaults, debugSave } from '../core/debug';
 import { fraction, level } from '../systems/battery';
 import { voiceLine } from '../story/voice';
-import { collectLogs, type LogEntry } from '../systems/logs';
+import { collectLogs, kipLogEntry, type LogEntry } from '../systems/logs';
 
 type Child = Node | string;
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', ...children: Child[]) {
@@ -232,6 +233,7 @@ export function createScreens(
     show(
       SCREENS.choiceTitle,
       'h2',
+      el('p', 'own', `${foundMemory(game.save) ? `${BUILT_FOR} ` : ''}${HUD.task(TASKS.unassigned)}.`),
       ...choiceLines(game.save).map((id) => el('p', '', subtitle(voiceLine(id)))),
       el('div', 'answers', ...cards),
       el('div', 'row', button(SCREENS.choiceLater, goBack, true)),
@@ -251,7 +253,7 @@ export function createScreens(
     const salvage = el('input');
     salvage.type = 'number';
     salvage.min = '0';
-    salvage.max = '4';
+    salvage.max = '10';
     salvage.value = String(debug.salvageCount);
     salvage.addEventListener('change', () => (debug.salvageCount = Number(salvage.value)));
     const upgrades = Object.keys(debug.upgrades) as (keyof typeof debug.upgrades)[];
@@ -265,7 +267,15 @@ export function createScreens(
         true,
       );
     const hall = debug.upgrades.syncLink ? 'hall_duo' : 'hall';
-    const flags = ['sharedDrone', 'damFixed', 'tookRadio', 'rookFreed', 'relayOn', 'pipCarried'] as const;
+    const flags = [
+      'sharedDrone',
+      'damFixed',
+      'tookRadio',
+      'rookFreed',
+      'relayOn',
+      'pipCarried',
+      'tookDelivery',
+    ] as const;
     show(
       SCREENS.debug,
       'h2',
@@ -477,8 +487,9 @@ export function createScreens(
   const showLogs = () => {
     goBack = showPause;
     const entries = collectLogs(game.save);
+    const own = kipLogEntry(game.save);
     const back = item(SCREENS.back, showPause);
-    if (!entries.length) {
+    if (!entries.length && !own) {
       showSide(SCREENS.logsTitle, el('p', 'hint', SCREENS.logsEmpty), el('nav', 'menu', back));
       return;
     }
@@ -489,6 +500,7 @@ export function createScreens(
     const list = el(
       'div',
       'menu log-list',
+      ...(own ? [logItem(own, reader)] : []),
       ...section(
         SCREENS.logsNotes,
         entries.filter((e) => e.kind !== 'choice'),

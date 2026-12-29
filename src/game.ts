@@ -30,7 +30,9 @@ import {
   travelTo,
   updateStory,
   type Visit,
+  setTask,
 } from './modes/story';
+import { KipLog } from './systems/kiplog';
 import { skipFinale, startFinale, updateFinale, type Finale } from './modes/finale';
 import { availableEndings, choiceLines, EPILOGUE_SEEN, hasEpilogue, type EndingId } from './story/endings';
 import type { TaskId } from './story/dialogue';
@@ -95,6 +97,7 @@ export class Game {
   task: TaskId = 'reachCharger';
   msg = { text: '', t: 0 }; // story and tutorials, in the message box
   note: Toast = { text: '', t: 0, age: 0, tone: 'info' }; // what Kip needs right now, in a small toast
+  readonly kipLog = new KipLog();
   intro: Intro | null = null;
   readonly voice: VoicePlayer;
   private lastPct = 1;
@@ -203,6 +206,7 @@ export class Game {
       get: (x, y) => (y >= floor || x === 0 || x >= BACKDROP_WIDTH - 1 ? '#' : '.'),
     };
     this.voice.stop();
+    this.kipLog.clear();
     this.intro = null;
     this.spark = null;
     this.vesper = null;
@@ -266,6 +270,7 @@ export class Game {
   /** Vesper asks who gets the power. */
   openChoice(): void {
     const options = availableEndings(this.save);
+    setTask(this, 'unassigned');
     this.persist();
     this.mode = 'choice';
     this.voice.stop();
@@ -337,6 +342,7 @@ export class Game {
       this.note.t -= dt;
       this.note.age += dt;
     }
+    this.kipLog.update(dt);
     this.fade = Math.max(0, this.fade - dt * FADE_RATE);
 
     if (this.mode === 'finale') {
@@ -356,7 +362,11 @@ export class Game {
     if (this.mode === 'story') {
       const { visit } = this;
       const scene =
-        visit.scene !== null || visit.talk !== null || visit.swing !== null || visit.ride !== null;
+        visit.scene !== null ||
+        visit.memory !== null ||
+        visit.talk !== null ||
+        visit.swing !== null ||
+        visit.ride !== null;
       const handsOff = scene || visit.asVesper;
       this.rules.canBoost = this.save.upgrades.thruster;
       this.rules.drain = scene ? NO_DRAIN : DRAIN.story;

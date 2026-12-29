@@ -502,6 +502,11 @@ kbd {
 .side .gauge {
   margin: 0 0 2.4cqh;
 }
+.over .own {
+  color: #ffe8a0;
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 600;
+}
 .side .task {
   margin-bottom: 2.4cqh;
   color: var(--ink);
@@ -702,6 +707,7 @@ kbd {
     sans-serif;
 }
 .reader p {
+  white-space: pre-line;
   max-width: none;
   color: var(--ink);
   font-size: max(15px, 1.7cqw);

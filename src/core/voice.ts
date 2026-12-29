@@ -118,6 +118,9 @@ export class VoicePlayer {
   }
 }
 
+/** Recordings of these voices come from far away. */
+const HEAVY_STATIC: ReadonlySet<string> = new Set(['vesper', 'answer', 'aurora']);
+
 /** Plays public/audio/voice/<ID>.mp3 through the game's audio graph. */
 export class RecordedVoice implements VoiceBackend {
   private readonly files = new Map<string, { el: HTMLAudioElement; connected: boolean }>();
@@ -157,7 +160,7 @@ export class RecordedVoice implements VoiceBackend {
         ? VOICE.toyHiss
         : line.faint
           ? VOICE.static * VOICE.faint
-          : line.voice === 'vesper' || line.voice === 'answer'
+          : HEAVY_STATIC.has(line.voice)
             ? VOICE.heavyStatic
             : VOICE.static;
       this.audio.setStatic(on ? level : 0);

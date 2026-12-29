@@ -1,57 +1,86 @@
-# Storyline, second version
+# From the design document to the game
 
-A summary of the updated storyline (December 2026). `VOICE_SCRIPT.md` has every spoken line. Where this file and `CLAUDE.md` disagree about the story, this file wins. The rules, numbers and tech in `CLAUDE.md` still hold: the storyline document mentions Godot and a 30% starting battery, but the game stays a browser game that starts at 100% capacity and 4% charge.
+`GDD.md` is the full story and design. `VOICE_SCRIPT.md` has every spoken line. This file says how they apply to this game: which document wins, what is built, what is not, what is still unclear, and in which order to build the rest.
 
-## Timeline
+## Which document wins
 
-| When | What happened | Where Kip learns it |
+1. `VOICE_SCRIPT.md` for the words that are spoken.
+2. `GDD.md` for story, characters, areas and choices.
+3. `CLAUDE.md` for rules, numbers, tech and working method.
+4. `DECISIONS.md` for choices already made while building.
+
+The expansion review (December 2026) is not kept here: its fixes are already merged into `GDD.md`. What it adds is the order of importance, used in the milestones below.
+
+The GDD says Kip starts at 30% battery capacity. The game starts at capacity 100 with 4% charge, and that stays unless decided otherwise.
+
+## What is built (M0 to M15)
+
+Tower (five areas) → downtown → metro → highway → dam → relay hill → pass → Port Halden → station and generator hall. All five endings, the epilogue's first voice, two-robot mode, Spark as a follower, Rook, Pip, Nell's drawings and recorder, Vos's four logs, Endless mode. Since M15: the First Sunset, Kip's own log, his old crew and returned memory in the pass, and the First Green.
+
+## What the GDD changes in areas that exist
+
+| Area | Now in the game | In the GDD |
 |---|---|---|
-| Year 0, spring | The Quiet appears. People sleep longer each day, then don't wake. | Hospital, downtown |
-| Year 0, autumn | Dr. Arceo's team finds that deep cold slows it. The call goes out: come north. | Car radio, highway |
-| Year 0, winter | The long walk north. Kip is already in storage with a broken arm. | Notes on doors, Kip's tower |
-| Year 1 | Thousands camp in Port Halden, below the station. The cold slows the Quiet but doesn't stop it. | Port Halden |
-| Year 1 | Dr. Vos believes the call brings people north to die and switches the relay tower off. | Relay hill, station |
-| Year 2 | Tomas and Mae hold the dam alone. | Dam |
-| Year 3 | The cure fails. Arceo gives Vesper its order and the seeds. | Radio room |
-| Years 3–12 | Vesper calls every hour. Robots walk north. Rook strips the ones that stop. | Metro, frozen pass |
-| Year 12 | Kip wakes up. | Act 1 |
-
-Arceo thought hope was worth the risk; Vos thought a false promise was cruel. The game never says who was right.
-
-## Route
-
-Tower (five areas) → downtown → **metro** → highway → dam → **relay hill** → pass → **Port Halden** → station.
-
-## New characters
-
-- **Rook (R-00K):** a huge scrapyard robot still running RECOVER ALL USABLE PARTS. What Kip becomes if he strips everyone.
-- **Nell** (about eight) and **Pip,** her family's small round robot. Her chalk drawings line the whole road.
-- **Dr. Henrik Vos:** the station's other scientist, practical and full of guilt.
+| Offices | Cleaner: strip or leave | Its scan shows `CLEAN FLOOR 22` |
+| Downtown | Hospital note, Spark, thruster | Also the caretaker robot in the hospital |
+| Metro | Rook is pinned, and only talks | Also a stealth section around it: its searchlight sweeps the tunnel, its grabber arm reaches for Kip, and getting caught drains charge |
+| Highway | Notes, car radio, solar panel, night | Also package 104, the gardener, the janitor, the two chargers, Spark's song, a second false signal |
+| Dam | Logs, scanner, gates, Sync link | Also the gauge robot, valves, Emergency Overload |
+| Relay hill | Vos's third log behind the booster | The log is marked as an archived transmission from Port Halden |
+| Pass | Walkers, heat coil, radio walker, the old crew | Vesper adds the crew's names to the signal if Kip took their tags. All walkers share one last instruction: `FOLLOW SIGNAL: NORTH`. Heat becomes a second meter |
+| Port Halden | Pip, recorder, cable car | Also the school container, its security robot and the roll-call board; the package can be left with Pip |
+| Station | Vesper talks, then the storm hits at once | The Warden first. After the talk the station becomes a hub for Act 4; the storm comes at the end of it |
+| Generator hall | Kip looks for three fuses | The parts come from Act 4. The hall is only the crossing. Without the thruster every gap has a slower way |
+| Endings | Vesper's line, the First Green, card, Kip's own task, credits | Also the seedling beside the sprout, and the Aurora's voice in the epilogue |
 
 ## New areas
 
-**Metro** (black and sodium orange). No sun and no chargers in the tunnels; Kip's glow is the only light and costs charge, unless Spark lights the way. A line of robots at 0%, all facing north, their battery hatches torn open. Rook, pinned at 6%: free it (costs charge) or take its battery (big capacity boost, salvage +3). In a depot Kip repairs his arm: a **magnet grip** to climb metal walls, up a ventilation shaft to the highway.
+- **The scrapyard** (rust red), between highway and dam: cranes, crushers, the false signal, the radio tuner, battery shells stamped `DELIVER: V-SPR`.
+- **Act 4, "The long night"**, three trips from the station: the **lighthouse** over cracking ice, the **antenna** field, and the **basement** with 214 empty batteries. Then Rook's delivery and the storm.
 
-**Relay hill** (storm violet). A radio tower in a permanent storm. Lightning charges it for free, but surges through anything touching the metal. Three logs by Vos. If Rook was freed it grounds the frame; otherwise the climb is timed between strikes. Upgrade: **signal booster** (reveals hidden terminals). Choice: repair the relay at a big cost, or leave it off.
+## New systems
 
-**Port Halden** (dim lantern yellow). Tents and containers under snow. Nell's drawings end here. Pip, frozen at a container door, holding out a child's coat. Nell's toy recorder, three messages. Choice: carry Pip's memory chip (drains a little to keep it warm) or leave Pip waiting. A cable car up to the station.
-
-## Changes at the station
-
-- The friend greeting needs all ten counted logs.
-- Vesper has extra lines about Pip's chip and the relay. A sealed fifth terminal by Vos shows up with the signal booster.
-- In the generator hall Rook, if freed, holds up a falling roof.
-- **The trade** (new ending, needs Rook freed): Rook gives its battery. Kip and Vesper both wake.
-- Nell's last message plays in every ending if Pip's chip was carried.
-- **Someone answers** (hidden epilogue): after the credits of *Keep calling*, *The trade* or *Both wake*, if the relay was repaired.
+Kip's task log with adaptive lines · Last Tasks robots · radio tuning · Spark's scout mode · Emergency Overload (never damages parts) · reply wheel · weight · heat · maintenance shelters · mirrors and valves · hard runs.
 
 ## Flags
 
-`rookState` (`freed`, `stripped`, `none`), `relayOn`, `pipCarried`.
+- **In the game:** `salvageCount`, `sharedDrone`, `damFixed`, `tookRadio`, `rookState`, `relayOn`, `pipCarried`, `logsHeard`, `crewState` (`stripped`, `tags`, `none`), `tookDelivery` (read by the final choice, set by nothing until M19), and the Sync link as an upgrade.
+- **New:** `wardenMethod` (`sneak`, `trick`, `thruster`, and see question 6), `truthFound`, `packageDelivered`, `seedling`.
+
+## Decided
+
+| # | Question | Decision (December 2026) |
+|---|---|---|
+| 1 | **Saving** | Chargers keep saving, quietly. Shelters are the bigger stops: logs, radio, collected objects. |
+| 2 | **`VO_VESPER_STORM`** | Plays at the end of Act 4, when Kip returns with the parts and the storm breaks. Until Act 4 is built (M19) the storm still breaks right after the talk in the radio room, because the generator hall needs a reason. |
+| 5 | **Rook in the metro** | No chase. Rook stays pinned at 6%, and the chase becomes the stealth section above. |
+| 7 | **Both wake without the dam** | New line `VO_VESPER_CHOICE_TWO_ROOK` when `tookDelivery` is true and `damFixed` is false. If both are true, `VO_VESPER_CHOICE_TWO`. |
+
+## Open questions
+
+Contradictions and gaps found while comparing the documents with each other and with the game. The suggestion is what will be built if nothing else is decided.
+
+| # | Question | Suggestion |
+|---|---|---|
+| 3 | **`VO_ARCEO_03`** plays at the first meeting in the voice script, but in the last conversation before the choice in the GDD. | First meeting, as now. It counts for the ten logs, and Arceo's hidden log only works if this one was heard before. |
+| 4 | **Vos's third log** was sent before he cut the relay, says the GDD. But he says "if anyone ever turns this relay back on", and the relay was cut in Year 1 while the children woke in Year 2. | The tower still records what it receives after the cut; it only stopped passing it on. No spoken line changes. |
+| 6 | **The Warden** has a fourth way past it (Emergency Overload) without a flag value or a spoken line. | Add `overload` to `wardenMethod`, with no line. |
+| 8 | **Overload can free Rook "without the jack"**, but it is learned at the dam, after the metro. | Only for players who travel back by map. |
+| 9 | **Vos's sealed log** needs the signal booster. In the GDD, tricking the Warden also opens it early. | Either one opens it. |
+| 10 | **The thruster** can be given away before Act 4. Travelling back to areas that need it would then be impossible. | The gaps in earlier areas stay closed. The map says so before the player goes. |
+| 11 | **Old saves** may have stripped the crew on the roof. | Keep their salvage count, and treat the crew in the pass as not yet met. |
 
 ## Milestones
 
-- **M11 · Metro:** the level, magnet grip, Rook's choice, new script in place.
-- **M12 · Relay hill:** lightning, the climb with and without Rook, signal booster, Vos's logs, relay choice, ten counted logs.
-- **M13 · Port Halden:** the camp, chalk drawings along the road, Pip and the recorder, cable car.
-- **M14 · Station and endings:** new Vesper lines, Vos's sealed log, Rook in the hall, *The trade*, Nell's last message, *Someone answers*.
+Essential work first, as the review advises. Each one ends with tests, a build and a commit, as before.
+
+- **M15 · Story corrections and Kip's log.** **Done.** The 17 new lines in `voice.ts`. The crew moves from the roof to the pass, with the returned memory. First Sunset. Kip's task log, adaptive lines, `TASK: UNASSIGNED` and a last log per ending. First Green.
+- **M16 · Last tasks.** Scan texts for the dead robots, the caretaker, janitor, gauge and security robots, package 104, the gardener and the seedling, the roll-call board, the two chargers.
+- **M17 · The scrapyard and Rook’s searchlight.** The stealth section in the metro. The scrapyard: level, cranes and crushers, the false signal, the radio tuner and frequency locks.
+- **M18 · Act 3.** The Warden, the station as a hub, the reply wheel, the Last Light.
+- **M19 · Act 4.** Lighthouse and ice, antenna field, basement, weight, the Aurora trail, Rook's delivery, the storm, the reworked generator hall with ways around the thruster, the Aurora's voice in the epilogue.
+- **M20 · Spark.** Its arc, scout mode, the song.
+- **M21 · Emergency Overload and new puzzles.** Overload, mirrors, valves, power routing.
+- **M22 · Shelters, heat and hard runs.** Then a full balance pass, performance and a new Lighthouse check.
+
+M19 is large and may be split. The backlog in the GDD (Botanical Gardens, prologue, New Game+) stays out.

@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { Sound } from '../src/core/audio';
 import { Controls } from '../src/core/input';
 import { emptySave, type SaveData } from '../src/core/save';
-import { LOOP, SIGNAL } from '../src/core/tuning';
+import { LOOP, SIGNAL, SUNSET } from '../src/core/tuning';
 import { Game } from '../src/game';
 import { blinkedOff } from '../src/systems/battery';
-import { collectLogs } from '../src/systems/logs';
+import { collectLogs, kipLogEntry } from '../src/systems/logs';
+import { daylightLeft, lampLight } from '../src/systems/sunset';
 
 function setup(area: string, thruster = false) {
   const save: SaveData = { ...emptySave(), area, furthest: 'roof', checkpoint: { area, x: 2 }, charge: 80 };
@@ -99,8 +100,51 @@ describe('the signal scene', () => {
   });
   it('keeps pinging faintly on the roof', () => {
     const { sounds, run } = clean();
+    expect(sounds).not.toContain('pingFaint');
     run(SIGNAL.length + SIGNAL.repeatEvery + 1);
     expect(sounds).toContain('pingFaint');
+  });
+});
+
+describe('the First Sunset', () => {
+  const start = () => {
+    const s = setup('roof');
+    s.game.kip.x = 41;
+    s.controls.press('act');
+    while (!s.game.visit.sunset) s.game.update(LOOP.step);
+    s.controls.releaseAll();
+    return s;
+  };
+  it('lets Kip walk around until the last lamp is out, then the signal comes', () => {
+    const { game, controls, run } = start();
+    const { x } = game.kip;
+    expect(daylightLeft(game)).toBeCloseTo(1, 1);
+    controls.press('left');
+    run(1);
+    controls.releaseAll();
+    expect(game.kip.x).toBeLessThan(x - 1);
+    run(SUNSET.logAt);
+    expect(game.save.flags.kipLog).toContain('nextUnknown');
+    expect(daylightLeft(game)).toBe(0);
+    expect(game.visit.sunset!.gloom).toBe(1);
+    for (let i = 0; i < SUNSET.lamps; i++) expect(lampLight(i, SUNSET.logAt, true)).toBe(0);
+    run(SUNSET.end - SUNSET.logAt);
+    expect(game.visit.scene).not.toBeNull();
+    run(SIGNAL.length + SUNSET.adapt + 0.5);
+    expect(game.visit.sunset!.gloom).toBe(0);
+  });
+  it('shows every lamp on before the first one fails', () => {
+    for (let i = 0; i < SUNSET.lamps; i++) expect(lampLight(i, SUNSET.failFrom - 0.1, true)).toBe(1);
+  });
+  it('does not let Kip leave without the signal', () => {
+    const { game, controls, run } = start();
+    controls.press('right');
+    run(6);
+    expect(game.save.area).toBe('roof');
+    expect(game.visit.scene).not.toBeNull();
+    run(SIGNAL.length + 2);
+    expect(game.save.area).toBe('downtown');
+    expect(game.task).toBe('findSource');
   });
 });
 
@@ -137,7 +181,7 @@ describe('the sealed room in F3', () => {
     expect(game.kip.prompt).toBe('read');
     tap('act');
     expect(game.kip.charge).toBeLessThan(before + 14);
-    expect(collectLogs(game.save).map((e) => e.text)).toEqual([expect.stringContaining('Crew K1–K4')]);
+    expect(collectLogs(game.save).map((e) => e.text)).toEqual([expect.stringContaining('Crew K1–K5')]);
   });
 });
 
@@ -145,4 +189,13 @@ it('does not blink the battery with reduced motion', () => {
   const times = Array.from({ length: 20 }, (_, i) => i / 7);
   expect(times.some((t) => blinkedOff(0.05, t))).toBe(true);
   expect(times.some((t) => blinkedOff(0.05, t, true))).toBe(false);
+});
+
+it('keeps what Kip writes about himself, once, for the Logs screen', () => {
+  const { game } = setup('b1_storage');
+  expect(kipLogEntry(game.save)).toBeNull();
+  game.startStory();
+  expect(kipLogEntry(game.save)!.text).toBe('MEMORY: GAP DETECTED.');
+  game.travelTo('b1_storage');
+  expect(game.save.flags.kipLog).toEqual(['gap']);
 });

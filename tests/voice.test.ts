@@ -18,7 +18,7 @@ import { VOICE_EVENTS, VOICE_LINES, voiceLine } from '../src/story/voice';
 describe('voice.ts and VOICE_SCRIPT.md', () => {
   const rows = [...script.matchAll(/^\| `(\w+)` \| (\w+).*? \| .* \| (.*) \|\r?$/gm)];
   it('list the same lines with the same words', () => {
-    expect(rows).toHaveLength(75);
+    expect(rows).toHaveLength(92);
     expect(VOICE_LINES.map((l) => [l.id, l.voice, l.text])).toEqual(rows.map((r) => [r[1], r[2], r[3]]));
     expect(new Set(VOICE_LINES.map((l) => l.id)).size).toBe(VOICE_LINES.length);
   });

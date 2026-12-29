@@ -149,7 +149,15 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
       k.prompt === 'cableCar' ||
       k.prompt === 'decide';
     const { scene, talk } = game.visit;
-    const wait = charging || cleaning || turning || needed || !!scene || !!talk || stormAhead(game);
+    const wait =
+      charging ||
+      cleaning ||
+      turning ||
+      needed ||
+      !!scene ||
+      !!talk ||
+      !!game.visit.memory ||
+      stormAhead(game);
 
     if (hop && hopT > 0.2 && k.ground) hop = null;
     const fuse = fuseAbove(game);

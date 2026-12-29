@@ -81,7 +81,8 @@ export const BATTERY = {
   solarRate: 3, // per second, standing still in sunlight
   cleanerCapacity: 25,
   cleanerCharge: 10,
-  crewCharge: 15,
+  crewCharge: 60, // four cells
+  crewSize: 4, // what the crew counts for in the salvage count
   walkerCharge: 15,
   rookCapacity: 40,
   high: 0.6, // teal above, amber below
@@ -138,6 +139,40 @@ export const SIGNAL = {
   beeps: [0, 0.5, 1],
   ringLife: 1.6,
   repeatEvery: 7,
+} as const;
+
+/** The First Sunset on the roof, in seconds from the moment panel 14 is clean. */
+export const SUNSET = {
+  down: 7, // the last daylight is gone
+  lamps: 9,
+  onFrom: 2,
+  onEvery: 0.35,
+  failFrom: 6.5,
+  failEvery: 1,
+  flicker: 0.45, // how long a lamp stutters when it comes on, and before it fails
+  logAt: 15.6,
+  end: 18, // the signal arrives
+  dark: 0.72, // how dark the roof gets when only Kip's light is left
+  adapt: 5, // seconds until Kip can see the roof again
+} as const;
+
+/** Kip finds his old crew in the pass. */
+export const MEMORY = {
+  found: 0.4,
+  back: 2.6,
+  status: 6.2,
+  length: 8.6,
+  skipAfter: 0.6,
+  echoSpeed: 0.7,
+} as const;
+
+/** Kip's own log, under the task. */
+export const KIP_LOG = {
+  life: 7,
+  gap: 1.7, // between two lines
+  shown: 3,
+  usedTo: 3, // from this many stripped robots on, Kip only sees parts
+  spark: 45, // seconds into an area before he notes that Spark is still there
 } as const;
 
 /** The title screen. */
@@ -215,6 +250,10 @@ export const FINALE = {
   seedling: 0.25,
   roadStart: 400,
   cardEnd: 2.2,
+  ownTask: 5, // how long the card shows the task Kip gave himself
+  green: 55, // the First Green: a sprout comes up while the player may stay
+  sprout: 0.3, // how far it gets in that time
+  leaveAfter: 0.6, // seconds of walking against the wall before the scene ends
 } as const;
 
 export const WATER = {
@@ -235,6 +274,7 @@ export const SPARK = {
 } as const;
 
 export const EFFECTS = {
+  memoryFade: 1.2,
   landMin: 3, // softer landings than this make no sound or dust
   landMax: 22,
   shakeFrom: 18, // landing speed that shakes the screen (a normal hop lands at about 15)
@@ -279,7 +319,9 @@ export const VOICE = {
     nell: 1,
     vesper: 1,
     rook: 1,
+    warden: 1,
     answer: 1,
+    aurora: 1,
     system: 1,
   },
   faint: 0.3, // for a line that comes from very far away

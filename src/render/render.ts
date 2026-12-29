@@ -1,7 +1,9 @@
-import { EFFECTS, VESPER } from '../core/tuning';
+import { EFFECTS, SUNSET, VESPER } from '../core/tuning';
 import type { Game } from '../game';
 import { nightness } from '../systems/daylight';
+import { memoryGlow } from '../systems/memory';
 import { isBlackout } from '../systems/station';
+import { daylightLeft } from '../systems/sunset';
 import { drawBackground, drawZones } from './background';
 import { drawDarkness } from './darkness';
 import { H, sx, TS, W, type Ctx, type View } from './draw';
@@ -70,7 +72,7 @@ export function render(
   }
   const night = nightness(game.world, game.kip.x);
   if (game.endless) drawZones(view, game.kip.x);
-  else drawBackground(view, game.world, night);
+  else drawBackground(view, game.world, night, daylightLeft(game), game.visit.sunset?.t);
   drawTiles(view, game.world, game.visit.room);
   if (game.endless) drawEndlessObjects(view, game.endless);
   else drawObjects(view, game);
@@ -82,12 +84,22 @@ export function render(
   if (game.spark && game.spark.away <= 0) drawSpark(view, game.spark);
   if (WATER_THEMES.has(game.world.theme)) drawWater(view, game.world);
   if (game.wet) drawZaps(view, game.kip.x + 0.5, game.kip.y + 1);
-  const darkness = game.world.dark ? 1 : isBlackout(game) ? VESPER.blackout : night;
+  const { sunset, memory } = game.visit;
+  const darkness = game.world.dark
+    ? 1
+    : isBlackout(game)
+      ? VESPER.blackout
+      : (sunset?.gloom ?? 0) * SUNSET.dark || night;
   if (darkness > 0) drawDarkness(view, game, darkness);
   if (night > 0) drawReflectors(view, game.world, night);
   if (game.world.theme === 'relay') drawStorm(view, game);
   if (game.world.theme === 'pass' || game.world.theme === 'halden') drawSnowfall(view, game);
   if (game.scanning) drawScan(view, game);
+  if (memory) {
+    // The old day shows through the snow.
+    ctx.fillStyle = `rgba(255,186,104,${(0.3 * memoryGlow(memory)).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
   ctx.restore();
 
   drawHUD(view, game);

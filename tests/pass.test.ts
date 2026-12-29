@@ -68,7 +68,7 @@ describe('bot playthrough of the frozen pass', () => {
     expect(r.falls).toBe(0);
     expect(r.game.save.upgrades.heatCoil).toBe(true);
     expect(r.game.save.flags).toMatchObject({
-      salvageCount: choice === 'act' ? 2 : 0,
+      salvageCount: choice === 'act' ? 6 : 0,
       tookRadio: choice === 'act',
     });
   });
@@ -183,6 +183,66 @@ describe('the radio walker', () => {
     expect(sounds).toContain('pingFaint');
     expect(game.save.flags).toMatchObject({ tookRadio: false, resolved: ['pass.O1#leave'] });
     expect(game.kip.prompt).toBeNull();
+  });
+});
+
+describe('the old crew', () => {
+  const meet = (over: Partial<SaveData> = {}) => {
+    const s = setup(start(true, over));
+    s.place(find('K1').x - 1);
+    s.run(0.1);
+    return s;
+  };
+  it('brings the memory back first, for free, and then asks', () => {
+    const { game, controls, run } = meet();
+    expect(game.visit.memory).not.toBeNull();
+    const { x, charge } = game.kip;
+    controls.press('right');
+    run(4);
+    expect(game.kip).toMatchObject({ x, charge, prompt: null });
+    controls.releaseAll();
+    run(5);
+    expect(game.visit.memory).toBeNull();
+    expect(game.kip.prompt).toBe('crew');
+    expect(game.save.flags.kipLog).toEqual(['crewFound', 'memoryRestored', 'crewStatus']);
+    expect(setup(game.save).game.objs.find((o) => o.kind === 'crew')!.done).toBe(false);
+  });
+  it('can be skipped without losing a line, and is not shown twice', () => {
+    const { game, run, tap } = meet();
+    run(1);
+    tap('act');
+    run(0.1);
+    expect(game.save.flags.kipLog).toHaveLength(3);
+    const again = setup(game.save);
+    again.place(find('K1').x - 1);
+    again.run(0.1);
+    expect(again.game.visit.memory).toBeNull();
+    expect(again.game.kip.prompt).toBe('crew');
+  });
+  it.each([
+    ['act', 'stripped', 4, BATTERY.crewCharge],
+    ['alt', 'tags', 0, 0],
+  ] as const)('is stripped or named (%s)', (action, crewState, salvageCount, gain) => {
+    const { game, run, tap } = meet();
+    run(10);
+    game.kip.charge = 40;
+    tap(action);
+    expect(game.save.flags).toMatchObject({ crewState, salvageCount });
+    expect(game.kip.charge).toBeCloseTo(40 + gain, 0);
+    run(0.1);
+    expect(game.kip.prompt).toBeNull();
+    expect(game.save.flags.resolved).toContain(`pass.K1#${action === 'act' ? 'strip' : 'tags'}`);
+  });
+  it('makes Kip read dead robots by what he has taken', () => {
+    const read = (salvageCount: number) => {
+      const s = setup(start(true, { flags: { ...emptySave().flags, salvageCount } }));
+      s.place(find('W1').x - 1);
+      s.tap('scan');
+      s.run(0.1);
+      return s.game.save.flags.kipLog;
+    };
+    expect(read(1)).toEqual(['unitUnfinished']);
+    expect(read(3)).toEqual(['unitUsable']);
   });
 });
 

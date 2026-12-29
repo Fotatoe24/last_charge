@@ -4,7 +4,7 @@ import { createKip, type Kip } from '../entities/kip';
 import { createSpark, type Spark } from '../entities/spark';
 import { createVesper, type Vesper } from '../entities/vesper';
 import type { Game } from '../game';
-import { choicesSummary, ENDINGS, FINALE_TEXT, type FinaleAction } from '../story/dialogue';
+import { choicesSummary, ENDINGS, FINALE_TEXT, OWN_TASKS, type FinaleAction } from '../story/dialogue';
 import { availableEndings, closingLines, SCENE_LINES, type EndingId } from '../story/endings';
 import { COUNTED_LOGS } from '../story/voice';
 
@@ -38,6 +38,7 @@ export interface Finale {
   prompt: FinaleAction | null;
   settle: { who: Who; x: number } | null; // a robot taking the last half step to its place
   goal: number | null; // where the player should go
+  leaving: number; // seconds of walking against the wall
   card: boolean; // the text card at the end
   cardT: number;
 }
@@ -50,6 +51,8 @@ interface Step {
   /** Walk there and press E. */
   goal?: { who: Who; at(f: Finale): number; action: FinaleAction; done(game: Game, f: Finale): void };
   tend?: boolean;
+  /** The player may walk around, with or without the Sync link, and leave when they want. */
+  green?: boolean;
   road?: boolean;
 }
 
@@ -74,6 +77,20 @@ const plant = (who: Who, dx: number, then?: Step['begin']): Step => ({
       game.emit('read');
       then?.(game, f);
     },
+  },
+});
+
+/** The First Green: a sprout comes up through the soil, slowly enough to wait for. */
+const green = (update?: Step['update']): Step => ({
+  green: true,
+  seconds: FINALE.green,
+  begin(game, f) {
+    startPing(game, f);
+    game.say(FINALE_TEXT.green, 8);
+  },
+  update(f, p, dt, game) {
+    f.plants[0] = 0.02 + FINALE.sprout * p;
+    update?.(f, p, dt, game);
   },
 });
 
@@ -109,14 +126,11 @@ const STEPS: Record<EndingId, readonly Step[]> = {
       },
     },
     plant('vesper', 1.4, (game) => game.voice.say(SCENE_LINES.calling)),
-    wait(
-      FINALE.last,
-      (f, p) => {
-        f.plants[0] = 0.02 + 0.5 * p;
-        f.bloom = p;
-      },
-      (game, f) => startPing(game, f),
-    ),
+    green(),
+    wait(FINALE.last, (f, p) => {
+      f.plants[0] = Math.max(f.plants[0], 0.5 * p);
+      f.bloom = p;
+    }),
   ],
   garden: [
     wait(2),
@@ -172,24 +186,13 @@ const STEPS: Record<EndingId, readonly Step[]> = {
     }),
     plant('vesper', -2.6),
     plant('kip', 1.4),
-    wait(
-      FINALE.last,
-      (f, p) => {
-        f.plants[0] = 0.02 + 0.3 * p;
-        f.snow = p;
-      },
-      (game, f) => startPing(game, f),
-    ),
+    green((f, p) => (f.snow = p)),
   ],
   both: [
     wait(FINALE.give, (f, p) => (f.vesperPower = 0.3 + 0.7 * p)),
     plant('vesper', -2.6),
     plant('kip', 1.4, (game) => game.voice.say(SCENE_LINES.both)),
-    wait(
-      FINALE.fade,
-      (f, p) => (f.plants[0] = 0.02 + 0.2 * p),
-      (game, f) => startPing(game, f),
-    ),
+    green(),
     { seconds: FINALE.credits, road: true, begin: (game, f) => toRoad(game, f, 'kip') },
   ],
 };
@@ -227,6 +230,11 @@ export function startFinale(game: Game, id: EndingId): void {
   kip.face = garden ? 1 : -1;
   game.voice.stop();
   game.msg.t = game.note.t = 0;
+  game.kipLog.clear();
+  if (id === 'calling') {
+    game.kipLog.add('keepCalling');
+    game.kipLog.add('byKip');
+  }
   game.fade = 1;
   game.mode = 'finale';
   game.finale = {
@@ -253,6 +261,7 @@ export function startFinale(game: Game, id: EndingId): void {
     prompt: null,
     settle: null,
     goal: null,
+    leaving: 0,
     card: false,
     cardT: 0,
   };
@@ -272,7 +281,9 @@ export function startFinale(game: Game, id: EndingId): void {
 /** True when Tab does something, so touch screens can show the button. */
 export function canSwap(f: Finale): boolean {
   const step = f.steps[f.step];
-  return f.playable && !f.card && !!(step?.tend || (step?.road && f.id === 'both'));
+  if (f.card) return false;
+  if (step?.green) return f.id !== 'calling'; // Kip's light is out there
+  return f.playable && !!(step?.tend || (step?.road && f.id === 'both'));
 }
 
 export function updateFinale(game: Game, f: Finale, dt: number): void {
@@ -300,6 +311,7 @@ export function updateFinale(game: Game, f: Finale, dt: number): void {
   else {
     const p = Math.min(1, f.t / step.seconds!);
     step.update?.(f, p, dt, game);
+    if (step.green && stroll(game, f, dt)) return next(game, f);
     if (f.settle) settle(f, f.settle, dt);
     if (step.road) updateRoad(game, f, dt);
     // A line that is still being spoken is never cut off.
@@ -348,6 +360,17 @@ function walk(game: Game, f: Finale, who: Who, dir: number, dt: number): void {
   if (Math.floor(body.walkT) !== stride) game.emit(who === 'kip' ? 'step' : 'land', 0.25);
 }
 
+/** The player walks around as they like. True once they walk out of the room. */
+function stroll(game: Game, f: Finale, dt: number): boolean {
+  const dir = direction(game.controls);
+  const body = f.who === 'kip' ? f.kip : f.vesper;
+  if (dir !== 0 && f.settle?.who === f.who) f.settle = null;
+  const before = body.x;
+  walk(game, f, f.who, dir, dt);
+  f.leaving = dir !== 0 && body.x === before ? f.leaving + dt : 0;
+  return f.leaving > FINALE.leaveAfter;
+}
+
 const direction = (c: Controls) => Number(c.held('right')) - Number(c.held('left'));
 const towards = (from: number, to: number) => (Math.abs(to - from) < 0.08 ? 0 : Math.sign(to - from));
 
@@ -381,7 +404,10 @@ function updateTending(game: Game, f: Finale, dt: number): void {
   f.kipPower = f.vesperPower = Math.max(FINALE.tendLeast, power);
   const rows = PLANTERS.garden;
   const free = (i: number) => f.plants[i] < 0;
-  for (const who of ['kip', 'vesper'] as const) {
+  const planted = !f.plants.some((g) => g < 0);
+  // Everything is planted: until the power fades there is nothing left to do but watch it grow.
+  if (planted && stroll(game, f, dt)) return next(game, f);
+  for (const who of planted ? [] : (['kip', 'vesper'] as const)) {
     const body = who === 'kip' ? f.kip : f.vesper;
     const middle = body.x + body.w / 2;
     const steered = f.playable && f.who === who;
@@ -402,7 +428,8 @@ function updateTending(game: Game, f: Finale, dt: number): void {
     if (dir === 0) tendPlanter(game, f, target);
   }
   f.plants = f.plants.map((g) => (g < 0 ? g : Math.min(FINALE.seedling, g + dt * 0.1)));
-  if (!f.plants.some((g) => g < 0) || power <= FINALE.tendLeast) next(game, f);
+  if (!planted && !f.plants.some((g) => g < 0)) game.say(FINALE_TEXT.green, 6);
+  if (power <= FINALE.tendLeast) next(game, f);
 }
 function tendPlanter(game: Game, f: Finale, i: number): void {
   f.plants[i] = 0.02;
@@ -453,8 +480,9 @@ function updateCard(game: Game, f: Finale, dt: number): void {
     if (voice.speaking) return;
   }
   if (f.cardT === 0 && f.id === 'walk') voice.say('SYS_TASK_SOMEONE');
+  const skipped = f.cardT > SIGNAL.skipAfter && controls.pressed('act');
   f.cardT += dt;
-  if (f.cardT >= FINALE.cardEnd) finish(game, f);
+  if (skipped || f.cardT >= (OWN_TASKS[f.id] ? FINALE.ownTask : FINALE.cardEnd)) finish(game, f);
 }
 
 function finish(game: Game, f: Finale): void {

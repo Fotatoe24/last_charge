@@ -62,6 +62,8 @@ describe('the last question', () => {
     expect(offered({ damFixed: true, salvageCount: 1, rookFreed: true })).toEqual([...ENDING_ORDER]);
     expect(offered({ damFixed: true, salvageCount: 2 })).not.toContain('both');
     expect(offered({ damFixed: false, salvageCount: 0 })).toEqual(['calling', 'garden', 'walk']);
+    expect(offered({ damFixed: false, tookDelivery: true })).toContain('both');
+    expect(offered({ damFixed: false, tookDelivery: true, salvageCount: 2 })).not.toContain('both');
   });
   it.each([
     [true, 'VO_VESPER_CHOICE_TWO'],
@@ -80,6 +82,17 @@ describe('the last question', () => {
     expect(game.mode).toBe('story');
     expect(game.save.endingsSeen).toEqual([]);
   });
+  it.each([
+    [true, true, 'VO_VESPER_CHOICE_TWO'],
+    [true, false, 'VO_VESPER_CHOICE_TWO'],
+    [false, true, 'VO_VESPER_CHOICE_TWO_ROOK'],
+    [false, false, 'VO_VESPER_CHOICE'],
+  ])('names where the power comes from (dam %s, delivery %s)', (damFixed, tookDelivery, line) => {
+    const { game, lines } = atChoice({ damFixed, tookDelivery });
+    game.openChoice();
+    expect(lines).toEqual([line]);
+    expect(game.task).toBe('unassigned');
+  });
   it('refuses an ending that is not available', () => {
     const { game } = atChoice({ damFixed: false });
     game.chooseEnding('both');
@@ -94,7 +107,7 @@ describe('endings', () => {
     const { game, lines, playOut } = atChoice({ rookFreed: id === 'trade' }, sync);
     const r = playOut(id);
     expect(r.ending?.kind).toBe('finale');
-    expect(r.seconds).toBeLessThan(110);
+    expect(r.seconds).toBeLessThan(150);
     expect(lines).toContain(`VO_VESPER_END_${cards[id]}`);
     expect(lines.indexOf(`N_END_${cards[id]}`)).toBeGreaterThan(lines.indexOf(`VO_VESPER_END_${cards[id]}`));
     expect(r.stages.includes('road')).toBe(id === 'walk' || id === 'both');
@@ -153,6 +166,50 @@ describe('endings', () => {
     expect(game.save.endingsSeen).toEqual(['garden']);
     game.skipFinale();
     expect(game.mode).toBe('ended');
+  });
+});
+
+describe('the First Green', () => {
+  const grown = (id: EndingId, sync: boolean) => {
+    const t = atChoice({ rookFreed: true }, sync);
+    t.game.chooseEnding(id);
+    for (let s = 0; s < 40 && !t.game.finale!.steps[t.game.finale!.step].green; s += LOOP.step) {
+      const f = t.game.finale!;
+      const body = f.who === 'kip' ? f.kip : f.vesper;
+      const ahead = f.goal === null ? 0 : f.goal - (body.x + body.w / 2);
+      t.controls.releaseAll();
+      if (f.prompt) t.controls.press('act');
+      else if (ahead > 0.3) t.controls.press('right');
+      else if (ahead < -0.3) t.controls.press('left');
+      t.step();
+    }
+    t.controls.releaseAll();
+    return t;
+  };
+  it.each(['calling', 'trade', 'both'] as const)('leaves the player in control in %s', (id) => {
+    for (const sync of [true, false]) {
+      const { game, controls, step } = grown(id, sync);
+      const f = game.finale!;
+      const { step: at, who } = f;
+      const body = who === 'kip' ? f.kip : f.vesper;
+      const { x } = body;
+      const before = f.plants[0];
+      controls.press('left');
+      for (let s = 0; s < 1; s += LOOP.step) step();
+      expect(body.x).toBeLessThan(x - 1);
+      expect(f.plants[0]).toBeGreaterThan(before);
+      expect(f.step).toBe(at);
+      for (let s = 0; s < 12 && f.step === at; s += LOOP.step) step(); // out of the room
+      expect(f.step).toBe(at + 1);
+    }
+  });
+  it('is there in the garden too, until the power fades', () => {
+    const { game, step } = atChoice();
+    game.chooseEnding('garden');
+    for (let s = 0; s < 28; s += LOOP.step) step();
+    const f = game.finale!;
+    expect(f.plants.every((p) => p > 0)).toBe(true);
+    expect(f.steps[f.step].tend).toBe(true);
   });
 });
 

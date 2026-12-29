@@ -28,10 +28,36 @@ export const TASKS = {
   cleanPanel: 'Clean panel 14',
   findSource: 'FIND SOURCE',
   dontStop: 'DON’T LET IT STOP',
+  keepVesper: 'KEEP VESPER RUNNING',
+  unassigned: 'UNASSIGNED',
   findSomeone: 'FIND SOMEONE',
   endless: 'Go as far as you can',
 } as const;
 export type TaskId = keyof typeof TASKS;
+
+/** What Kip writes about himself. He never speaks, so these short lines are all he says. */
+export const KIP_LOGS = {
+  gap: 'MEMORY: GAP DETECTED.',
+  people: 'PEOPLE: NOT FOUND.',
+  nextUnknown: 'NEXT TASK: UNKNOWN.',
+  facingNorth: 'WHY ARE THEY ALL FACING NORTH?',
+  goneNorth: 'QUERY: “GONE NORTH” = ?',
+  crewFound: 'CREW: FOUND.',
+  memoryRestored: 'MEMORY: RESTORED.',
+  crewStatus: 'CREW STATUS: 0%.',
+  crewNames: 'K2R. K3L. K4T. K5M. LOGGED.',
+  crewUsable: '4 UNITS AT 0%. PARTS: USABLE.',
+  vesperFound: 'VESPER: FOUND.',
+  notAlone: 'K1P: NOT ALONE.',
+  unitUsable: 'UNIT AT 0%. PARTS: USABLE.',
+  unitUnfinished: 'UNIT AT 0%. TASK: UNFINISHED.',
+  sparkBehind: 'SPARK: 3 M BEHIND.',
+  keepCalling: 'TASK: KEEP CALLING.',
+  byKip: 'ASSIGNED BY: K1P.',
+} as const;
+export type KipLogId = keyof typeof KIP_LOGS;
+/** Above the last question. The first line only if Kip found every piece of his memory. */
+export const BUILT_FOR = 'BUILT FOR: PANEL 14.';
 
 export const TEXT = {
   // Area intros
@@ -59,7 +85,8 @@ export const TEXT = {
   f3_tasklog: 'TASK LOG: “SYNC LINK: missing.” Something Kip used to have.',
   f3_sealed: 'A sealed room, high above. Too far to hop. Come back with a thruster.',
 
-  f3_crew: 'CREW LOG: “Crew K1–K4: rooftop array, tower 7. K1P sent for repair.”',
+  f3_crew:
+    'CREW LOG: “Crew K1–K5: rooftop array, tower 7. Four units out. K1P came back alone, arm broken. Shelved.”',
 
   hospital_note: 'A note taped to the hospital door: “No more beds.”',
 
@@ -102,8 +129,10 @@ export const TEXT = {
   radio_leave: 'You leave it calling. Someone else might still hear it.',
   cleaner_strip: '+25% battery capacity. It feels wrong. And necessary.',
   cleaner_leave: 'You straighten its brush and move on.',
-  crew_strip: '+15% charge. Sorry, team.',
-  crew_leave: 'You leave them facing the sunrise.',
+  crew_order:
+    'A work order, frozen into a hand: “K1P: go back. Keep the panels of tower 7 running.” Signed: K1P. Kip has walked this road before.',
+  crew_strip: '+60% charge. Four cells. Each one says tower 7.',
+  crew_tags: 'Four ID tags: K2R, K3L, K4T, K5M. You leave them their batteries, and carry their names.',
 
   spark_share: 'The drone shakes off its wires. It chirps, circles once, and stays close. −10% charge.',
   spark_leave: 'You leave it in its wires. Its eye follows you for a long time.',
@@ -276,10 +305,10 @@ export const PROMPTS = {
     ],
   },
   crew: {
-    title: 'Your old crew, powered down where they stood. Their cells still hold charge.',
+    title: 'Your old crew, huddled against the wind. Their cells still hold charge.',
     options: [
       { key: 'E', text: 'strip their batteries' },
-      { key: 'Q', text: 'leave them' },
+      { key: 'Q', text: 'take only their ID tags' },
     ],
   },
 } as const satisfies Record<string, Prompt>;
@@ -323,6 +352,7 @@ export const HUD = {
 export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'f1_offices.R1#strip': 'stripped the cleaner',
   'f1_offices.R1#leave': 'left the cleaner whole',
+  // Saves from before the crew moved to the pass
   'roof.K1#strip': 'stripped your old crew',
   'roof.K1#leave': 'left your crew in peace',
   'downtown.D1#share': 'shared your charge with a drone',
@@ -339,6 +369,8 @@ export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'pass.W5#leave': 'left the walker who wanted to answer',
   'pass.O1#take': 'took a dead robot’s radio',
   'pass.O1#leave': 'left a radio calling in the snow',
+  'pass.K1#strip': 'stripped your old crew',
+  'pass.K1#tags': 'took your crew’s ID tags, and left them their batteries',
   'halden.R1#carry': 'carried Pip’s memory north',
   'halden.R1#leave': 'left Pip waiting at the door',
 };
@@ -352,6 +384,8 @@ export const SPEAKERS: Partial<Record<Voice, string>> = {
   nell: 'Nell',
   rook: 'Rook',
   vesper: 'Vesper',
+  warden: 'The Warden',
+  aurora: 'The Aurora',
 };
 /** The decoded signal has no known sender yet. */
 export const speakerOf = (line: VoiceLine): string | undefined =>
@@ -386,15 +420,25 @@ export const ENDINGS: Record<EndingName, { title: string; choice: string; detail
   both: {
     title: 'Both wake',
     choice: 'Share the power',
-    detail: 'The dam still holds. It might be enough for two.',
+    detail: 'It might be just enough for two.',
   },
 };
 
 export type FinaleAction = 'carryKip' | 'setDown' | 'plantSeed' | 'giveSeeds' | 'tend';
+/** The first task nobody gave him. In *Keep calling* he writes it before his light goes out. */
+export const OWN_TASKS: Record<EndingName, string> = {
+  calling: '',
+  garden: 'TASK: STAY.\nASSIGNED BY: K1P.',
+  walk: 'TASK: FIND SOMEONE.\nASSIGNED BY: K1P.',
+  trade: 'TASK: REMEMBER R-00K.\nASSIGNED BY: K1P.',
+  both: 'TASK: PLANT.\nASSIGNED BY: K1P, V-SPR.',
+};
 export const FINALE_TEXT: {
+  green: string;
   start: Record<EndingName, string>;
   actions: Record<FinaleAction, string>;
 } = {
+  green: 'Something is growing. Stay as long as you like, or walk away.',
   start: {
     calling: 'Kip’s battery is yours now. You are Vesper.',
     garden: 'Plant what you can before the power fades. {swap} switches between Kip and Vesper.',
@@ -435,6 +479,7 @@ interface SummaryFlags {
   relayOn: boolean;
   pipCarried: boolean;
   rookState: string;
+  crewState: string;
 }
 export function choicesSummary(f: SummaryFlags, logs: number): string {
   const robots = f.salvageCount === 1 ? '1 robot' : `${f.salvageCount} robots`;
@@ -448,6 +493,9 @@ export function choicesSummary(f: SummaryFlags, logs: number): string {
       'You walked past Rook.',
     f.sharedDrone ? 'You shared your charge with Spark.' : 'You left Spark behind.',
     f.tookRadio ? 'You took the walker’s radio.' : 'You left the radio walker calling.',
+    ...({ stripped: ['You stripped your old crew.'], tags: ['You carried your crew’s names.'] }[
+      f.crewState
+    ] ?? []),
   ].join(' ');
 }
 
@@ -464,6 +512,7 @@ export const LOG_KINDS = {
   voice: 'Voice log',
   walker: 'Walker',
   choice: 'Choice',
+  kip: 'Kip’s log',
 } as const;
 export const choiceSentence = (entry: string) => `You ${CHOICE_SUMMARY[entry]}.`;
 

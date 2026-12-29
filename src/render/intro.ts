@@ -25,7 +25,7 @@ export function fillCard(v: View, text: string, hint: string): void {
     const size = v.touch ? 40 : 34;
     ctx.font = `500 ${size}px "Chakra Petch", sans-serif`;
     ctx.fillStyle = '#eef0f3';
-    const lines = wrapCached(ctx, text, 860);
+    const lines = text.split('\n').flatMap((line) => wrapCached(ctx, line, 860));
     const top = H / 2 - ((lines.length - 1) * size * 1.5) / 2;
     lines.forEach((line, i) => ctx.fillText(line, W / 2, top + i * size * 1.5));
   }

@@ -34,20 +34,20 @@ describe('logs', () => {
       for (const m of level.markers.filter((o) => 'RK'.includes(o.char))) {
         const act = level.id === 'halden' ? 'carry' : 'strip'; // Pip gives its memory, not its battery
         expect(CHOICE_SUMMARY).toHaveProperty([`${level.id}.${m.name}#${act}`]);
-        expect(CHOICE_SUMMARY).toHaveProperty([`${level.id}.${m.name}#leave`]);
+        const alt = m.char === 'K' ? 'tags' : 'leave';
+        expect(CHOICE_SUMMARY).toHaveProperty([`${level.id}.${m.name}#${alt}`]);
       }
     }
   });
 
   it('lists every Act 1 note, log and choice after a full playthrough', () => {
     const entries = collectLogs(playAct1('act').game.save);
-    expect(entries.map((e) => e.kind)).toEqual(['note', 'choice', 'voice', 'log', 'choice']);
+    expect(entries.map((e) => e.kind)).toEqual(['note', 'choice', 'voice', 'log']);
     expect(entries.filter((e) => e.kind === 'choice').map((e) => e.text)).toEqual([
       'You stripped the cleaner.',
-      'You stripped your old crew.',
     ]);
     const left = collectLogs(playAct1('alt').game.save);
-    expect(left.map((e) => e.text)).toEqual(['You left the cleaner whole.', 'You left your crew in peace.']);
+    expect(left.map((e) => e.text)).toEqual(['You left the cleaner whole.']);
   });
 });
 

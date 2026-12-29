@@ -10,7 +10,7 @@ Every spoken line in the game, with the ID, the voice, when it plays and the exa
 2. **Manifest.** Create `src/story/voice.ts` with one entry per line in this file:
    ```ts
    export interface VoiceLine { id: string; voice: Voice; text: string; trigger: string; radio?: boolean; }
-   type Voice = 'narrator' | 'arceo' | 'tomas' | 'mae' | 'vos' | 'nell' | 'vesper' | 'rook' | 'answer' | 'system';
+   type Voice = 'narrator' | 'arceo' | 'tomas' | 'mae' | 'vos' | 'nell' | 'vesper' | 'rook' | 'warden' | 'answer' | 'aurora' | 'system';
    ```
    The `text` is the subtitle and must match this file word for word.
 3. **Voice player** (`src/core/voice.ts`):
@@ -38,7 +38,9 @@ Every spoken line in the game, with the ID, the voice, when it plays and the exa
 | `nell` | Nell, a girl of about eight | Toy recorder: `toy: true` (band-pass 500 Hz–4 kHz, a little hiss, no static). |
 | `vesper` | Vesper (V-SPR), caretaker robot | Live in the room. Only the decoded signal lines are `radio: true`. |
 | `rook` | Rook (R-00K), scrapyard salvage robot | Live. Subtitles in capital letters (the text below is normal case so the voice doesn't shout). |
+| `warden` | The Warden, station quarantine robot | Live, over a ceiling speaker: light reverb. Flat and polite. |
 | `answer` | An unknown child | Hidden epilogue only. `radio: true` with heavy static. Must not be Nell's voice. |
+| `aurora` | A radio operator aboard the Aurora | `radio: true`, heavy static. An adult, never named. Must not be Vos's voice, so his fate stays unknown. |
 | `system` | Kip's operating system | Short announcements. Optional: controlled by the System voice setting. |
 
 ---
@@ -76,6 +78,9 @@ Not counted as a log:
 |---|---|---|---|
 | `VO_SIGNAL_02` | vesper (`radio: true`, very faint, under the music) | Final scene, only if `tookRadio` is false (the radio walker was left calling) | …still… here… |
 | `VO_VOS_04` | vos | `station`, sealed terminal that only shows up with the signal booster (bonus, free) | Lina. I was wrong to leave, and right to be afraid. Both can be true. Keep the light on. |
+| `VO_VOS_05` | vos | `lighthouse` (Act 4), radio room terminal (costs 2%; Act 4 comes after the greeting, so it doesn't count) | We have to try. Forty of them are strong enough to travel. I won't wait for another winter. |
+| `VO_ARCEO_04` | arceo | `antenna` (Act 4), plays by itself when the dish is aligned (free). Sets half of `truthFound` | Lina Arceo, last log. I've hidden this one in the dish, where Vesper won't look. I told Vesper the cure failed. It didn't, not for everyone. Henrik took the children south. If Vesper knew, it would want to follow them, and then no one would be calling for the rest. So I lied. Keep calling, old friend. |
+| `VO_AURORA_01` | aurora | `antenna` (Act 4), a deep frequency found with the tuner (optional, free) | This is the Aurora, calling the northern station. Is anyone still there? |
 
 ### Nell's recorder (Port Halden, free, not counted)
 
@@ -98,7 +103,7 @@ Check in this order: wary first, then friend, else stranger.
 | ID | Voice | Trigger | Text |
 |---|---|---|---|
 | `VO_VESPER_GREET_WARY` | vesper | `station`, first meeting, `salvageCount >= 3` | Are you here for my parts?… I would understand. The cold makes us all hungry. |
-| `VO_VESPER_GREET_FRIEND` | vesper | `station`, first meeting, all 7 counted logs in `logsHeard` | K1P. Rooftop crew, tower seven. You heard her voice too, didn't you? Then you know why I stayed. |
+| `VO_VESPER_GREET_FRIEND` | vesper | `station`, first meeting, all 10 counted logs in `logsHeard` | K1P. Rooftop crew, tower seven. You heard her voice too, didn't you? Then you know why I stayed. |
 | `VO_VESPER_GREET_STRANGER` | vesper | `station`, first meeting, otherwise | A signal. After all this time… Identify yourself, small one. |
 
 ### Conversation (in this order, right after the greeting)
@@ -109,13 +114,31 @@ Check in this order: wary first, then friend, else stranger.
 | `VO_VESPER_ORDER` | vesper | Explains the signal (then `VO_ARCEO_03` plays) | She told me to keep calling. So I called. Every hour, for nine years. You are the first to answer. |
 | `VO_VESPER_PIP` | vesper | After `VO_ARCEO_03`, only if `pipCarried` | That chip… it belongs to Pip. A girl called Nell used to sit by my window and draw. Every night she asked me if Pip was still waiting. |
 | `VO_VESPER_RELAY` | vesper | After `VO_VESPER_PIP` (or `VO_ARCEO_03` if that didn't play), only if `relayOn` | The relay is open again. My voice is reaching places it has not reached in years. |
+| `VO_VESPER_SEEDLING` | vesper | After `VO_VESPER_RELAY` (or the last line that played), only if `seedling` | A living one. You carried it all this way… It can sit beside the others. |
 | `VO_VESPER_SEEDS` | vesper | Opens its chest compartment | These are the last seeds from the greenhouse. I kept them warm with what I had left. |
-| `VO_VESPER_STORM` | vesper | The blizzard knocks out the generator (climax starts) | The generator. The storm has taken it. Without it, the seeds will freeze. And so will we. |
+
+### Learning to communicate
+
+Kip answers with the reply wheel (yes, no, question, heart). These play the first time each moment happens.
+
+| ID | Voice | Trigger | Text |
+|---|---|---|---|
+| `VO_VESPER_TALK_01` | vesper | Act 3, Kip's first "yes" blink | Your light is flickering. Low battery? …No? Then what are you trying to say? |
+| `VO_VESPER_TALK_02` | vesper | Act 3, Kip's first "question" symbol | Are you afraid? It is all right. So was I, the first winter. |
+| `VO_VESPER_TALK_03` | vesper | Act 4, back from the first trip, Kip blinks "yes" | Two blinks. That means yes. …Yes. I am learning. |
+| `VO_VESPER_TALK_04` | vesper | Act 4, before the storm, Kip shows the "heart" symbol | I do not have a word for that one. But I think I understand it. |
+
+### Act 4
+
+| ID | Voice | Trigger | Text |
+|---|---|---|---|
+| `VO_VESPER_BASEMENT` | vesper | Kip returns from the basement | You found them. …I never asked where Rook got them. I did not want to know. Every hour, I spent one of them. |
 
 ### Climax
 
 | ID | Voice | Trigger | Text |
 |---|---|---|---|
+| `VO_VESPER_STORM` | vesper | End of Act 4: Kip returns with the parts and the storm breaks (climax starts) | The generator. The storm has taken it. Without it, the seeds will freeze. And so will we. |
 | `VO_VESPER_SYNC` | vesper | Climax start, `syncLink` true (two-robot mode begins) | A sync link? Then we do not have to do this alone. |
 | `VO_VESPER_DOOR` | vesper | Vesper starts holding the blast door | I will hold the door. Go. |
 | `VO_VESPER_CARRY` | vesper | Kip first stands on Vesper's head | Climb on. I can carry you across. |
@@ -124,7 +147,8 @@ Check in this order: wary first, then friend, else stranger.
 | `VO_VESPER_RADIO` | vesper (`radio: true`) | `tookRadio` true, Kip uses the walker's radio at the far door | I hear you. Opening the far door. |
 | `VO_VESPER_RESTORED` | vesper | Generator restored | Power. Not much. Enough for one of us. Maybe. |
 | `VO_VESPER_CHOICE` | vesper | Final choice screen opens, power for one | There is only enough for one machine. You came all this way. You choose. |
-| `VO_VESPER_CHOICE_TWO` | vesper | Final choice screen opens, hidden ending available (`damFixed` and `salvageCount <= 1`) | The dam's power is still coming. There may be enough… for both of us. |
+| `VO_VESPER_CHOICE_TWO` | vesper | Final choice screen opens, hidden ending available and `damFixed` true (also when `tookDelivery` is true as well) | The dam's power is still coming. There may be enough… for both of us. |
+| `VO_VESPER_CHOICE_TWO_ROOK` | vesper | Final choice screen opens, hidden ending available, `tookDelivery` true and `damFixed` false | Rook's battery is still warm. There may be enough… for both of us. |
 | `VO_VESPER_ROOK` | vesper | Final choice screen, right after the choice line, only if `rookState` is `freed` | I know that machine. It took the walkers apart, one by one. Now it offers itself. |
 
 ---
@@ -137,7 +161,16 @@ Check in this order: wary first, then friend, else stranger.
 | `VO_ROOK_FREED` | rook | `metro`, after Kip frees it (`rookState = 'freed'`) | Load lifted. Logged. You are not on my list. |
 | `VO_ROOK_DARK` | rook | `metro`, as Kip takes its battery (`rookState = 'stripped'`) | Parts recovered… by you. Logical. |
 | `VO_ROOK_RELAY` | rook | `relay`, Kip reaches the tower, only if `rookState` is `freed` | Copper. Good copper. Climb when the sky is quiet. I hold the ground. Payment for the metro. |
+| `VO_ROOK_DELIVERY` | rook | Act 4, station door, only if `rookState` is `freed` (the delivery choice) | Delivery for V-SPR. Fresh unit. As always. |
 | `VO_ROOK_ROOF` | rook | Climax, generator hall, only if `rookState` is `freed`, when the roof starts to fall | Roof failing. I hold. Go. |
+
+## 5c. The Warden
+
+| ID | Voice | Trigger | Text |
+|---|---|---|---|
+| `VO_WARDEN_SCAN` | warden | `station`, Kip is caught in a scan cycle | Quarantine in effect. Unit, return to your quarters. |
+| `VO_WARDEN_TRICK` | warden | `wardenMethod = 'trick'` (the tuner fakes the all-clear) | Lockdown lifted. Thank you for your patience. |
+| `VO_WARDEN_DOWN` | warden | `wardenMethod = 'thruster'` (Kip gives it the power cell) | Power cell accepted. Standing down. |
 
 ---
 
@@ -167,6 +200,7 @@ Plays after the credits of *Keep calling*, *The trade* or *Both wake*, only if `
 | ID | Voice | Trigger | Text |
 |---|---|---|---|
 | `VO_ANSWER_01` | answer | Post-credits, `relayOn` and one of the three endings above | Hello? Is someone there? |
+| `VO_ANSWER_02` | aurora | Right after `VO_ANSWER_01`, only if `truthFound` | This is the Aurora. We hear you. |
 
 ---
 
@@ -189,6 +223,8 @@ Plays after the credits of *Keep calling*, *The trade* or *Both wake*, only if `
 | `SYS_ARM` | system | Arm repaired in the maintenance depot (`metro`) | Arm repaired. Magnet grip online. |
 | `SYS_BOOSTER` | system | Signal booster picked up (`relay`) | Signal booster online. |
 | `SYS_RELAY` | system | Relay repaired (`relay`, sets `relayOn`) | Relay restored. |
+| `SYS_OVERLOAD` | system | Kip uses Emergency Overload | Overload. Cooling down. |
+| `SYS_OVERLOAD_READY` | system | Kip rests at a charger after an Overload | Overload ready. |
 | `SYS_TASK_PANEL` | system | Arriving on the `roof` | New task: clean panel fourteen. |
 | `SYS_TASK_SOURCE` | system | After the signal ping on the roof | New task: find source. |
 | `SYS_TASK_STOP` | system | After `VO_SIGNAL_01` | New task: don't let it stop. |
@@ -198,8 +234,8 @@ Plays after the credits of *Keep calling*, *The trade* or *Both wake*, only if `
 
 ## 8. Count
 
-75 lines in total: 3 opening, 12 logs and signals, 4 Nell, 19 Vesper, 5 Rook, 12 endings, 1 epilogue, 19 system (56 without the system voice).
+92 lines in total: 3 opening, 15 logs and signals, 4 Nell, 26 Vesper, 6 Rook, 3 Warden, 12 endings, 2 epilogue, 21 system (71 without the system voice).
 
-By voice: narrator 9, Arceo 3, Tomas 1, Mae 2, Vos 4, Nell 4, Vesper 26, Rook 6, answer 1, system 19.
+By voice: narrator 9, Arceo 4, Tomas 1, Mae 2, Vos 5, Nell 4, Vesper 33, Rook 7, Warden 3, answer 1, aurora 2, system 21.
 
-New areas used in triggers: `metro`, `relay`, `halden`. New flags: `rookState` (`'freed' | 'stripped' | 'none'`), `relayOn`, `pipCarried`. `VO_VESPER_GREET_FRIEND` now needs all 10 counted logs.
+Areas used in triggers: `metro`, `relay`, `halden`, plus Act 4's `lighthouse` and `antenna`. Flags: `rookState` (`'freed' | 'stripped' | 'none'`), `relayOn`, `pipCarried`, `seedling`, `truthFound`, `wardenMethod`, `tookDelivery`. `VO_VESPER_GREET_FRIEND` needs all 10 counted logs.

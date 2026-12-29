@@ -166,8 +166,9 @@ export function spawnObjects(level: Level, resolved: readonly string[], damFixed
     o.wet = level.grid[m.y][m.x] === '~';
     o.stripped = resolved.includes(`${o.id}#strip`);
     o.left = resolved.includes(`${o.id}#leave`);
-    // A walker's plain id only says that its last task was read, not that the choice was made.
-    const used = (entry: string) => (entry === o.id && o.kind !== 'walker') || entry.startsWith(`${o.id}#`);
+    // The plain id of a walker or the crew only says that Kip has read or remembered it, not what he chose.
+    const used = (entry: string) =>
+      (entry === o.id && o.kind !== 'walker' && o.kind !== 'crew') || entry.startsWith(`${o.id}#`);
     o.done = resolved.some(used);
     return o;
   });

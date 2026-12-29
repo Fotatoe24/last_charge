@@ -11,7 +11,7 @@ describe('bot playthrough of Act 1', () => {
     expect(r.game.save).toMatchObject({
       capacity: 125,
       task: 'findSource',
-      flags: { salvageCount: 2, logsHeard: ['VO_ARCEO_01'] },
+      flags: { salvageCount: 1, logsHeard: ['VO_ARCEO_01'] },
     });
   });
 
@@ -20,6 +20,6 @@ describe('bot playthrough of Act 1', () => {
     expect(r.game.save.area).toBe('downtown');
     expect(r.minCharge).toBeGreaterThan(0);
     expect(r.game.save).toMatchObject({ capacity: 100, flags: { salvageCount: 0, logsHeard: [] } });
-    expect(r.game.save.flags.resolved).toEqual(['f1_offices.R1#leave', 'roof.K1#leave', 'roof.P1']);
+    expect(r.game.save.flags.resolved).toEqual(['f1_offices.R1#leave', 'roof.P1']);
   });
 });

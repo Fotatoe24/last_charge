@@ -58,6 +58,8 @@ TypeScript, Vite and the Canvas 2D API, without a game engine. All art is drawn 
 | `src/core/`                                   | Tuning numbers, input, saving, audio                              |
 | `src/entities/`, `src/systems/`, `src/modes/` | The rules. They run without a browser, so tests can play the game |
 | `src/render/`, `src/ui/`                      | Drawing and menus                                                 |
+| `docs/GDD.md`                                 | The full story and design                                         |
+| `docs/STORYLINE.md`                           | What of it is built, open questions, next milestones              |
 | `docs/VOICE_SCRIPT.md`                        | Every spoken line. Recordings go in `public/audio/voice/<ID>.mp3` |
 | `DECISIONS.md`                                | Why things are the way they are                                   |
 

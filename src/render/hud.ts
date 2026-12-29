@@ -4,7 +4,8 @@ import type { Game, ToastTone } from '../game';
 import { isGlowing } from '../systems/glow';
 import { inDanger } from '../systems/lightning';
 import { drawMagnet } from './metro';
-import { HUD, PROMPTS, subtitle, TASKS, type Prompt } from '../story/dialogue';
+import { KIP_LOG } from '../core/tuning';
+import { HUD, KIP_LOGS, PROMPTS, subtitle, TASKS, type Prompt } from '../story/dialogue';
 import { bestFor } from '../modes/endless';
 import { blinkedOff, fraction, level, type Level } from '../systems/battery';
 import { barsShown } from '../systems/signal';
@@ -16,6 +17,7 @@ export function drawHUD(v: View, game: Game): void {
   const { scene } = game.visit;
   const { talk } = game.visit;
   if (scene) drawBars(ctx, barsShown(scene));
+  else if (game.visit.memory) drawBars(ctx, Math.min(1, game.visit.memory.t * 2));
   else if (talk) drawBars(ctx, Math.min(1, talk.t * 2));
   else drawStatus(v, game);
   drawPrompt(v, game);
@@ -215,14 +217,16 @@ const UPGRADE_ICONS: readonly (readonly [Upgrade, DrawIcon])[] = [
 /** Story subtitles come first, then the game's own messages. Practical notices are a toast of their own. */
 export function drawMessages(v: View, game: Game): void {
   const { msg, note, voice } = game;
+  // The crew stands high up, so during the memory the box stays at the bottom, also on touch screens.
+  const low = !v.touch || (game.inStory && game.visit.memory !== null);
   let bottom = 0;
-  if (voice.showsStoryLine) bottom = drawMessage(v, subtitle(voice.line!), 1);
-  else if (msg.t > 0 && msg.text) bottom = drawMessage(v, msg.text, Math.min(1, msg.t * 2));
+  if (voice.showsStoryLine) bottom = drawMessage(v, subtitle(voice.line!), 1, low);
+  else if (msg.t > 0 && msg.text) bottom = drawMessage(v, msg.text, Math.min(1, msg.t * 2), low);
 
   // On touch screens the message box is at the top as well, so the toast hangs below it.
   // High up it would cover Kip, so there it moves to the lower half.
   const high = game.playing && game.kip.y < 4;
-  const top = high ? 480 : v.touch ? Math.max(134, bottom + 12) : 100;
+  const top = high ? 480 : low ? 100 : Math.max(134, bottom + 12);
   if (note.t > 0) {
     const shown = v.calm ? 1 : Math.min(1, note.age * 6);
     drawToast(v, game, note.text, note.tone, top - 14 * (1 - shown), Math.min(shown, note.t * 3));
@@ -231,6 +235,28 @@ export function drawMessages(v: View, game: Game): void {
     // Other system lines repeat what the message box already says.
     if (tone !== 'info' || !bottom) drawToast(v, game, subtitle(voice.line!), tone, top, 1);
   }
+  drawKipLog(v, game, low ? 100 : Math.max(100, bottom + 12));
+}
+
+/** What Kip writes about himself, typed under his task. */
+function drawKipLog(v: View, game: Game, top: number): void {
+  const { ctx } = v;
+  const s = v.touch ? 1.4 : 1;
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.font = `600 ${17 * s}px "Chakra Petch", sans-serif`;
+  game.kipLog.lines.forEach(({ id, age }, i) => {
+    const text = KIP_LOGS[id];
+    const w = ctx.measureText(text).width + 26 * s;
+    const y = top + i * 36 * s;
+    ctx.globalAlpha = Math.max(0, Math.min(1, age * 5, (KIP_LOG.life - age) * 2));
+    rr(ctx, W - 12 - w, y, w, 30 * s, 8, 'rgba(14,15,20,.82)');
+    ctx.fillStyle = P.kip;
+    ctx.fillRect(W - 12 - w, y + 6 * s, 3, 18 * s);
+    ctx.fillStyle = P.eye;
+    ctx.fillText(v.calm ? text : text.slice(0, Math.ceil(age * 32)), W + 2 * s - w, y + 21 * s);
+  });
+  ctx.restore();
 }
 const SYSTEM_TONES: Partial<Record<string, ToastTone>> = {
   SYS_CHARGER: 'charge',
@@ -279,7 +305,7 @@ function drawToast(v: View, game: Game, text: string, tone: ToastTone, top: numb
  * because the buttons cover the bottom corners and the whole game is drawn smaller.
  * Returns where it ends.
  */
-function drawMessage(v: View, text: string, opacity: number): number {
+function drawMessage(v: View, text: string, opacity: number, low: boolean): number {
   const { ctx } = v;
   const [size, line, width] = v.touch ? [30, 40, 1080] : [21, 30, 960];
   ctx.save();
@@ -288,7 +314,7 @@ function drawMessage(v: View, text: string, opacity: number): number {
   ctx.textAlign = 'center';
   const lines = wrapCached(ctx, text, width - 60);
   const h = lines.length * line + 26;
-  const top = v.touch ? 134 : H - 40 - h;
+  const top = low ? H - 40 - h : 134;
   rr(ctx, (W - width) / 2, top, width, h, 14, 'rgba(14,15,20,.85)', '#3a3f4a', 2);
   ctx.fillStyle = '#eef0f3';
   for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], W / 2, top + 6 + line * (i + 1));
@@ -383,7 +409,7 @@ function drawPrompt(v: View, game: Game): void {
 const CARD_MIN_TOP = 8;
 const CARD_OFFSET: Partial<Record<Obj['kind'], number>> = {
   cleaner: 0.8,
-  crew: 1.45,
+  crew: 0.95,
   spark: 0.5,
   gate: 0.5,
   walker: 0.5,

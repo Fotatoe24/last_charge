@@ -1,7 +1,18 @@
 // Every spoken line, generated from docs/VOICE_SCRIPT.md. That file is the source of truth: change it first.
 
 export type Voice =
-  'narrator' | 'arceo' | 'tomas' | 'mae' | 'vos' | 'nell' | 'vesper' | 'rook' | 'answer' | 'system';
+  | 'narrator'
+  | 'arceo'
+  | 'tomas'
+  | 'mae'
+  | 'vos'
+  | 'nell'
+  | 'vesper'
+  | 'rook'
+  | 'warden'
+  | 'answer'
+  | 'aurora'
+  | 'system';
 
 /** Triggers that are not tied to one area. All others start with an area id. */
 export const VOICE_EVENTS = [
@@ -19,6 +30,11 @@ export const VOICE_EVENTS = [
   'endingBothWake',
   'endingTrade',
   'epilogue',
+  // Not built yet, see docs/STORYLINE.md
+  'lighthouse',
+  'antenna',
+  'act4',
+  'overload',
 ] as const;
 
 /** The logs that count for the summary and for Vesper's greeting. */
@@ -150,6 +166,27 @@ const LINES = [
     text: 'Lina. I was wrong to leave, and right to be afraid. Both can be true. Keep the light on.',
   },
   {
+    id: 'VO_VOS_05',
+    voice: 'vos',
+    trigger: 'lighthouse',
+    radio: true,
+    text: "We have to try. Forty of them are strong enough to travel. I won't wait for another winter.",
+  },
+  {
+    id: 'VO_ARCEO_04',
+    voice: 'arceo',
+    trigger: 'antenna',
+    radio: true,
+    text: "Lina Arceo, last log. I've hidden this one in the dish, where Vesper won't look. I told Vesper the cure failed. It didn't, not for everyone. Henrik took the children south. If Vesper knew, it would want to follow them, and then no one would be calling for the rest. So I lied. Keep calling, old friend.",
+  },
+  {
+    id: 'VO_AURORA_01',
+    voice: 'aurora',
+    trigger: 'antenna',
+    radio: true,
+    text: 'This is the Aurora, calling the northern station. Is anyone still there?',
+  },
+  {
     id: 'VO_NELL_01',
     voice: 'nell',
     trigger: 'halden.recorder',
@@ -220,10 +257,46 @@ const LINES = [
     text: 'The relay is open again. My voice is reaching places it has not reached in years.',
   },
   {
+    id: 'VO_VESPER_SEEDLING',
+    voice: 'vesper',
+    trigger: 'station.radioRoom',
+    text: 'A living one. You carried it all this way… It can sit beside the others.',
+  },
+  {
     id: 'VO_VESPER_SEEDS',
     voice: 'vesper',
     trigger: 'station.radioRoom',
     text: 'These are the last seeds from the greenhouse. I kept them warm with what I had left.',
+  },
+  {
+    id: 'VO_VESPER_TALK_01',
+    voice: 'vesper',
+    trigger: 'station.replyWheel',
+    text: 'Your light is flickering. Low battery? …No? Then what are you trying to say?',
+  },
+  {
+    id: 'VO_VESPER_TALK_02',
+    voice: 'vesper',
+    trigger: 'station.replyWheel',
+    text: 'Are you afraid? It is all right. So was I, the first winter.',
+  },
+  {
+    id: 'VO_VESPER_TALK_03',
+    voice: 'vesper',
+    trigger: 'act4',
+    text: 'Two blinks. That means yes. …Yes. I am learning.',
+  },
+  {
+    id: 'VO_VESPER_TALK_04',
+    voice: 'vesper',
+    trigger: 'act4',
+    text: 'I do not have a word for that one. But I think I understand it.',
+  },
+  {
+    id: 'VO_VESPER_BASEMENT',
+    voice: 'vesper',
+    trigger: 'act4',
+    text: 'You found them. …I never asked where Rook got them. I did not want to know. Every hour, I spent one of them.',
   },
   {
     id: 'VO_VESPER_STORM',
@@ -282,6 +355,12 @@ const LINES = [
     text: "The dam's power is still coming. There may be enough… for both of us.",
   },
   {
+    id: 'VO_VESPER_CHOICE_TWO_ROOK',
+    voice: 'vesper',
+    trigger: 'finalChoice',
+    text: "Rook's battery is still warm. There may be enough… for both of us.",
+  },
+  {
     id: 'VO_VESPER_ROOK',
     voice: 'vesper',
     trigger: 'finalChoice',
@@ -306,7 +385,31 @@ const LINES = [
     trigger: 'relay.tower',
     text: 'Copper. Good copper. Climb when the sky is quiet. I hold the ground. Payment for the metro.',
   },
+  {
+    id: 'VO_ROOK_DELIVERY',
+    voice: 'rook',
+    trigger: 'act4',
+    text: 'Delivery for V-SPR. Fresh unit. As always.',
+  },
   { id: 'VO_ROOK_ROOF', voice: 'rook', trigger: 'station.climax', text: 'Roof failing. I hold. Go.' },
+  {
+    id: 'VO_WARDEN_SCAN',
+    voice: 'warden',
+    trigger: 'station.warden',
+    text: 'Quarantine in effect. Unit, return to your quarters.',
+  },
+  {
+    id: 'VO_WARDEN_TRICK',
+    voice: 'warden',
+    trigger: 'station.warden',
+    text: 'Lockdown lifted. Thank you for your patience.',
+  },
+  {
+    id: 'VO_WARDEN_DOWN',
+    voice: 'warden',
+    trigger: 'station.warden',
+    text: 'Power cell accepted. Standing down.',
+  },
   {
     id: 'VO_VESPER_END_CALLING',
     voice: 'vesper',
@@ -376,6 +479,13 @@ const LINES = [
   },
   { id: 'VO_ANSWER_01', voice: 'answer', trigger: 'epilogue', radio: true, text: 'Hello? Is someone there?' },
   {
+    id: 'VO_ANSWER_02',
+    voice: 'aurora',
+    trigger: 'epilogue',
+    radio: true,
+    text: 'This is the Aurora. We hear you.',
+  },
+  {
     id: 'SYS_REBOOT',
     voice: 'system',
     trigger: 'b1_storage.start',
@@ -395,6 +505,18 @@ const LINES = [
   { id: 'SYS_ARM', voice: 'system', trigger: 'metro.U1', text: 'Arm repaired. Magnet grip online.' },
   { id: 'SYS_BOOSTER', voice: 'system', trigger: 'relay.booster', text: 'Signal booster online.' },
   { id: 'SYS_RELAY', voice: 'system', trigger: 'relay.relay', text: 'Relay restored.' },
+  {
+    id: 'SYS_OVERLOAD',
+    voice: 'system',
+    trigger: 'overload',
+    text: 'Overload. Cooling down.',
+  },
+  {
+    id: 'SYS_OVERLOAD_READY',
+    voice: 'system',
+    trigger: 'overload',
+    text: 'Overload ready.',
+  },
   { id: 'SYS_TASK_PANEL', voice: 'system', trigger: 'roof.arrival', text: 'New task: clean panel fourteen.' },
   { id: 'SYS_TASK_SOURCE', voice: 'system', trigger: 'roof.signal', text: 'New task: find source.' },
   { id: 'SYS_TASK_STOP', voice: 'system', trigger: 'dam.turningPoint', text: "New task: don't let it stop." },

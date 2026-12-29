@@ -3,11 +3,12 @@ import { EFFECTS, REACH, VESPER, VOICE } from '../core/tuning';
 import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { LEVELS } from '../levels/areas';
-import { enterArea, near, resolve, showPrompt } from '../modes/story';
+import { enterArea, near, resolve, setTask, showPrompt } from '../modes/story';
 import { fuseFound, TEXT } from '../story/dialogue';
 import { COUNTED_LOGS, type VoiceId } from '../story/voice';
 import { drain } from './battery';
 import { DOOR_OPENED, sayOnce, startSwing } from './duo';
+import { think } from './kiplog';
 
 const TALKED = 'station.Y1';
 const POWERED = 'station.power';
@@ -75,6 +76,8 @@ export function updateTalk(game: Game, talk: Talk, dt: number): void {
   if (!line) {
     game.visit.talk = null;
     talk.vesper.done = true;
+    think(game, 'vesperFound', 'notAlone');
+    setTask(game, 'keepVesper');
     resolve(game, talk.vesper);
     return;
   }

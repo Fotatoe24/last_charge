@@ -1,9 +1,11 @@
-import { SIGNAL } from '../core/tuning';
+import { MEMORY, SIGNAL } from '../core/tuning';
 import type { Kip } from '../entities/kip';
+import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import type { EndlessState } from '../modes/endless';
 import { isHidden } from '../modes/story';
 import { LABELS } from '../story/dialogue';
+import { memoryGlow, type Memory } from '../systems/memory';
 import { drawCell, drawDeliveryShop, drawHospitalDoor, drawRoadSign, drawStuckSpark } from './downtown';
 import { drawGate, drawInspector, drawTurbine, drawVent } from './dam';
 import { drawChalk } from './chalk';
@@ -12,6 +14,7 @@ import { drawDepot, drawRobotRow, drawRook, drawShaftExit } from './metro';
 import { drawAnchor, drawBooster, drawRelay, drawWarningSign } from './relay';
 import { drawGasStation, drawHouse, drawRadioCar, drawUtilityRobot } from './highway';
 import { drawRadio, drawSupplyCrate, drawWalker } from './pass';
+import { drawKip } from './kip';
 import { drawBeds, drawGreenhouse, drawStationObject } from './station';
 import { drawZaps } from './spark';
 import { H, label, P, rr, sx, tileColors, TS, W, type Ctx, type View } from './draw';
@@ -143,8 +146,9 @@ export function drawObjects(v: View, game: Game): void {
     }
     if (o.kind === 'cleaner') drawDeadCleaner(ctx, x, g, o.stripped);
     if (o.kind === 'crew') {
-      drawCrew(ctx, x, g, o.stripped);
-      drawCrew(ctx, x + 1.8 * TS, g, o.stripped);
+      const { memory } = game.visit;
+      drawCrew(ctx, x, g, o.stripped, memory ? memoryGlow(memory) : 0);
+      if (memory) drawEcho(v, kip, o, memory);
     }
     if (o.kind === 'panel') {
       ctx.fillStyle = '#8a909c';
@@ -259,13 +263,65 @@ function drawDeadCleaner(ctx: Ctx, x: number, g: number, stripped: boolean): voi
   ctx.stroke();
 }
 
-function drawCrew(ctx: Ctx, x: number, g: number, stripped: boolean): void {
-  rr(ctx, x, g - 1.75 * TS, 1.15 * TS, 1.45 * TS, 22, '#b08048', P.out, 3);
-  rr(ctx, x + 0.55 * TS, g - 1.55 * TS, 0.5 * TS, 0.6 * TS, 9, '#e8d6b4');
-  rr(ctx, x + 0.62 * TS, g - 1.48 * TS, 0.36 * TS, 0.46 * TS, 6, '#141820');
-  if (!stripped) {
-    rr(ctx, x - 0.3 * TS, g - 1.45 * TS, 0.32 * TS, 0.9 * TS, 6, '#bebab2', P.out, 2);
+/** Kip's old crew: four rooftop units, huddled together against the wind. `memory` brings them back for a moment. */
+function drawCrew(ctx: Ctx, x: number, g: number, stripped: boolean, memory: number): void {
+  for (const [dx, back, face, color] of CREW) {
+    const s = back ? 0.92 : 1;
+    ctx.save();
+    ctx.translate(x + dx * TS, g - (back ? 5 : 0));
+    ctx.scale(face * s, s);
+    ctx.rotate(0.06);
+    rr(ctx, -0.46 * TS, -0.32 * TS, 0.38 * TS, 0.32 * TS, 5, '#7d4a3a', P.out, 3);
+    rr(ctx, 0.1 * TS, -0.32 * TS, 0.38 * TS, 0.32 * TS, 5, '#7d4a3a', P.out, 3);
+    if (!stripped) rr(ctx, -0.84 * TS, -1.45 * TS, 0.36 * TS, 0.9 * TS, 6, '#bebab2', P.out, 2);
+    rr(ctx, -0.55 * TS, -1.72 * TS, 1.1 * TS, 1.44 * TS, 21, color, P.out, 3);
+    rr(ctx, 0, -1.5 * TS, 0.46 * TS, 0.52 * TS, 7, '#1d2329', P.out, 2);
+    if (memory > 0) {
+      ctx.globalAlpha = memory;
+      ctx.fillStyle = P.eye;
+      ctx.fillRect(0.1 * TS, -1.32 * TS, 6, 9);
+      ctx.fillRect(0.28 * TS, -1.32 * TS, 6, 9);
+      ctx.globalAlpha = 1;
+    }
+    // The paint mark of tower seven, the same as on Kip's shell
+    ctx.fillStyle = '#e8d6b4';
+    ctx.fillRect(-0.4 * TS, -0.86 * TS, 15, 4);
+    ctx.fillRect(-0.4 * TS + 11, -0.86 * TS, 4, 14);
+    ctx.fillStyle = '#eef3f7';
+    ctx.globalAlpha = 1 - memory;
+    ctx.beginPath();
+    ctx.ellipse(-0.02 * TS, -1.71 * TS, 0.5 * TS, 0.13 * TS, 0, 0, 7);
+    ctx.fill();
+    ctx.restore();
   }
-  rr(ctx, x + 0.1 * TS, g - 0.32 * TS, 0.4 * TS, 0.32 * TS, 5, '#a0523a');
-  rr(ctx, x + 0.62 * TS, g - 0.32 * TS, 0.4 * TS, 0.32 * TS, 5, '#a0523a');
+  ctx.fillStyle = '#eef3f7';
+  ctx.beginPath();
+  ctx.ellipse(x + 0.95 * TS, g + 3, 2.4 * TS, 0.2 * TS, 0, Math.PI, 0);
+  ctx.fill();
+}
+/** [tiles from the marker, in the back row, facing, colour] */
+const CREW = [
+  [0.45, true, 1, '#97703f'],
+  [1.5, true, -1, '#a37a45'],
+  [-0.25, false, 1, '#b08048'],
+  [2.15, false, -1, '#a8763c'],
+] as const;
+
+/** Kip as he was then: he turns round and walks back south, alone. */
+function drawEcho(v: View, kip: Kip, crew: Obj, memory: Memory): void {
+  const t = Math.max(0, memory.t - MEMORY.back - 1);
+  const walked = t * MEMORY.echoSpeed;
+  v.ctx.save();
+  v.ctx.globalAlpha = 0.45 * memoryGlow(memory);
+  const echo: Kip = {
+    ...kip,
+    x: crew.x - 1.6 - walked,
+    y: crew.floor - kip.h,
+    face: -1,
+    vx: -1,
+    walkT: walked * 0.9,
+    slump: 0,
+  };
+  drawKip(v, echo);
+  v.ctx.restore();
 }

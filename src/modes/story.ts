@@ -1,5 +1,5 @@
 import { newStorySave } from '../core/save';
-import { BATTERY, DRAIN, EFFECTS, REACH, STORY, VIEW, VOICE } from '../core/tuning';
+import { BATTERY, DRAIN, EFFECTS, KIP_LOG, REACH, STORY, VIEW, VOICE } from '../core/tuning';
 import { createKip } from '../entities/kip';
 import { spawnObjects, type Obj } from '../entities/objects';
 import { createSpark, updateSpark } from '../entities/spark';
@@ -31,7 +31,10 @@ import { COUNTED_LOGS, HALL_LINES, type VoiceId } from '../story/voice';
 import { charge, drain, fraction } from '../systems/battery';
 import { updateCold } from '../systems/cold';
 import { nightness, updateDaylight } from '../systems/daylight';
-import { repeatPing, startSignalScene, updateSignalScene, type SignalScene } from '../systems/signal';
+import { think, thinkAgain, unitLog } from '../systems/kiplog';
+import { updateCrew, updateMemory, type Memory } from '../systems/memory';
+import { repeatPing, updateSignalScene, type SignalScene } from '../systems/signal';
+import { hurrySunset, startSunset, updateSunset, type Sunset } from '../systems/sunset';
 import {
   updateCableCar,
   updateChip,
@@ -68,6 +71,8 @@ import { isSolid, OUTDOOR, rampAt } from '../world/world';
 export interface Visit {
   time: number;
   scene: SignalScene | null;
+  sunset: Sunset | null; // the First Sunset, from the moment panel 14 is clean
+  memory: Memory | null; // Kip has just found his old crew
   hint: TextId | null;
   deadT: number;
   toldWater: boolean;
@@ -91,6 +96,8 @@ export interface Visit {
 export const newVisit = (): Visit => ({
   time: 0,
   scene: null,
+  sunset: null,
+  memory: null,
   hint: null,
   deadT: 0,
   toldWater: false,
@@ -116,6 +123,7 @@ export function startStory(game: Game): void {
   game.save = newStorySave(game.save);
   enterArea(game, FIRST_AREA, { charge: BATTERY.storyStart });
   game.voice.say('SYS_REBOOT');
+  think(game, 'gap');
 }
 
 export function hasStory(game: Game): boolean {
@@ -191,6 +199,8 @@ export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   }
   game.task = save.task as TaskId;
   game.msg.t = game.note.t = 0;
+  game.kipLog.clear();
+  if (id === 'f1_offices') think(game, 'people');
   if (arrival.greeting) game.toast(arrival.greeting(percent(game)), 4, 'charge');
   else game.say(TEXT[level.intro as TextId], 5.5);
   game.spark = save.flags.sharedDrone ? createSpark(game.kip) : null;
@@ -209,7 +219,7 @@ export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
 const percent = (game: Game) => Math.round(fraction(game.kip) * 100);
 
 /** Changes the task on the HUD and in the save. */
-function setTask(game: Game, task: TaskId): void {
+export function setTask(game: Game, task: TaskId): void {
   game.task = game.save.task = task;
 }
 
@@ -217,7 +227,7 @@ function setTask(game: Game, task: TaskId): void {
 export function resolve(
   game: Game,
   o: Obj,
-  answer?: 'strip' | 'leave' | 'share' | 'fix' | 'take' | 'free' | 'repair' | 'carry',
+  answer?: 'strip' | 'leave' | 'share' | 'fix' | 'take' | 'free' | 'repair' | 'carry' | 'tags',
 ): void {
   const entry = answer ? `${o.id}#${answer}` : o.id;
   const { resolved } = game.save.flags;
@@ -232,6 +242,7 @@ export function updateStory(game: Game, dt: number): void {
   visit.target = null;
   kip.cleaning = false;
   if (visit.scene) return updateSignalScene(game, visit.scene, game.controls, dt);
+  if (visit.memory) return updateMemory(game, visit.memory, dt);
   if (visit.talk) return updateTalk(game, visit.talk, dt);
   if (visit.ride) return updateRide(game, visit.ride, dt);
   updateDuo(game, dt);
@@ -241,6 +252,13 @@ export function updateStory(game: Game, dt: number): void {
   if (visit.hint && visit.time >= STORY.hintDelay) {
     game.say(TEXT[visit.hint], 6);
     visit.hint = null;
+  }
+
+  if (visit.sunset) updateSunset(game, visit.sunset, dt);
+  if (visit.scene) return;
+  if (game.spark && visit.time > KIP_LOG.spark && !visit.told.has('spark')) {
+    visit.told.add('spark');
+    thinkAgain(game, 'sparkBehind');
   }
 
   updateCold(game);
@@ -277,7 +295,7 @@ export function updateStory(game: Game, dt: number): void {
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
     if (STATION_KINDS.has(o.kind)) interactStation(game, o);
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
-    if (visit.scene || visit.talk || visit.swing || visit.ride) return;
+    if (visit.scene || visit.memory || visit.talk || visit.swing || visit.ride) return;
   }
 
   if (game.spark) updateSpark(game, game.spark, dt);
@@ -370,6 +388,8 @@ function interact(game: Game, o: Obj, dt: number): void {
     case 'note':
     case 'log':
       if (near(game, o, REACH.use)) {
+        if (o.text === 'metro_row') think(game, 'facingNorth');
+        if (o.text === 'house_note') think(game, 'goneNorth');
         showPrompt(game, o, 'read');
         if (act) {
           game.emit('read');
@@ -443,6 +463,7 @@ function interact(game: Game, o: Obj, dt: number): void {
       const reading = close && game.scanning;
       if (reading && !o.wasNear) {
         game.say(TEXT[o.text], 5);
+        thinkAgain(game, unitLog(game));
         resolve(game, o);
       }
       o.wasNear = reading;
@@ -511,8 +532,11 @@ function interact(game: Game, o: Obj, dt: number): void {
       if (!o.done && near(game, o, REACH.robot)) sparkChoice(game, o);
       break;
 
-    case 'cleaner':
     case 'crew':
+      updateCrew(game, o);
+      break;
+
+    case 'cleaner':
       if (!o.done && near(game, o, REACH.robot)) robotChoice(game, o, o.kind);
       break;
 
@@ -530,13 +554,14 @@ function interact(game: Game, o: Obj, dt: number): void {
             kip.cleaning = false;
             game.save.task = 'findSource'; // the HUD follows during the scene
             resolve(game, o);
-            startSignalScene(game, o);
+            game.say(TEXT.panel_clean, 3);
+            startSunset(game);
           }
         } else {
           kip.holdE = Math.max(0, kip.holdE - dt * STORY.panelDecay);
         }
       } else kip.holdE = 0;
-      if (o.done && !game.visit.scene) repeatPing(game, o, dt);
+      if (o.done && !game.visit.scene && (game.visit.sunset?.over ?? true)) repeatPing(game, o, dt);
       break;
 
     case 'exit': {
@@ -548,6 +573,13 @@ function interact(game: Game, o: Obj, dt: number): void {
       if (kip.x + kip.w <= edge) break;
       if (game.objs.some((p) => p.kind === 'panel' && !p.done)) {
         if (game.note.t <= 0) game.toast(TEXT.panel_dirty, 2.5);
+        kip.x = edge - kip.w;
+        kip.vx = 0;
+        break;
+      }
+      const { sunset } = game.visit;
+      if (sunset && !sunset.over) {
+        hurrySunset(sunset);
         kip.x = edge - kip.w;
         kip.vx = 0;
         break;
@@ -692,7 +724,7 @@ function radioChoice(game: Game, o: Obj): void {
   }
 }
 
-function robotChoice(game: Game, o: Obj, who: 'cleaner' | 'crew' | 'walker'): void {
+function robotChoice(game: Game, o: Obj, who: 'cleaner' | 'walker'): void {
   const { kip, save, controls } = game;
   showPrompt(game, o, who);
   if (controls.pressed('act')) {
@@ -703,7 +735,7 @@ function robotChoice(game: Game, o: Obj, who: 'cleaner' | 'crew' | 'walker'): vo
       charge(kip, BATTERY.cleanerCharge);
       game.voice.say('SYS_CAPACITY');
     } else {
-      charge(kip, who === 'crew' ? BATTERY.crewCharge : BATTERY.walkerCharge);
+      charge(kip, BATTERY.walkerCharge);
     }
     game.emit('strip');
     game.say(TEXT[`${who}_strip`], who === 'cleaner' ? 5 : 4);

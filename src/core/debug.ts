@@ -12,6 +12,7 @@ export interface DebugOptions {
   rookFreed: boolean;
   relayOn: boolean;
   pipCarried: boolean;
+  tookDelivery: boolean;
   allLogs: boolean;
 }
 
@@ -32,6 +33,7 @@ export const debugDefaults = (): DebugOptions => ({
   rookFreed: false,
   relayOn: false,
   pipCarried: false,
+  tookDelivery: false,
   allLogs: false,
 });
 
@@ -48,6 +50,7 @@ export function debugSave(old: SaveData, target: AreaId | 'choice', options: Deb
     rookFreed,
     relayOn,
     pipCarried,
+    tookDelivery,
     allLogs,
   } = options;
   const met = target === 'choice' || area.startsWith('hall');
@@ -69,7 +72,10 @@ export function debugSave(old: SaveData, target: AreaId | 'choice', options: Deb
       tookRadio,
       relayOn,
       pipCarried,
+      tookDelivery,
       rookState: rookFreed ? 'freed' : 'none',
+      crewState: 'none',
+      kipLog: [],
       logsHeard: allLogs ? [...COUNTED_LOGS] : [],
       resolved: [...(met ? ['station.Y1'] : []), ...(target === 'choice' ? ['station.power'] : [])],
     },

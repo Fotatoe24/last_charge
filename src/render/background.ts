@@ -1,5 +1,6 @@
 import { SKYLINE_WIDTH, skyline } from '../world/deco';
-import { ENDLESS } from '../core/tuning';
+import { ENDLESS, SUNSET } from '../core/tuning';
+import { lampLight } from '../systems/sunset';
 import { ZONES } from '../modes/endless';
 import { OUTDOOR, type World } from '../world/world';
 import { drawStation } from './station';
@@ -52,7 +53,7 @@ function drawZone(v: View, zone: Backdrop): void {
   v.ctx.fillRect(0, ENDLESS.topMin * TS, W, H);
 }
 
-export function drawBackground(v: View, world: Backdrop, night = 0): void {
+export function drawBackground(v: View, world: Backdrop, night = 0, daylight = 0, sunset = 0): void {
   const { ctx } = v;
   const th = THEME_COLORS[world.theme];
   if (world.outdoor) {
@@ -63,11 +64,14 @@ export function drawBackground(v: View, world: Backdrop, night = 0): void {
     if (world.theme === 'relay') return drawStormSky(v);
     if (world.theme === 'halden') return drawCamp(v);
     if (world.theme === 'pass') return drawMountains(v);
+    if (daylight > 0) drawEvening(ctx, daylight);
     // moon
     ctx.fillStyle = '#3a3f52';
+    ctx.globalAlpha = 1 - daylight;
     ctx.beginPath();
     ctx.arc(1040, 120, 46, 0, Math.PI * 2);
     ctx.fill();
+    ctx.globalAlpha = 1;
     for (const layer of SKYLINE_LAYERS) {
       ctx.fillStyle = layer.c;
       const off = (v.cam * TS * layer.k) % SKYLINE_WIDTH;
@@ -86,6 +90,7 @@ export function drawBackground(v: View, world: Backdrop, night = 0): void {
         }
       }
     }
+    if (sunset > 0) drawStreetlights(v, sunset);
     return;
   }
   if (world.theme === 'station') return drawStation(v, world);
@@ -207,6 +212,63 @@ export function drawBackground(v: View, world: Backdrop, night = 0): void {
     ctx.lineTo(x - 12, 1.6 * TS);
     ctx.fill();
     rr(ctx, x - 10, 2.0 * TS, 20, 8, 3, on ? '#ffeebe' : '#7a7f8a');
+  }
+}
+
+/** Flat bands of evening sky and a low sun, sinking behind the skyline. `left` runs from 1 to 0. */
+function drawEvening(ctx: Ctx, left: number): void {
+  ctx.globalAlpha = left;
+  EVENING.forEach(([color, top]) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, top, W, H - top);
+  });
+  ctx.fillStyle = '#ffd08a';
+  ctx.beginPath();
+  ctx.arc(820, 400 + (1 - left) * 230, 58, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+const EVENING = [
+  ['#3a3350', 0],
+  ['#573f58', 130],
+  ['#7d4f5a', 250],
+  ['#a8655a', 350],
+  ['#cf8460', 430],
+] as const;
+
+/** The last solar streetlights, along the raised road between the towers. */
+function drawStreetlights(v: View, t: number): void {
+  const { ctx } = v;
+  const off = v.cam * TS * 0.35;
+  ctx.fillStyle = '#1b1e29';
+  ctx.fillRect(0, 566, W, 9);
+  for (let i = 0; i < SUNSET.lamps; i++) {
+    const x = 330 + i * 122 - off;
+    const light = lampLight(i, t, v.calm);
+    ctx.fillStyle = '#1b1e29';
+    ctx.fillRect(x - 2, 496, 5, 74);
+    ctx.fillRect(x - 2, 496, 26, 4);
+    ctx.fillStyle = '#33507a';
+    ctx.fillRect(x - 13, 489, 24, 5); // its little solar panel
+    if (light > 0) {
+      ctx.save();
+      ctx.globalAlpha = light;
+      ctx.fillStyle = 'rgba(255,214,140,.16)';
+      ctx.beginPath();
+      ctx.moveTo(x + 14, 502);
+      ctx.lineTo(x + 24, 502);
+      ctx.lineTo(x + 48, 566);
+      ctx.lineTo(x - 10, 566);
+      ctx.fill();
+      ctx.shadowColor = '#ffd68c';
+      ctx.shadowBlur = 24;
+      ctx.fillStyle = '#ffe9bd';
+      ctx.fillRect(x + 11, 499, 15, 6);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#4a4f5e';
+      ctx.fillRect(x + 11, 499, 15, 6);
+    }
   }
 }
 

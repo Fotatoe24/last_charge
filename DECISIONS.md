@@ -187,3 +187,18 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **Map, Logs and Endless use the same panel.** The map is a road of stops from south to north. In the logs, the entry under the marker is shown beside the list, and pressing a voice log plays it.
 - **Start over, shutdown and the end of an Endless run** use it too, the last two with a narrower panel so Kip stays in view. The final choice and the credits stay centred: they are part of the story, not menus.
 - **On a gamepad, left and right change a volume.** Before, A stepped it up and wrapped round to 0.
+
+## M15
+
+- **The First Sunset** starts when panel 14 is clean and takes 18 seconds, with the player in control. The evening sky fades, nine solar streetlights come on and fail one by one, and then the signal arrives. Walking to the fire escape brings the signal at once, so nobody has to wait and nobody can miss it.
+- **Kip's log** is a short line under the task. Each line is written once per story and kept as one entry in the Logs. Scanned robots and Spark can repeat theirs.
+- **"High salvage" is three robots or more**, the same number that makes Vesper wary.
+- **The old crew** stands on the last ridge of the pass, before the charger there, so that a +60% charge is worth something. The charger moved ten tiles north. Older saves made at it restart at the beginning of the pass.
+- **The memory** holds Kip still for 8.6 seconds, costs no charge and can be skipped. It plays once, before the choice.
+- **Older saves** that stripped the crew on the roof keep their salvage count, and meet the crew in the pass as if for the first time.
+- **"Every memory found"** means the task log and the sealed crew log in the server room, and the crew in the pass.
+- **The First Green** gives control to every player, with or without the Sync link, and lasts 55 seconds. Walking against a wall ends it. In _The garden_ the time until the power fades does the same job. _Walk on_ has none, because nothing is planted.
+- **`KEEP CALLING`** is written while Kip still has power. The other endings show Kip's own task after the narrator's card.
+- **`VO_VESPER_STORM`** still plays right after the talk in the radio room, although the script now puts it at the end of Act 4. It moves when Act 4 is built (M19); until then the generator hall needs a reason.
+- **`tookDelivery`** is read by the final choice but only the debug menu can set it until M19. A low salvage count is still needed for _Both wake_, so `VO_VESPER_CHOICE_TWO_ROOK` only plays when that ending is offered.
+- **The prototype and the game differ on the roof from here on.** The rest of Act 1 and Endless still match it step for step.

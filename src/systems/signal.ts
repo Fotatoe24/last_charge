@@ -16,7 +16,6 @@ export interface SignalScene {
 export function startSignalScene(game: Game, panel: Obj): void {
   game.visit.scene = { t: 0, panel };
   game.kip.face = 1; // north
-  game.say(TEXT.panel_clean, SIGNAL.pingAt);
 }
 
 export function updateSignalScene(game: Game, scene: SignalScene, controls: Controls, dt: number): void {

@@ -4,6 +4,8 @@ You are building **Last Charge**, a complete 2D side-scrolling platformer that r
 
 A working prototype is in `reference/prototype.html` (one HTML file, open it in a browser). It already has the feel we want: Kip's movement, the battery, Act 1 of the story and an Endless mode. **Port it, don't throw it away.** Keep its numbers (section 5) unless a milestone says to change them.
 
+> **The story has grown since this brief was written.** `docs/GDD.md` is the current story and design, and `docs/STORYLINE.md` says what is built, what comes next (M15 onward) and which document wins. The rules, numbers, tech and working method below still hold.
+
 ---
 
 ## 1. The game in one paragraph
