@@ -148,6 +148,9 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
   station: {
     texts: { N1: 'station_beds', N2: 'station_greenhouse', L1: 'station_log' },
     looks: { N1: 'beds', N2: 'greenhouse' },
+    voices: { T1: 'VO_VOS_04' },
+    hidden: ['T1'],
+    secrets: [{ marker: 'T1', needs: 'booster' }],
     exit: 'hall',
   },
   hall: { damPower: ['C2', 'C3'] },

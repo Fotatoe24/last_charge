@@ -149,11 +149,12 @@ export function drawRook(v: View, o: Obj): void {
 
 export function drawRookBody(
   { ctx, time, calm }: View,
-  o: Pick<Obj, 'stripped'>,
+  o: { stripped: boolean; power?: number },
   up: number,
   walked: number,
 ): void {
   const t = TS;
+  const { power = 1 } = o;
   const lift = up * 2.1 * t; // how far the body is off the ground
   const swing = Math.sin(walked * 3.2) * 0.35 * t;
   // Legs
@@ -215,16 +216,24 @@ export function drawRookBody(
     ctx.stroke();
   } else {
     for (let i = 0; i < 4; i++)
-      rr(ctx, (0.62 + i * 0.28) * t, -1.95 * t, 0.2 * t, 0.6 * t, 3, i === 0 ? P.red : '#3a3430');
+      rr(
+        ctx,
+        (0.62 + i * 0.28) * t,
+        -1.95 * t,
+        0.2 * t,
+        0.6 * t,
+        3,
+        i === 0 && power > 0 ? P.red : '#3a3430',
+      );
   }
   // Head, low between the shoulders, with one wide lamp
   rr(ctx, -3.25 * t, -2.75 * t, 1.5 * t, 1.25 * t, 16, '#6b4a36', P.out, 5);
   rr(ctx, -3.12 * t, -2.42 * t, 1.05 * t, 0.42 * t, 8, '#171310', P.out, 3);
-  if (!o.stripped) {
+  if (!o.stripped && power > 0) {
     ctx.save();
     ctx.shadowColor = SODIUM;
     ctx.shadowBlur = 26;
-    ctx.globalAlpha *= calm || up > 0 ? 1 : 0.6 + 0.4 * Math.sin(time * 2.1);
+    ctx.globalAlpha *= power * (calm || up > 0 ? 1 : 0.6 + 0.4 * Math.sin(time * 2.1));
     const look = calm ? 0 : Math.sin(time * 0.7) * 0.14 * t;
     rr(ctx, -2.85 * t + look, -2.33 * t, 0.5 * t, 0.24 * t, 6, SODIUM);
     ctx.restore();

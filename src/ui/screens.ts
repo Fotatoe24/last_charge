@@ -17,10 +17,10 @@ import {
   TOUCH_LABELS,
 } from '../story/dialogue';
 import { bestFor, dailySeed, dayNumber } from '../modes/endless';
-import { ENDING_ORDER, type EndingId } from '../story/endings';
+import { choiceLines, ENDING_ORDER, EPILOGUE_SEEN, type EndingId } from '../story/endings';
 import { debugDefaults, debugSave } from '../core/debug';
 import { fraction, level } from '../systems/battery';
-import type { VoiceLine } from '../story/voice';
+import { voiceLine, type VoiceLine } from '../story/voice';
 import { collectLogs, type LogEntry } from '../systems/logs';
 
 type Child = Node | string;
@@ -38,6 +38,7 @@ export interface Screens {
   showEnding(ending: Ending): void;
   /** The last question of the story. */
   showChoice(options: readonly EndingId[]): void;
+  epilogueEnded(): void;
   /** Moves through and presses menu buttons with a gamepad. */
   navigate(actions: Action[]): void;
 }
@@ -210,6 +211,7 @@ export function createScreens(
     const names = ENDING_ORDER.map((id) =>
       seen.includes(id) ? el('li', 'found', ENDINGS[id].title) : el('li', '', SCREENS.endingUnknown),
     );
+    if (game.save.endingsSeen.includes(EPILOGUE_SEEN)) names.push(el('li', 'found', SCREENS.epilogue));
     return el(
       'div',
       'endings',
@@ -232,7 +234,7 @@ export function createScreens(
     show(
       SCREENS.choiceTitle,
       'h2',
-      ...(game.voice.line ? [el('p', '', subtitle(game.voice.line))] : []),
+      ...choiceLines(game.save).map((id) => el('p', '', subtitle(voiceLine(id)))),
       el('div', 'answers', ...cards),
       el('div', 'row', button(SCREENS.choiceLater, goBack, true)),
     );
@@ -536,14 +538,19 @@ export function createScreens(
     overlay.querySelector<HTMLButtonElement>('.here')?.focus();
   };
 
+  let afterEpilogue = showMenu;
+  /** Leaving the credits. If the call can still be answered, that comes first. */
+  const leaveCredits = (go: () => void) => () => {
+    if (!game.epilogueWaits) return go();
+    afterEpilogue = go;
+    play(() => game.startEpilogue())();
+  };
+  const epilogueEnded = () => afterEpilogue();
+
   const showEnding = ({ kind, title, text }: Ending) => {
-    goBack = showMenu;
+    goBack = leaveCredits(showMenu);
     const next = {
-      finale: () =>
-        button(
-          SCREENS.otherEnding,
-          play(() => game.continueStory()),
-        ),
+      finale: () => button(SCREENS.otherEnding, leaveCredits(play(() => game.continueStory()))),
       run: () => button(SCREENS.retry, game.endless?.day ? dailyRun : freeRun),
       shutdown: () =>
         button(
@@ -557,7 +564,8 @@ export function createScreens(
       'h2',
       el('p', '', text),
       ...(kind === 'finale' ? [el('dl', 'credits', ...credits), endingsList()] : []),
-      el('div', 'row', next, button(SCREENS.menu, showMenu, true)),
+      ...(game.epilogueWaits ? [el('p', 'radio-on', SCREENS.radioOn)] : []),
+      el('div', 'row', next, button(SCREENS.menu, leaveCredits(showMenu), true)),
     );
   };
 
@@ -579,10 +587,11 @@ export function createScreens(
   const back = () => {
     if (game.mode === 'intro') game.skipIntro();
     else if (game.mode === 'finale') game.skipFinale();
+    else if (game.mode === 'epilogue') game.endEpilogue();
     else if (game.playing) showPause();
     else goBack();
   };
-  return { back, showMenu, showChoice, showEnding, navigate };
+  return { back, showMenu, showChoice, showEnding, epilogueEnded, navigate };
 }
 
 function createTouchButtons(controls: Controls): HTMLElement {

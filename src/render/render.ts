@@ -8,7 +8,7 @@ import { H, sx, TS, W, type Ctx, type View } from './draw';
 import { drawHUD } from './hud';
 import { drawReflectors } from './highway';
 import { drawFinale } from './finale';
-import { drawIntroCard } from './intro';
+import { drawEpilogue, drawIntroCard } from './intro';
 import { drawKip } from './kip';
 import { drawEndlessObjects, drawObjects } from './objects';
 import { drawDuoBehind } from './station';
@@ -53,6 +53,7 @@ export function render(
   view.alt = game.keyName('alt');
   ctx.clearRect(0, 0, W, H);
   if (game.mode === 'intro') return drawIntroCard(view, game);
+  if (game.mode === 'epilogue') return drawEpilogue(view, game);
   if (game.mode === 'menu') return drawTitle(view, game);
   if (game.finale) return drawFinale(view, game, game.finale);
 

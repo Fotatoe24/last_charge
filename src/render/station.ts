@@ -1,3 +1,6 @@
+import { ROOF } from '../core/tuning';
+import { isHeld } from '../systems/roof';
+import { drawRookBody } from './metro';
 import { STORY } from '../core/tuning';
 import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
@@ -224,8 +227,18 @@ export function drawStationObject(v: View, game: Game, o: Obj): void {
         chestOpen: line === 'VO_VESPER_SEEDS' || (line === 'VO_VESPER_STORM' && talk!.lineT < 2),
       });
       drawWires(ctx, x, g);
+      // Rook has followed the light too, and waits to make its offer.
+      if (on && game.save.flags.rookState === 'freed') {
+        ctx.save();
+        ctx.translate(x + 7 * TS, g);
+        drawRookBody(v, ROOK_HERE, 1, 0);
+        ctx.restore();
+      }
       break;
     }
+    case 'roof':
+      drawRoof(v, o, isHeld(game));
+      break;
     case 'fuse':
       if (!o.done) drawFuse(v, o.x + 0.5, o.floor - 0.65);
       break;
@@ -268,6 +281,72 @@ export function drawStationObject(v: View, game: Game, o: Obj): void {
       ctx.fillRect(x + 20, g - 1.55 * TS, 20, 8);
       break;
   }
+}
+
+const ROOK_HERE = { stripped: false };
+
+/** The ceiling over the generator: cracked, held up by Rook, or on the floor. */
+function drawRoof(v: View, o: Obj, held: boolean): void {
+  const { ctx } = v;
+  const x = sx(v, o.x + 0.5);
+  const g = o.floor * TS;
+  if (!o.done) {
+    ctx.strokeStyle = '#1f262c';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (const [dx, dy] of [
+      [-2.6, 0.9],
+      [0.8, 1.3],
+      [3.2, 0.8],
+    ]) {
+      ctx.moveTo(x + dx * TS, TS);
+      ctx.lineTo(x + (dx + 0.25) * TS, TS + dy * 30);
+      ctx.lineTo(x + (dx - 0.1) * TS, TS + dy * 60);
+    }
+    ctx.stroke();
+    return;
+  }
+  if (held) {
+    // Rook runs in from the dark, and the roof comes to rest on its back.
+    const away = 9 * Math.max(0, 1 - o.since / 0.7);
+    const sag = Math.min(1, Math.max(0, o.since / 0.5 - 1));
+    ctx.save();
+    ctx.translate(x - away * TS, g);
+    ctx.scale(-1, 1);
+    drawRookBody(v, ROOK_HERE, 0.94, away);
+    ctx.restore();
+    const y = g - (6.6 - 0.75 * sag) * TS;
+    slab(ctx, x - 1.6 * TS, y, 4.2, 0.7, 0.05 * sag);
+    slab(ctx, x + 2 * TS, y + 6, 3.4, 0.6, -0.08 * sag);
+    return;
+  }
+  for (const s of ROOF.slabs) {
+    const sx0 = x + s.x * TS;
+    const left = s.at - o.since;
+    if (left > ROOF.drop) {
+      // Dust marks the spot where the next one comes down.
+      ctx.fillStyle = 'rgba(214,222,228,.5)';
+      for (let i = 0; i < 6; i++) {
+        const fall = v.calm ? i / 6 : (v.time * 1.4 + i / 6) % 1;
+        ctx.fillRect(sx0 + (((i * 37) % 11) - 5) * 9, TS + fall * (g - TS), 4, 12);
+      }
+      ctx.fillStyle = 'rgba(255,90,78,.35)';
+      ctx.fillRect(sx0 - ROOF.reach * TS, g - 5, ROOF.reach * 2 * TS, 5);
+      continue;
+    }
+    const p = Math.min(1, 1 - left / ROOF.drop);
+    slab(ctx, sx0, TS + (g - 0.3 * TS - TS) * p * p, 2.2, 0.6, 0.08 * Math.sign(s.x));
+  }
+}
+
+function slab(ctx: Ctx, x: number, y: number, w: number, h: number, turn: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  rr(ctx, (-w / 2) * TS, (-h / 2) * TS, w * TS, h * TS, 5, '#5a6772', P.out, 4);
+  ctx.fillStyle = '#76848f';
+  ctx.fillRect((-w / 2) * TS + 6, (-h / 2) * TS + 5, w * TS - 12, 6);
+  ctx.restore();
 }
 
 function drawFuse(v: View, tileX: number, tileY: number): void {

@@ -412,6 +412,7 @@ export const HALL_LINES: readonly VoiceId[] = [
   'VO_VESPER_DAM',
   'VO_VESPER_RADIO',
   'VO_VESPER_RESTORED',
+  'VO_ROOK_ROOF',
 ];
 export const INTRO_CARDS: readonly VoiceId[] = ['N_INTRO_01', 'N_INTRO_02', 'N_INTRO_03'];
 

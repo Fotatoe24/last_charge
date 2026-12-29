@@ -26,8 +26,8 @@ import {
   type TaskId,
   type TextId,
 } from '../story/dialogue';
-import { choiceLine } from '../story/endings';
-import { HALL_LINES, type VoiceId } from '../story/voice';
+import { choiceLines } from '../story/endings';
+import { COUNTED_LOGS, HALL_LINES, type VoiceId } from '../story/voice';
 import { charge, drain, fraction } from '../systems/battery';
 import { updateCold } from '../systems/cold';
 import { nightness, updateDaylight } from '../systems/daylight';
@@ -48,6 +48,7 @@ import {
   updateRelay,
   type Lightning,
 } from '../systems/lightning';
+import { updateRoof } from '../systems/roof';
 import { updateRook } from '../systems/rook';
 import { updateScanner, type HiddenRoom } from '../systems/scanner';
 import { updateWater } from '../systems/water';
@@ -175,7 +176,7 @@ export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   game.kip.arm = save.upgrades.arm;
   updateCold(game);
   if (id === 'hall' || id === 'hall_duo') HALL_LINES.forEach((line) => game.voice.preload(line));
-  if (id === 'station' && isPowered(save)) game.voice.preload(choiceLine(save));
+  if (id === 'station' && isPowered(save)) choiceLines(save).forEach((line) => game.voice.preload(line));
   save.area = id;
   game.vesper = placeVesper(game, x);
   game.visit.doorX = level.grid[STORY.floorRow - 1].indexOf('|');
@@ -383,13 +384,13 @@ function interact(game: Game, o: Obj, dt: number): void {
         game.voice.preload(o.voice);
       }
       if (!o.done && near(game, o, REACH.use)) {
-        showPrompt(game, o, 'play');
+        showPrompt(game, o, isFree(o.voice) ? 'playFree' : 'play');
         // The signal breaks through by itself: the story turns on it.
         if (o.look === 'signal') {
           save.task = 'dontStop'; // the HUD follows when the line ends
           game.visit.turning = true;
           playLog(game, o, o.voice);
-        } else if (act && kip.charge > DRAIN.voiceLog) playLog(game, o, o.voice);
+        } else if (act && (isFree(o.voice) || kip.charge > DRAIN.voiceLog)) playLog(game, o, o.voice);
       }
       break;
 
@@ -469,6 +470,10 @@ function interact(game: Game, o: Obj, dt: number): void {
 
     case 'pip':
       updatePip(game, o);
+      break;
+
+    case 'roof':
+      updateRoof(game, o, dt);
       break;
 
     case 'anchor':
@@ -595,11 +600,14 @@ function takeUpgrade(game: Game, o: Obj, upgrade: Upgrade, text?: TextId): void 
   resolve(game, o);
 }
 
+/** Logs that do not count are a bonus, and free. */
+const isFree = (id: VoiceId) => !(COUNTED_LOGS as readonly VoiceId[]).includes(id);
+
 function playLog(game: Game, o: Obj, id: VoiceId): void {
   const { logsHeard } = game.save.flags;
   o.done = true;
   // Never let the log itself shut Kip down.
-  if (game.kip.charge > DRAIN.voiceLog) drain(game.kip, DRAIN.voiceLog);
+  if (!isFree(id) && game.kip.charge > DRAIN.voiceLog) drain(game.kip, DRAIN.voiceLog);
   if (!logsHeard.includes(id)) logsHeard.push(id);
   game.emit('read');
   game.msg.t = 0; // the subtitle takes over the message box

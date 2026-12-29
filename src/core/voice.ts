@@ -157,7 +157,7 @@ export class RecordedVoice implements VoiceBackend {
         ? VOICE.toyHiss
         : line.faint
           ? VOICE.static * VOICE.faint
-          : line.voice === 'vesper'
+          : line.voice === 'vesper' || line.voice === 'answer'
             ? VOICE.heavyStatic
             : VOICE.static;
       this.audio.setStatic(on ? level : 0);

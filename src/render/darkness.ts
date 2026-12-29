@@ -1,6 +1,7 @@
 import { LIGHT, VESPER } from '../core/tuning';
 import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
+import { isHeld } from '../systems/roof';
 import { fraction } from '../systems/battery';
 import { H, sx, TS, W, type Ctx, type View } from './draw';
 
@@ -85,6 +86,8 @@ export function drawDarkness(v: View, game: Game, amount: number): void {
     } else if (o.kind === 'rook' && !o.stripped) {
       shine(v, o.x, o.floor - 3, 5, Math.max(0, 0.9 - o.since / 9));
     }
+    // Rook under the roof, or the places where slabs come down
+    if (o.kind === 'roof' && o.done) shine(v, o.x + 0.5, o.floor - 3, isHeld(game) ? 5 : 4.4, 0.75);
     if (o.kind === 'sealed' && o.done) shine(v, o.x + 0.5, o.floor - 1.5, 2.4, 0.8);
   }
   v.ctx.globalAlpha = amount;

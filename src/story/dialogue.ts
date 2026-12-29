@@ -137,6 +137,8 @@ export const TEXT = {
   fuse_behind: 'Vesper can only swing Kip across once. There is still a fuse on this side.',
   door_sealed: 'Sealed from the control room. No way to call anyone. There is a ledge above it.',
   door_sealed_duo: 'Sealed. There was a lever on the other side of the gap.',
+  roof_falls: 'The roof is coming down. Watch the dust, and stay out from under it.',
+  roof_hit: 'A slab clips Kip. −8% charge.',
   door_open: 'Far away, something heavy slides open.',
   lift_on: 'Kip feeds the lift 5% charge. It will carry Vesper up now.',
   too_heavy: 'Too heavy for Kip. Vesper could hold it open.',
@@ -199,6 +201,7 @@ export const PROMPTS = {
   read: { options: [{ key: 'E', text: 'read' }] },
   open: { options: [{ key: 'E', text: 'force the door' }] },
   play: { options: [{ key: 'E', text: 'play voice log (−2%)' }] },
+  playFree: { options: [{ key: 'E', text: 'play voice log' }] },
   takeThruster: { options: [{ key: 'E', text: 'take its thruster' }] },
   takeArm: { options: [{ key: 'E', text: 'fit the spare arm' }] },
   rook: {
@@ -358,7 +361,7 @@ export function subtitle(line: VoiceLine): string {
   const text = line.voice === 'rook' ? line.text.toUpperCase() : line.text; // Rook speaks in work orders
   return speaker ? `${speaker}: ${text}` : text;
 }
-type EndingName = 'calling' | 'garden' | 'walk' | 'both';
+type EndingName = 'calling' | 'garden' | 'walk' | 'trade' | 'both';
 export const ENDINGS: Record<EndingName, { title: string; choice: string; detail: string }> = {
   calling: {
     title: 'Keep calling',
@@ -374,6 +377,11 @@ export const ENDINGS: Record<EndingName, { title: string; choice: string; detail
     title: 'Walk on',
     choice: 'Keep your battery',
     detail: 'Vesper’s light goes out. Kip takes the seeds south.',
+  },
+  trade: {
+    title: 'The trade',
+    choice: 'Let Rook give its battery',
+    detail: 'It took so many. Now it offers its own.',
   },
   both: {
     title: 'Both wake',
@@ -391,6 +399,7 @@ export const FINALE_TEXT: {
     calling: 'Kip’s battery is yours now. You are Vesper.',
     garden: 'Plant what you can before the power fades. {swap} switches between Kip and Vesper.',
     walk: 'You are Vesper. A few steps are left.',
+    trade: 'Rook sits down by the window and opens its own hatch.',
     both: 'Enough for two. Plant the seeds together.',
   },
   actions: {
@@ -425,6 +434,7 @@ interface SummaryFlags {
   tookRadio: boolean;
   relayOn: boolean;
   pipCarried: boolean;
+  rookState: string;
 }
 export function choicesSummary(f: SummaryFlags, logs: number): string {
   const robots = f.salvageCount === 1 ? '1 robot' : `${f.salvageCount} robots`;
@@ -434,6 +444,8 @@ export function choicesSummary(f: SummaryFlags, logs: number): string {
     f.damFixed ? 'You fixed the dam.' : 'You left the dam as it was.',
     f.relayOn ? 'You switched the relay back on.' : 'You left the relay off.',
     f.pipCarried ? 'You carried Pip’s memory.' : 'You left Pip waiting.',
+    { freed: 'You freed Rook.', stripped: 'You took Rook’s battery.' }[f.rookState] ??
+      'You walked past Rook.',
     f.sharedDrone ? 'You shared your charge with Spark.' : 'You left Spark behind.',
     f.tookRadio ? 'You took the walker’s radio.' : 'You left the radio walker calling.',
   ].join(' ');
@@ -527,6 +539,8 @@ export const SCREENS = {
   choiceLater: 'Not yet',
   endingsFound: (n: number, all: number) => `Endings found: ${n} of ${all}`,
   endingUnknown: '???',
+  epilogue: 'Someone answers',
+  radioOn: 'The radio is still on.',
   credits: 'Credits',
   otherEnding: 'Back to the radio room',
 

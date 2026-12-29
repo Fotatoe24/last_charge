@@ -1,12 +1,13 @@
 import { STORY, VESPER } from '../core/tuning';
 import type { Game } from '../game';
-import { PLANTERS, WINDOW, type Finale } from '../modes/finale';
+import { CRADLE, PLANTERS, WINDOW, type Finale } from '../modes/finale';
 import { CREDITS, FINALE_TEXT, HUD, SKIP_INTRO, TASKS } from '../story/dialogue';
 import { fillCard } from './intro';
 import { H, P, rr, sx, TS, W, type Ctx, type View } from './draw';
 import { drawBars, drawMessages } from './hud';
 import { drawKip } from './kip';
 import { drawPlanter, drawDomes, drawTransmitter } from './station';
+import { drawRookBody } from './metro';
 import { drawSpark } from './spark';
 import { drawSeedTray, drawVesper } from './vesper';
 
@@ -76,6 +77,7 @@ function drawRoom(v: View, f: Finale): void {
   } else {
     drawTransmitter(v, -0.6 * TS, FLOOR, f.vesperPower > 0.2);
     drawWindow(ctx, sx(v, WINDOW + 0.9), f.bloom);
+    if (f.stage === 'radio' && f.rook !== null) drawGuest(v, f, f.rook);
   }
   PLANTERS[f.stage].forEach((x, i) => {
     const grown = f.plants[i] ?? -1;
@@ -220,6 +222,45 @@ function drawRobots(v: View, f: Finale): void {
     else drawRings(v, sx(v, kip.x + 0.5 - kip.face * 0.6), (kip.y - 0.3) * TS, f.pingT);
     if (f.id === 'both' && f.stage === 'road') drawRings(v, vx, FLOOR - VESPER.height * TS, f.pingT - 0.5);
   }
+}
+
+/** Rook by the window. In *The trade* it gives its battery, sinks down, and the snow drifts in over it. */
+function drawGuest(v: View, f: Finale, power: number): void {
+  const { ctx } = v;
+  const trade = f.id === 'trade';
+  // In the other endings it only watches, from the back of the room
+  const x = sx(v, trade ? CRADLE : 6.2);
+  if (trade && power > 0 && f.step === 0) {
+    // The cable to Vesper's cradle, with the charge running along it
+    ctx.strokeStyle = P.out;
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.moveTo(x - 1.2 * TS, FLOOR - 2 * TS);
+    ctx.bezierCurveTo(x - 4 * TS, FLOOR + 10, 8 * TS, FLOOR + 6, 2 * TS, FLOOR - 1.6 * TS);
+    ctx.stroke();
+    ctx.strokeStyle = P.amber;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([16, 22]);
+    ctx.lineDashOffset = v.calm ? 0 : v.time * -90;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.save();
+  ctx.translate(x, FLOOR);
+  if (!trade) ctx.scale(-1, 1);
+  drawRookBody(v, { stripped: false, power }, trade ? 0.12 + 0.88 * power : 1, 0);
+  ctx.restore();
+  if (f.snow <= 0) return;
+  ctx.fillStyle = '#eef4f8';
+  ctx.beginPath();
+  ctx.ellipse(x + 0.2 * TS, FLOOR - 3.45 * TS, 2.2 * TS * f.snow, 0.42 * TS * f.snow, -0.07, 0, 7);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x - 2.5 * TS, FLOOR - 2.95 * TS, 0.7 * TS * f.snow, 0.2 * TS * f.snow, 0, 0, 7);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x + 0.4 * TS, FLOOR + 6, 3.4 * TS * f.snow, 1.1 * TS * f.snow, 0, Math.PI, 0);
+  ctx.fill();
 }
 
 function drawRings(v: View, x: number, y: number, t: number): void {

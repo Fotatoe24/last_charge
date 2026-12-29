@@ -180,6 +180,23 @@ export const ROOK = {
   gone: 9, // seconds until it has walked off into the dark
 } as const;
 
+/** The ceiling of the generator hall gives way when Kip comes near the generator. */
+export const ROOF = {
+  notices: 3, // tiles before the middle, past the far door
+  hit: 8, // charge a slab costs; it never takes the last bit
+  reach: 1.4,
+  drop: 0.35, // seconds a slab falls
+  // Where and when each slab lands, from the middle and from the first crack.
+  slabs: [
+    { x: 0.8, at: 1 },
+    { x: -2.6, at: 1.8 },
+    { x: 3.2, at: 2.6 },
+  ],
+} as const;
+
+/** After the credits, if the relay carries the call south. */
+export const EPILOGUE = { ping: 2.5, answer: 7, end: 3 } as const;
+
 /** The ending scenes. Times in seconds, places in tiles on the stage. */
 export const FINALE = {
   stageWidth: 21.3,
@@ -188,6 +205,7 @@ export const FINALE = {
   reach: 0.9,
   pause: 0.6, // before a robot acts by itself
   give: 3.5,
+  trade: 5,
   fade: 4,
   last: 7,
   walk: 11,

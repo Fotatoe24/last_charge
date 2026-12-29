@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Controls, type Action } from '../src/core/input';
 import type { SaveData } from '../src/core/save';
-import { LOOP, STORY, VESPER } from '../src/core/tuning';
+import { LOOP, ROOF, STORY, VESPER } from '../src/core/tuning';
 import { Game, type Ending } from '../src/game';
 import { LEVELS, mapArea } from '../src/levels/areas';
 import { COUNTED_LOGS } from '../src/story/voice';
@@ -73,6 +73,68 @@ describe('meeting Vesper', () => {
     controls.press('right');
     run(0.5);
     expect(game.save.area).toBe('hall');
+  });
+});
+
+describe('the new storyline in the station', () => {
+  const talk = (flags: Partial<SaveData['flags']>) => {
+    const { lines, run, place } = setup(start('station', flags));
+    place(at('station', 'Y1') - 1);
+    run(95);
+    return lines;
+  };
+  it("adds Vesper's lines about Pip and the relay after Dr. Arceo's", () => {
+    expect(talk({ pipCarried: true, relayOn: true }).slice(3, 7)).toEqual([
+      'VO_ARCEO_03',
+      'VO_VESPER_PIP',
+      'VO_VESPER_RELAY',
+      'VO_VESPER_SEEDS',
+    ]);
+    expect(talk({ relayOn: true })).not.toContain('VO_VESPER_PIP');
+  });
+  it("shows Dr. Vos's sealed terminal only with the signal booster, for free", () => {
+    const save = start();
+    const { game, lines, run, tap, place } = setup(save);
+    place(at('station', 'T1'));
+    run(0.1);
+    expect(game.kip.prompt).toBe('playFree');
+    const before = game.kip.charge;
+    tap('act');
+    expect(lines).toContain('VO_VOS_04');
+    expect(before - game.kip.charge).toBeLessThan(0.1);
+    save.upgrades.booster = false;
+    save.flags.resolved = [];
+    const without = setup(save);
+    without.place(at('station', 'T1'));
+    without.run(0.1);
+    expect(without.game.kip.prompt).toBeNull();
+  });
+  it.each(['hall', 'hall_duo'])('drops the roof in %s, unless Rook holds it', (area) => {
+    const under = (rookState: string) => {
+      const t = setup(start(area, { rookState }, area === 'hall_duo'));
+      t.place(at(area, 'M1') + 0.8);
+      const before = t.game.kip.charge;
+      t.run(4);
+      return { ...t, lost: before - t.game.kip.charge };
+    };
+    const held = under('freed');
+    expect(held.lines).toContain('VO_ROOK_ROOF');
+    expect(held.lost).toBeLessThan(2);
+    const falls = under('none');
+    expect(falls.lines).not.toContain('VO_ROOK_ROOF');
+    expect(falls.lost).toBeGreaterThan(ROOF.hit);
+    const again = setup(falls.game.save);
+    again.place(at(area, 'M1') + 0.8);
+    const before = again.game.kip.charge;
+    again.run(4);
+    expect(before - again.game.kip.charge).toBeLessThan(2);
+  });
+  it('never lets the roof take the last of the battery', () => {
+    const { game, run, place } = setup(start('hall'));
+    place(at('hall', 'M1') + 0.8);
+    game.kip.charge = 4;
+    run(3);
+    expect(game.kip.dead).toBe(false);
   });
 });
 

@@ -30,6 +30,8 @@ export interface Finale {
   seeds: Who | 'none'; // who carries the tray
   plants: number[]; // how far each planter has grown; -1 is dead
   bloom: number; // 0 to 1: the years going by
+  rook: number | null; // its power, 0 to 1, when it is in the room
+  snow: number; // 0 to 1: how far the snow has covered it
   spark: Spark | null;
   pingT: number | null; // seconds since the last ping
   cam: number;
@@ -53,6 +55,8 @@ interface Step {
 
 export const PLANTERS = { radio: [12], garden: [2.5, 5.5, 8.5, 11.5, 14.5, 17.5], road: [] } as const;
 export const WINDOW = 17;
+/** Where Rook sits down, by the window. */
+export const CRADLE = 18.2;
 
 const wait = (seconds: number, update?: Step['update'], begin?: Step['begin']): Step => ({
   seconds,
@@ -125,7 +129,7 @@ const STEPS: Record<EndingId, readonly Step[]> = {
       },
       (game) => {
         game.voice.say(SCENE_LINES.garden);
-        farSignal(game);
+        lastVoices(game);
       },
     ),
     wait(FINALE.last, (f, p) => {
@@ -150,6 +154,33 @@ const STEPS: Record<EndingId, readonly Step[]> = {
     wait(FINALE.fade, (f, p) => (f.vesperPower = Math.min(f.vesperPower, 1 - p))),
     { seconds: FINALE.walk, road: true, begin: (game, f) => toRoad(game, f, 'kip') },
   ],
+  trade: [
+    wait(
+      FINALE.trade,
+      (f, p) => {
+        f.rook = 1 - p;
+        f.vesperPower = 0.3 + 0.7 * p;
+      },
+      (game) => {
+        game.voice.say('VO_ROOK_TRADE');
+        game.emit('charger');
+      },
+    ),
+    wait(FINALE.give, undefined, (game) => {
+      game.emit('shutdown');
+      game.voice.say(SCENE_LINES.trade);
+    }),
+    plant('vesper', -2.6),
+    plant('kip', 1.4),
+    wait(
+      FINALE.last,
+      (f, p) => {
+        f.plants[0] = 0.02 + 0.3 * p;
+        f.snow = p;
+      },
+      (game, f) => startPing(game, f),
+    ),
+  ],
   both: [
     wait(FINALE.give, (f, p) => (f.vesperPower = 0.3 + 0.7 * p)),
     plant('vesper', -2.6),
@@ -163,14 +194,15 @@ const STEPS: Record<EndingId, readonly Step[]> = {
   ],
 };
 
-/** The walker that was left calling is still out there. */
-function farSignal(game: Game): void {
+/** The walker that was left calling is still out there. And on Pip's chip there is one more message. */
+function lastVoices(game: Game): void {
   if (!game.save.flags.tookRadio) game.voice.say('VO_SIGNAL_02');
+  if (game.save.flags.pipCarried) game.voice.say('VO_NELL_04');
 }
 function startPing(game: Game, f: Finale): void {
   f.pingT = 0;
   game.emit('ping');
-  farSignal(game);
+  lastVoices(game);
 }
 function toRoad(game: Game, f: Finale, who: Who): void {
   f.stage = 'road';
@@ -213,6 +245,8 @@ export function startFinale(game: Game, id: EndingId): void {
     seeds: 'vesper',
     plants: PLANTERS[garden ? 'garden' : 'radio'].map(() => -1),
     bloom: 0,
+    rook: game.save.flags.rookState === 'freed' ? 1 : null,
+    snow: 0,
     spark: null,
     pingT: null,
     cam: 0,
@@ -222,9 +256,16 @@ export function startFinale(game: Game, id: EndingId): void {
     card: false,
     cardT: 0,
   };
-  for (const line of [SCENE_LINES[id], 'VO_SIGNAL_02', ...closingLines(id, game.save)] as const) {
+  for (const line of [
+    SCENE_LINES[id],
+    'VO_ROOK_TRADE',
+    'VO_SIGNAL_02',
+    'VO_NELL_04',
+    ...closingLines(id, game.save),
+  ] as const) {
     game.voice.preload(line);
   }
+  openFirst(game, game.finale);
   if (game.finale.playable) game.say(FINALE_TEXT.start[id], 7);
 }
 
@@ -289,6 +330,9 @@ function next(game: Game, f: Finale): void {
   if (step) step.begin?.(game, f);
   else showCard(game, f);
 }
+
+/** Starting the plug-in step is up to the scene, because no step comes before it. */
+const openFirst = (game: Game, f: Finale) => f.steps[0].begin?.(game, f);
 
 /** Moves a robot along the stage. */
 function walk(game: Game, f: Finale, who: Who, dir: number, dt: number): void {

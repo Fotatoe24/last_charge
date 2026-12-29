@@ -10,6 +10,11 @@ export function drawIntroCard(v: View, game: Game): void {
   fillCard(v, text, SKIP_INTRO);
 }
 
+/** After the credits: nothing to see, only the reply. */
+export function drawEpilogue(v: View, game: Game): void {
+  fillCard(v, game.voice.line?.voice === 'answer' ? game.voice.line.text : '', '');
+}
+
 /** White text in the middle of a black screen, with a small hint below it. */
 export function fillCard(v: View, text: string, hint: string): void {
   const { ctx } = v;

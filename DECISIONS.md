@@ -164,3 +164,13 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **The cold** is still on in Port Halden, but every player has the heat coil by then.
 - **New tile `k`:** a shipping container, solid, painted in lengths of five tiles.
 - **All 26 capital letters** of the level format are taken, so a few letters mean something else in one area: `M` is Rook's place at the relay tower, `R` is Pip and `T` the recorder in Port Halden.
+
+## M14
+
+- **The roof of the generator hall** gives way once, just past the far door. A freed Rook runs in and holds it. Without Rook, three slabs come down, each marked first by dust and a red strip on the floor. A hit costs 8% and never takes the last of the battery, so the hall stays fair for every earlier choice.
+- **Dr. Vos's sealed log** stands among the domes, is only visible with the signal booster, and is free because it does not count among the ten.
+- **The trade** is offered to everyone who freed Rook, whatever they stripped before. It does not need the dam.
+- **Rook in the other endings:** if it was freed it stands at the back of the radio room and watches. It has no lines there, because the script has none.
+- **Nell's last message** plays near the end of every ending if Pip came along, always before the narrator's card.
+- **The epilogue** starts when the player leaves the credits (either button), so nobody has to wait for it. The line "The radio is still on." hints at it. Esc skips it. Seeing it adds "Someone answers" to the endings list, without counting as one of the five.
+- **The voice that answers** has no name in the subtitles and gets the heavy radio static.

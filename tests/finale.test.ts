@@ -59,7 +59,7 @@ function atChoice(options: Partial<DebugOptions> = {}, syncLink = false) {
 describe('the last question', () => {
   it('offers the hidden ending only with the dam running and at most one robot stripped', () => {
     const offered = (options: Partial<DebugOptions>) => availableEndings(atChoice(options).game.save);
-    expect(offered({ damFixed: true, salvageCount: 1 })).toEqual([...ENDING_ORDER]);
+    expect(offered({ damFixed: true, salvageCount: 1, rookFreed: true })).toEqual([...ENDING_ORDER]);
     expect(offered({ damFixed: true, salvageCount: 2 })).not.toContain('both');
     expect(offered({ damFixed: false, salvageCount: 0 })).toEqual(['calling', 'garden', 'walk']);
   });
@@ -88,10 +88,10 @@ describe('the last question', () => {
 });
 
 describe('endings', () => {
-  const cards = { calling: 'CALLING', garden: 'GARDEN', walk: 'WALK', both: 'BOTH' };
+  const cards = { calling: 'CALLING', garden: 'GARDEN', walk: 'WALK', trade: 'TRADE', both: 'BOTH' };
   const cases = ENDING_ORDER.flatMap((id) => [false, true].map((sync) => [id, sync] as const));
   it.each(cases)('plays "%s" to the credits (sync link %s)', (id, sync) => {
-    const { game, lines, playOut } = atChoice({}, sync);
+    const { game, lines, playOut } = atChoice({ rookFreed: id === 'trade' }, sync);
     const r = playOut(id);
     expect(r.ending?.kind).toBe('finale');
     expect(r.seconds).toBeLessThan(110);
@@ -123,7 +123,7 @@ describe('endings', () => {
   });
   it('says every line once', () => {
     for (const id of ENDING_ORDER) {
-      const { lines, playOut } = atChoice();
+      const { lines, playOut } = atChoice({ rookFreed: true, pipCarried: true, tookRadio: false });
       playOut(id);
       expect(new Set(lines).size).toBe(lines.length);
     }
@@ -153,6 +153,64 @@ describe('endings', () => {
     expect(game.save.endingsSeen).toEqual(['garden']);
     game.skipFinale();
     expect(game.mode).toBe('ended');
+  });
+});
+
+describe('the new storyline in the endings', () => {
+  it('lets Rook make its offer only if it was freed', () => {
+    const ask = (rookFreed: boolean) => {
+      const t = atChoice({ rookFreed });
+      t.game.openChoice();
+      return { lines: t.lines, options: t.asked[0] };
+    };
+    expect(ask(true).lines).toEqual(['VO_VESPER_CHOICE_TWO', 'VO_VESPER_ROOK']);
+    expect(ask(true).options).toContain('trade');
+    expect(ask(false).lines).toEqual(['VO_VESPER_CHOICE_TWO']);
+    expect(ask(false).options).not.toContain('trade');
+  });
+  it('plays The trade in the order of the script', () => {
+    const { game, lines, playOut } = atChoice({ rookFreed: true });
+    playOut('trade');
+    expect(lines.filter((l) => l !== 'VO_SIGNAL_02')).toEqual([
+      'VO_ROOK_TRADE',
+      'VO_VESPER_END_TRADE',
+      'N_END_TRADE',
+    ]);
+    expect(game.finale).toMatchObject({ rook: 0, kipPower: 1, vesperPower: 1 });
+  });
+  it.each([...ENDING_ORDER])("plays Nell's last message in %s, if Pip came along", (id) => {
+    const heard = (pipCarried: boolean) => {
+      const t = atChoice({ pipCarried, rookFreed: true });
+      t.playOut(id);
+      return t.lines;
+    };
+    const lines = heard(true);
+    const card = lines.findIndex((l) => l.startsWith('N_END'));
+    expect(lines.indexOf('VO_NELL_04')).toBeGreaterThanOrEqual(0);
+    expect(lines.indexOf('VO_NELL_04')).toBeLessThan(card);
+    expect(heard(false)).not.toContain('VO_NELL_04');
+  });
+  it('is answered after three of the endings, if the relay is on', () => {
+    const waits = (id: EndingId, relayOn: boolean) => {
+      const t = atChoice({ relayOn, rookFreed: true });
+      t.playOut(id);
+      return t.game.epilogueWaits;
+    };
+    expect(ENDING_ORDER.filter((id) => waits(id, true))).toEqual(['calling', 'trade', 'both']);
+    expect(ENDING_ORDER.filter((id) => waits(id, false))).toEqual([]);
+  });
+  it('plays the epilogue once and then lets go', () => {
+    const { game, lines, step, playOut } = atChoice({ relayOn: true });
+    let over = 0;
+    game.hooks.epilogueEnded = () => over++;
+    playOut('calling');
+    game.startEpilogue();
+    expect(game.mode).toBe('epilogue');
+    for (let t = 0; t < 25; t += LOOP.step) step();
+    expect(lines.at(-1)).toBe('VO_ANSWER_01');
+    expect(over).toBe(1);
+    expect(game.epilogueWaits).toBe(false);
+    expect(game.save.endingsSeen).toEqual(['calling', 'answers']);
   });
 });
 

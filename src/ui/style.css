@@ -588,3 +588,7 @@ kbd {
     min-height: 34px;
   }
 }
+.radio-on {
+  color: #50e2c8;
+  font-style: italic;
+}

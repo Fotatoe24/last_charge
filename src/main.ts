@@ -30,6 +30,7 @@ const controls = new Controls();
 const debugging = new URLSearchParams(location.search).has('debug');
 const hooks: GameHooks = {
   ended: (ending) => screens.showEnding(ending),
+  epilogueEnded: () => screens.epilogueEnded(),
   choice: (options) => screens.showChoice(options),
   sound: (sound, strength) => audio.play(sound, strength),
   save: debugging ? () => {} : writeSave,
@@ -57,7 +58,7 @@ screens.showMenu();
 
 bindKeyboard(
   controls,
-  () => game.playing || game.mode === 'intro' || game.mode === 'finale',
+  () => game.playing || game.mode === 'intro' || game.mode === 'finale' || game.mode === 'epilogue',
   () => bindings,
 );
 const pollGamepad = createGamepadPoller(controls);
@@ -102,7 +103,7 @@ startLoop(
     loops.charging = playing && game.charging;
     loops.charge = fraction(kip);
     loops.wind = game.mode === 'menu' ? MENU.wind : windy ? 0.4 + 0.6 * rampAt(world.storm, kip.x) : 0;
-    loops.machines = playing && world.theme === 'dam';
+    loops.machines = (playing && world.theme === 'dam') || game.mode === 'epilogue';
     loops.boosting = playing && kip.boosting;
     loops.speaking = game.voice.speaking;
     audio.setLoops(loops);

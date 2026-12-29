@@ -3,7 +3,18 @@ import type { Sound } from './core/audio';
 import { Controls } from './core/input';
 import { keyLabel, mainKey, withKeys, type RemapAction } from './core/keys';
 import { emptySave, type SaveData } from './core/save';
-import { AUDIO, BATTERY, DRAIN, EFFECTS, FADE_RATE, SIGNAL, STORY, VOICE, MENU } from './core/tuning';
+import {
+  AUDIO,
+  BATTERY,
+  DRAIN,
+  EFFECTS,
+  EPILOGUE,
+  FADE_RATE,
+  SIGNAL,
+  STORY,
+  VOICE,
+  MENU,
+} from './core/tuning';
 import { SILENT_BACKEND, VoicePlayer, type VoiceBackend } from './core/voice';
 import { createKip, updateKip, type Kip, type KipEvents, type KipRules, updateBlink } from './entities/kip';
 import { type Obj } from './entities/objects';
@@ -21,14 +32,15 @@ import {
   type Visit,
 } from './modes/story';
 import { skipFinale, startFinale, updateFinale, type Finale } from './modes/finale';
-import { availableEndings, choiceLine, type EndingId } from './story/endings';
+import { availableEndings, choiceLines, EPILOGUE_SEEN, hasEpilogue, type EndingId } from './story/endings';
 import type { TaskId } from './story/dialogue';
 import { INTRO_CARDS } from './story/voice';
 import { fraction } from './systems/battery';
 import { Effects } from './systems/effects';
 import type { World } from './world/world';
 
-export type Mode = 'menu' | 'intro' | 'story' | 'endless' | 'paused' | 'ended' | 'choice' | 'finale';
+export type Mode =
+  'menu' | 'intro' | 'story' | 'endless' | 'paused' | 'ended' | 'choice' | 'finale' | 'epilogue';
 
 export interface Ending {
   kind: 'shutdown' | 'run' | 'finale';
@@ -43,6 +55,8 @@ export interface GameHooks {
   choice?(options: readonly EndingId[]): void;
   sound?(sound: Sound, strength: number): void;
   save?(save: SaveData): void;
+  /** The epilogue is over. */
+  epilogueEnded?(): void;
   /** What to call the key or button of an action. The keyboard's if left out. */
   keyName?(action: RemapAction): string;
 }
@@ -80,6 +94,7 @@ export class Game {
   scanning = false;
   vesper: Vesper | null = null; // only while it can be played
   finale: Finale | null = null; // the ending being shown
+  private epilogue = { t: 0, quiet: 0 };
   charging = false; // standing at a working charger
   readonly fx = new Effects();
   private beepT = 0;
@@ -235,7 +250,7 @@ export class Game {
     this.persist();
     this.mode = 'choice';
     this.voice.stop();
-    this.voice.say(choiceLine(this.save));
+    choiceLines(this.save).forEach((line) => this.voice.say(line));
     this.hooks.choice?.(options);
   }
   /** Back to the radio room without an answer. */
@@ -249,6 +264,43 @@ export class Game {
     this.controls.endStep();
     startFinale(this, id);
   }
+  /** True on the credits of an ending after which someone answers. */
+  get epilogueWaits(): boolean {
+    return this.mode === 'ended' && !!this.finale && hasEpilogue(this.finale.id, this.save);
+  }
+  /** A black screen, the hum of the radio room, the call. And then a reply. */
+  startEpilogue(): void {
+    if (!this.epilogueWaits) return;
+    this.controls.endStep();
+    this.voice.stop();
+    this.voice.preload('VO_ANSWER_01');
+    this.epilogue = { t: 0, quiet: 0 };
+    this.mode = 'epilogue';
+  }
+  endEpilogue(): void {
+    if (this.mode !== 'epilogue') return;
+    this.voice.stop();
+    this.controls.endStep();
+    this.mode = 'ended';
+    this.finale = null;
+    this.hooks.epilogueEnded?.();
+  }
+  private updateEpilogue(dt: number): void {
+    const e = this.epilogue;
+    const before = e.t;
+    e.t += dt;
+    const at = (moment: number) => before < moment && e.t >= moment;
+    if (at(EPILOGUE.ping)) this.emit('ping');
+    if (at(EPILOGUE.answer)) {
+      this.voice.say('VO_ANSWER_01');
+      const { endingsSeen } = this.save;
+      if (!endingsSeen.includes(EPILOGUE_SEEN)) endingsSeen.push(EPILOGUE_SEEN);
+      this.persist();
+    }
+    if (e.t < EPILOGUE.answer || this.voice.speaking) return;
+    e.quiet += dt;
+    if (e.quiet >= EPILOGUE.end) this.endEpilogue();
+  }
   skipFinale(): void {
     if (this.mode === 'finale') skipFinale(this, this.finale!);
   }
@@ -258,6 +310,7 @@ export class Game {
     this.time += dt;
     this.voice.update(dt);
     if (this.mode === 'intro') return this.updateIntro(dt);
+    if (this.mode === 'epilogue') return this.updateEpilogue(dt);
     if (this.mode === 'choice') return this.controls.endStep();
     // A message that arrives while a story line is on screen waits for its turn.
     if (this.msg.t > 0 && !this.voice.showsStoryLine) this.msg.t -= dt;

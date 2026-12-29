@@ -27,7 +27,7 @@ export function isBlackout({ save, visit, mode }: Game): boolean {
 /** Wary of a scavenger first, then a friend who heard every log, otherwise a stranger. */
 export function greetingFor({ flags }: SaveData): VoiceId {
   if (flags.salvageCount >= 3) return 'VO_VESPER_GREET_WARY';
-  // The seventh log only plays during this conversation, so it cannot be asked for here.
+  // The tenth log only plays during this conversation, so it cannot be asked for here.
   const before = COUNTED_LOGS.filter((id) => id !== 'VO_ARCEO_03');
   return before.every((id) => flags.logsHeard.includes(id))
     ? 'VO_VESPER_GREET_FRIEND'
@@ -44,11 +44,14 @@ export interface Talk {
 }
 
 function startTalk(game: Game, vesper: Obj): void {
+  const { pipCarried, relayOn } = game.save.flags;
   const lines: VoiceId[] = [
     greetingFor(game.save),
     'VO_VESPER_THANKS',
     'VO_VESPER_ORDER',
     'VO_ARCEO_03',
+    ...(pipCarried ? (['VO_VESPER_PIP'] as const) : []),
+    ...(relayOn ? (['VO_VESPER_RELAY'] as const) : []),
     'VO_VESPER_SEEDS',
     'VO_VESPER_STORM',
   ];

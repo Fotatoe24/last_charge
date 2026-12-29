@@ -18,6 +18,7 @@ type Shape =
         | 'rook'
         | 'anchor'
         | 'relay'
+        | 'roof'
         | 'recorder'
         | 'pip';
     }
@@ -86,7 +87,7 @@ function shapeOf(level: Level, m: Marker): Shape {
     case 'D':
       return { kind: 'spark' };
     case 'M':
-      return { kind: level.id === 'relay' ? 'anchor' : 'rook' };
+      return { kind: level.id === 'relay' ? 'anchor' : level.id.startsWith('hall') ? 'roof' : 'rook' };
     case 'B':
       return { kind: 'relay' };
     case 'O':
