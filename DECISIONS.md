@@ -260,3 +260,16 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **`truthFound`** needs the manifest read and the dish turned true. It adds the _Aurora_'s own voice to the epilogue. That was planned for M19 without a place, and fits here because the flag would otherwise do nothing.
 - **The basement counts the shells** at the top of the screen as Kip walks past. After 214 his task gets a question mark, and keeps it.
 - **The wheel after a trip:** _yes_ and _heart_ get `VO_VESPER_TALK_03` and `_04` the first time. Other answers are described in the message box, now as understood.
+
+## M19, second part
+
+- **The generator needs only the three parts** from the trips. The fuses are gone, and the places where they lay now hold battery cells, which are optional.
+- **All three parts weigh on Kip in the hall**, but only half as much as the heaviest load. A full load would make some of its gaps too wide.
+- **Rook knocks after the second part**, if Kip freed it in the metro. A Rook that was stripped or left never comes. Its question must be answered before Kip leaves for the hall, because the final choice depends on it.
+- **Taking the battery** sets `tookDelivery`, which opens _Both wake_ without the dam. It does not count as salvage, since Kip stripped nobody. Kip's log then reads `COST OF SIGNAL: 215 UNITS.`
+- **Refusing it** ends Rook's collection for good. Rook carries the battery back to where it found it.
+- **If Kip took his crew's tags**, the battery is one of theirs, and the question says so.
+- **Vesper falters** when Kip comes back with the last part. He shares 5% again, and the storm breaks at the end of that talk with `VO_VESPER_STORM` (decision 2). Saves that had already told Vesper about all three trips get the storm at the hall door, as before.
+- **The station's display** tells after the hall how far the power goes: one unit, or two.
+- **No new spoken lines.** Everything the voice script does not have is shown as text.
+- **Fixed: blows could shut Kip down.** They are meant to leave him the last 1%, but cold and weight multiplied the drain after that check. The roof, lightning, the claw, cranes, false signals, the Warden and sharing with Vesper all use one safe function now.

@@ -6,6 +6,7 @@ import { DRAIN, KIP, LAST_LIGHT, LOOP, REPLY, STORY, TUNER, VESPER, WARDEN } fro
 import { Game } from '../src/game';
 import { hasClosedGaps, LEVELS } from '../src/levels/areas';
 import { choicesSummary } from '../src/story/dialogue';
+import { drainSparing } from '../src/systems/battery';
 import { isAsking, REPLIES } from '../src/systems/talk';
 import { isCovered, SCAN_CYCLE, scannerAt } from '../src/systems/warden';
 import { stationSave } from './bot';
@@ -243,4 +244,13 @@ describe('the reply wheel', () => {
     expect(all).toContain('Spark blinks');
     expect(all).toContain('K2R. K3L. K4T. K5M.');
   });
+});
+
+it('never lets a blow take the last charge, whatever multiplies the drain', () => {
+  const b = { charge: 6, cap: 100, strain: 2.5 };
+  drainSparing(b, 8);
+  expect(b.charge).toBe(1);
+  b.charge = 0.4;
+  drainSparing(b, 8);
+  expect(b.charge).toBe(0.4);
 });

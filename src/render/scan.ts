@@ -18,7 +18,6 @@ const PARTS: Partial<Record<Obj['kind'], readonly [half: number, height: number]
   lock: [0.7, 2],
   lure: [0.8, 5],
   relay: [1, 3],
-  fuse: [0.6, 1.2],
   part: [0.8, 1.3],
   junction: [0.8, 1.6],
   lever: [0.7, 3.6],

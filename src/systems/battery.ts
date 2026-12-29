@@ -9,6 +9,10 @@ export interface Battery {
 export function drain(b: Battery, amount: number): void {
   b.charge = Math.max(0, b.charge - amount * (b.strain ?? 1));
 }
+/** A blow that never takes the last bit, however cold it is or however much Kip carries. */
+export function drainSparing(b: Battery, amount: number): void {
+  b.charge = Math.max(Math.min(1, b.charge), b.charge - amount * (b.strain ?? 1));
+}
 export function charge(b: Battery, amount: number): void {
   b.charge = Math.min(b.cap, b.charge + amount);
 }

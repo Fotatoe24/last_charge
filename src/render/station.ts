@@ -1,6 +1,8 @@
 import { drawSeedling } from './workers';
 import { hasSeedling } from '../systems/workers';
-import { ROOF } from '../core/tuning';
+import { ROOF, ROOK } from '../core/tuning';
+import { isRookWaiting } from '../systems/delivery';
+import { isFaltering } from '../systems/trips';
 import { isHeld } from '../systems/roof';
 import { drawRookBody } from './metro';
 import { STORY } from '../core/tuning';
@@ -220,7 +222,8 @@ export function drawStationObject(v: View, game: Game, o: Obj): void {
       if (game.world.dark || game.vesper) return;
       const on = isPowered(game.save);
       const { talk } = game.visit;
-      drawTransmitter(v, x, g, true);
+      const weak = isFaltering(game.save) && !(talk && hasWarmth(talk));
+      drawTransmitter(v, x, g, !weak);
       const line = lineNow(talk);
       const awake = o.done || game.save.flags.resolved.includes(o.id) || (talk !== null && hasWarmth(talk));
       const face = game.kip.x > o.x ? 1 : -1;
@@ -228,8 +231,8 @@ export function drawStationObject(v: View, game: Game, o: Obj): void {
       drawVesper(v, x + 0.5 * TS, g, {
         face,
         walkT: 0,
-        power: on ? 0.7 : awake ? 0.45 : flicker + 0.5 * game.visit.lastLight,
-        chestOpen: line === 'VO_VESPER_SEEDS' || (line === 'VO_VESPER_STORM' && talk!.lineT < 2),
+        power: on ? 0.7 : weak ? flicker * 0.7 : awake ? 0.45 : flicker + 0.5 * game.visit.lastLight,
+        chestOpen: line === 'VO_VESPER_SEEDS',
       });
       drawWires(ctx, x, g);
       if (game.save.flags.seedling && !hasSeedling(game)) drawSeedling(ctx, x + 1.9 * TS, g);
@@ -242,6 +245,9 @@ export function drawStationObject(v: View, game: Game, o: Obj): void {
       }
       break;
     }
+    case 'delivery':
+      drawDelivery(v, game, o);
+      break;
     case 'warden':
       drawWarden(v, game, o);
       break;
@@ -251,17 +257,8 @@ export function drawStationObject(v: View, game: Game, o: Obj): void {
     case 'roof':
       drawRoof(v, o, isHeld(game));
       break;
-    case 'fuse':
-      if (!o.done) drawFuse(v, o.x + 0.5, o.floor - 0.65);
-      break;
     case 'generator':
-      drawGenerator(
-        v,
-        x,
-        g,
-        isPowered(game.save),
-        game.objs.filter((f) => f.kind === 'fuse' && f.done).length,
-      );
+      drawGenerator(v, x, g, isPowered(game.save));
       break;
     case 'junction':
       rr(ctx, x, g - 1.5 * TS, TS, 1.1 * TS, 5, '#6d7a86', P.out, 3);
@@ -296,6 +293,87 @@ export function drawStationObject(v: View, game: Game, o: Obj): void {
 }
 
 const ROOK_HERE = { stripped: false };
+
+/** The station's outer door, tall enough for machines. Rook stands in it with a battery in its claw. */
+function drawDelivery(v: View, game: Game, o: Obj): void {
+  const { ctx } = v;
+  const x = sx(v, o.x + 0.5);
+  const g = o.floor * TS;
+  const waiting = isRookWaiting(game.save);
+  const leaving = o.done && o.since < ROOK.leaves;
+  const open = waiting || leaving;
+  const left = x - 3.6 * TS;
+  const top = g - 7.4 * TS;
+  rr(ctx, left - 16, top - 16, 7.2 * TS + 32, 7.4 * TS + 16, 6, '#6d7a86', P.out, 4);
+  ctx.fillStyle = open ? '#26323f' : '#8b99a4';
+  ctx.fillRect(left, top, 7.2 * TS, 7.4 * TS);
+  if (!open) {
+    ctx.fillStyle = '#7a8893';
+    for (let y = top + 34; y < g; y += 40) ctx.fillRect(left, y, 7.2 * TS, 5);
+    return;
+  }
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left, top, 7.2 * TS, 7.4 * TS);
+  ctx.clip();
+  // Night and snow outside, blowing in
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  for (let i = 0; i < 34; i++) {
+    const t = v.calm ? 0 : v.time * (260 + (i % 5) * 60);
+    ctx.fillRect(left + wrap(i * 97 - t, 7.2 * TS + 40) - 40, top + ((i * 61) % (7.2 * TS)), 22, 3);
+  }
+  const gone = leaving ? o.since : 0;
+  ctx.save();
+  ctx.translate(x + 0.5 * TS - gone * ROOK.speed * TS, g); // back south
+  drawRookBody(v, ROOK_HERE, 0.75, gone);
+  ctx.restore();
+  ctx.restore();
+  if (!waiting) return;
+  // The battery it holds out
+  const by = g - 1.75 * TS;
+  ctx.strokeStyle = P.out;
+  ctx.lineWidth = 20;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - 1.6 * TS, g - 3 * TS);
+  ctx.lineTo(x - 2.9 * TS, by - 6);
+  ctx.stroke();
+  ctx.strokeStyle = '#8a4b32';
+  ctx.lineWidth = 13;
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+  ctx.save();
+  ctx.shadowColor = P.teal;
+  ctx.shadowBlur = v.calm ? 14 : 14 + Math.sin(v.time * 3) * 5;
+  rr(ctx, x - 3.4 * TS, by, 0.8 * TS, 0.95 * TS, 7, P.pack, P.out, 3);
+  ctx.restore();
+  ctx.fillStyle = P.stripe;
+  ctx.fillRect(x - 3.4 * TS + 4, by + 11, 0.8 * TS - 8, 6);
+  ctx.fillStyle = P.teal;
+  for (let i = 0; i < 2; i++) ctx.fillRect(x - 3.4 * TS + 11, by + 25 + i * 12, 0.8 * TS - 22, 8);
+}
+
+/** The storm has the station: red lamps under the domes, and snow blowing through the broken glass. */
+export function drawStormInside(v: View): void {
+  const { ctx } = v;
+  const pulse = v.calm ? 0.6 : 0.35 + 0.35 * Math.sin(v.time * 2.2);
+  for (let i = Math.floor(v.cam / 13) - 1; i < v.cam / 13 + 3; i++) {
+    const x = sx(v, i * 13 + 13);
+    ctx.save();
+    ctx.shadowColor = P.red;
+    ctx.shadowBlur = 90 * pulse;
+    rr(ctx, x - 20, TS, 40, 15, 4, pulse > 0.25 ? P.red : '#7a3a36', P.out, 3);
+    if (pulse > 0.25) ctx.fill();
+    ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(236,243,248,.5)';
+  for (let i = 0; i < 46; i++) {
+    const depth = 0.5 + (i % 6) / 8;
+    const fx = i * 211 - (v.calm ? 0 : v.time * 640 * depth) - v.cam * TS * depth;
+    const fy = i * 83 + (v.calm ? 0 : v.time * 130 * depth);
+    ctx.fillRect(wrap(fx, W + 60) - 60, wrap(fy, FLOOR), 34 * depth, 3);
+  }
+}
 
 /** The ceiling over the generator: cracked, held up by Rook, or on the floor. */
 function drawRoof(v: View, o: Obj, held: boolean): void {
@@ -361,22 +439,7 @@ function slab(ctx: Ctx, x: number, y: number, w: number, h: number, turn: number
   ctx.restore();
 }
 
-function drawFuse(v: View, tileX: number, tileY: number): void {
-  const { ctx } = v;
-  const x = sx(v, tileX);
-  const y = tileY * TS + (v.calm ? 0 : Math.sin(v.time * 3 + tileX) * 5);
-  ctx.save();
-  ctx.shadowColor = P.amber;
-  ctx.shadowBlur = 18;
-  rr(ctx, x - 10, y - 20, 20, 40, 5, '#e8d2a0', P.out, 3);
-  ctx.restore();
-  rr(ctx, x - 12, y - 24, 24, 10, 3, '#8a909c', P.out, 2);
-  rr(ctx, x - 12, y + 14, 24, 10, 3, '#8a909c', P.out, 2);
-  ctx.fillStyle = P.amber;
-  ctx.fillRect(x - 2, y - 12, 4, 24);
-}
-
-function drawGenerator(v: View, x: number, g: number, on: boolean, fuses: number): void {
+function drawGenerator(v: View, x: number, g: number, on: boolean): void {
   const { ctx } = v;
   const shake = on && !v.calm ? Math.sin(v.time * 50) * 1.2 : 0;
   const left = x - 1.4 * TS + shake;
@@ -393,8 +456,9 @@ function drawGenerator(v: View, x: number, g: number, on: boolean, fuses: number
   ctx.restore();
   for (let i = 0; i < 3; i++) {
     const fx = left + 2 * TS + i * 44;
+    // Three empty bays, until the parts are in
     rr(ctx, fx, g - 2.4 * TS, 32, 56, 4, '#1f2328', P.out, 3);
-    if (i < fuses) rr(ctx, fx + 9, g - 2.3 * TS, 14, 44, 3, on ? P.amber : '#8a7a52');
+    if (on) rr(ctx, fx + 5, g - 2.3 * TS, 22, 44, 3, ['#7f9aa3', '#c9803e', '#59637a'][i], P.out, 2);
   }
   rr(ctx, left + 2 * TS, g - 1.15 * TS, 2.2 * TS, 0.6 * TS, 4, on ? '#2c5a50' : '#20232a', P.out, 3);
   if (on) {

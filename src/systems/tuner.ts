@@ -3,7 +3,7 @@ import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { near, resolve, showPrompt } from '../modes/story';
 import { TEXT } from '../story/dialogue';
-import { drain } from './battery';
+import { drainSparing } from './battery';
 import { isStormy, updateLightning } from './lightning';
 import { dishTuned } from './trips';
 import { findWarden, trickWarden } from './warden';
@@ -100,7 +100,7 @@ export function updateTuning(game: Game, tuning: Tuning, dt: number): void {
   // The beacon notices whoever listens to it for too long.
   tuning.held = 0;
   tuning.dial = TUNER.thrown;
-  drain(kip, Math.min(DRAIN.beacon, Math.max(0, kip.charge - 1)));
+  drainSparing(kip, DRAIN.beacon);
   game.emit('zap');
   game.toast(
     tuning.lock.kind === 'dish'

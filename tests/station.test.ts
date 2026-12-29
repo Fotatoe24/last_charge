@@ -176,13 +176,6 @@ describe('the generator hall', () => {
     expect(game.world.get(90, 9)).toBe('.');
     expect(setup(game.save).game.world.get(90, 9)).toBe('.');
   });
-  it('needs all three fuses', () => {
-    const { game, run, place } = setup(start('hall'));
-    place(at('hall', 'G1'));
-    run(0.1);
-    expect(game.kip.prompt).toBeNull();
-    expect(game.note.text).toContain('three fuses');
-  });
   it('counts as the station on the map', () => {
     expect(mapArea('hall')).toBe('station');
     expect(mapArea('hall_duo')).toBe('station');
@@ -234,13 +227,5 @@ describe('two robots', () => {
     run(4);
     expect(game.vesper!.x).toBeLessThan(84);
     expect(game.vesper!.y + game.vesper!.h).toBeCloseTo(STORY.floorRow, 1);
-  });
-  it('will not swing Kip away from a fuse he still needs', () => {
-    const { game, run, place } = duo();
-    game.vesper!.x = 80;
-    place(81);
-    run(0.1);
-    expect(game.kip.prompt).toBeNull();
-    expect(game.note.text).toContain('still a fuse');
   });
 });

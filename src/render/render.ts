@@ -14,7 +14,7 @@ import { drawFinale } from './finale';
 import { drawEpilogue, drawIntroCard } from './intro';
 import { drawKip } from './kip';
 import { drawEndlessObjects, drawObjects } from './objects';
-import { drawDuoBehind } from './station';
+import { drawDuoBehind, drawStormInside } from './station';
 import { drawFrameCharge, drawStorm } from './relay';
 import { drawSnowfall } from './pass';
 import { drawScan } from './scan';
@@ -101,6 +101,7 @@ export function render(
         ? VESPER.blackout
         : (sunset?.gloom ?? 0) * SUNSET.dark || night;
   if (darkness > 0) drawDarkness(view, game, darkness);
+  if (isBlackout(game)) drawStormInside(view);
   if (game.world.theme === 'metro') drawSearchlight(view, game);
   if (game.world.theme === 'scrapyard') drawYardFront(view, game);
   if (night > 0) drawReflectors(view, game.world, night);

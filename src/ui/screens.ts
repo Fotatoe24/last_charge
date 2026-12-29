@@ -279,6 +279,7 @@ export function createScreens(
       'package104',
       'seedling',
       'truthFound',
+      'crewSpared',
       'partsFound',
     ] as const;
     show(

@@ -5,7 +5,7 @@ import type { Game } from '../game';
 import { holdJob, resolve, showPrompt } from '../modes/story';
 import { TEXT } from '../story/dialogue';
 import type { World } from '../world/world';
-import { drain } from './battery';
+import { drain, drainSparing } from './battery';
 import { repeatPing } from './signal';
 
 export interface Lightning {
@@ -63,7 +63,7 @@ export function updateLightning(game: Game, dt: number): void {
     // It comes down the dish, and knocks the needle off.
     visit.tuning.held = 0;
     visit.tuning.dial = TUNER.thrown;
-    drain(kip, Math.min(DRAIN.jolt, Math.max(0, kip.charge - 1)));
+    drainSparing(kip, DRAIN.jolt);
     game.emit('zap');
     game.toast(TEXT.dish_jolt, 4, 'warn');
     return;

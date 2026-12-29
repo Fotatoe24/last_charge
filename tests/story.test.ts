@@ -32,7 +32,7 @@ describe('logs', () => {
   it('has a summary for both answers of every robot in the levels', () => {
     for (const level of LEVELS.values()) {
       for (const m of level.markers.filter((o) => 'RK'.includes(o.char))) {
-        const act = level.id === 'halden' ? 'carry' : 'strip'; // Pip gives its memory, not its battery
+        const act = { halden: 'carry', station: 'take' }[level.id] ?? 'strip'; // Pip gives its memory, not its battery
         expect(CHOICE_SUMMARY).toHaveProperty([`${level.id}.${m.name}#${act}`]);
         const alt = m.char === 'K' ? 'tags' : 'leave';
         expect(CHOICE_SUMMARY).toHaveProperty([`${level.id}.${m.name}#${alt}`]);

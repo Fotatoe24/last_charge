@@ -23,8 +23,8 @@ type Shape =
         | 'pip';
     }
   | { kind: 'crusher' | 'crane' | 'lock' | 'lure' | 'warden' | 'dock' }
-  | { kind: 'tripDoor' | 'part' | 'dish' }
-  | { kind: 'vesper' | 'fuse' | 'generator' | 'junction' | 'lever' | 'swing' | 'doorPanel' }
+  | { kind: 'tripDoor' | 'part' | 'dish' | 'delivery' }
+  | { kind: 'vesper' | 'generator' | 'junction' | 'lever' | 'swing' | 'doorPanel' }
   | { kind: 'walker'; text: TextId; charged: boolean }
   | { kind: 'worker'; job: Job; text: TextId }
   | { kind: 'upgrade'; upgrade: Upgrade }
@@ -70,10 +70,11 @@ export type Obj = Shape & {
 const TEXT_KINDS = { N: 'note', L: 'log', Z: 'sealed' } as const;
 
 /** Letters that mean something else in these areas. */
-type Machine = 'crusher' | 'crane' | 'lock' | 'lure' | 'warden' | 'dock' | 'tripDoor' | 'part' | 'dish';
+type Machine =
+  'crusher' | 'crane' | 'lock' | 'lure' | 'warden' | 'dock' | 'tripDoor' | 'part' | 'dish' | 'delivery';
 const MACHINES: Partial<Record<string, Partial<Record<string, Machine>>>> = {
   scrapyard: { M: 'crusher', A: 'crane', Q: 'lock', O: 'lure' },
-  station: { M: 'warden', Q: 'lock', J: 'dock', O: 'tripDoor' },
+  station: { M: 'warden', Q: 'lock', J: 'dock', O: 'tripDoor', R: 'delivery' },
   basement: { F: 'part' },
   lighthouse: { F: 'part' },
   antenna: { F: 'part', Q: 'dish' },
@@ -123,8 +124,6 @@ function shapeOf(level: Level, m: Marker): Shape {
       return { kind: level.id.startsWith('hall') ? 'generator' : 'gate' };
     case 'Y':
       return { kind: 'vesper' };
-    case 'F':
-      return { kind: 'fuse' };
     case 'J':
       return { kind: 'junction' };
     case 'I':

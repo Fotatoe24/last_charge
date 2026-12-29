@@ -1,3 +1,5 @@
+import { isBlackout } from './systems/station';
+import { isFaltering } from './systems/trips';
 import './ui/style.css';
 import { GameAudio, type Loops } from './core/audio';
 import { keyBindings, keyLabel, mainKey } from './core/keys';
@@ -102,17 +104,23 @@ startLoop(
     render(ctx, game, options);
     const { playing, world, kip } = game;
     const windy = playing && (world.cold || world.theme === 'pass' || world.theme === 'relay');
-    const gust = playing && kip.wind !== 0 ? 1 : 0;
+    const storm = playing && isBlackout(game);
+    const gust = storm || (playing && kip.wind !== 0) ? 1 : 0;
     loops.charging = playing && game.charging;
     loops.charge = fraction(kip);
     loops.wind =
-      game.mode === 'menu' ? MENU.wind : windy ? 0.4 + 0.6 * Math.max(gust, rampAt(world.storm, kip.x)) : 0;
+      game.mode === 'menu'
+        ? MENU.wind
+        : windy || storm
+          ? 0.4 + 0.6 * Math.max(gust, rampAt(world.storm, kip.x))
+          : 0;
     // In the radio room there is nothing but the transmitter's hum.
     loops.machines =
       (playing && (world.theme === 'dam' || world.theme === 'scrapyard' || game.visit.lastLight > 0)) ||
       game.mode === 'epilogue';
     const { tuning } = game.visit;
-    loops.radio = playing && tuning ? 1 - 0.85 * reception(tuning).clear : 0;
+    const faltering = playing && game.save.area === 'station' && isFaltering(game.save);
+    loops.radio = playing && tuning ? 1 - 0.85 * reception(tuning).clear : faltering ? 0.5 : 0;
     loops.boosting = playing && kip.boosting;
     loops.speaking = game.voice.speaking;
     audio.setLoops(loops);

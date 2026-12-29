@@ -4,7 +4,7 @@ import type { Game } from '../game';
 import { holdJob, near, resolve, showPrompt } from '../modes/story';
 import { TEXT } from '../story/dialogue';
 import { isSolid } from '../world/world';
-import { drain } from './battery';
+import { drainSparing } from './battery';
 import { sayOnce } from './duo';
 
 /** The Warden runs along its rail and looks straight down. `turns` counts how often it set off. */
@@ -72,7 +72,7 @@ export function updateWarden(game: Game, o: Obj, dt: number): void {
   const seen = inside && Math.abs(scannerAt(o, scan.t) - middle) < WARDEN.half;
   if (!seen || isCovered(game, middle, kip.y)) return;
   // Back to the start of the corridor, very politely.
-  drain(kip, Math.min(DRAIN.warden, Math.max(0, kip.charge - 1)));
+  drainSparing(kip, DRAIN.warden);
   kip.x = o.x - WARDEN.rail - WARDEN.quarters;
   kip.y = o.floor - kip.h;
   kip.vx = kip.vy = 0;

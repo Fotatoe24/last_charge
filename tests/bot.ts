@@ -90,11 +90,12 @@ function planHop(game: Game, ledge?: number): Hop | null {
   return best;
 }
 
-/** A fuse the bot has not reached yet, up on a ledge ahead. */
-const fuseAbove = ({ objs, kip }: Game) =>
+/** In the hall the way leads over the ledges, and a battery cell lies on each of them. */
+const cellAbove = ({ objs, kip, save }: Game) =>
+  save.area === 'hall' &&
   objs.find(
     (o) =>
-      o.kind === 'fuse' && !o.done && o.floor < kip.y + kip.h - 1.5 && o.x > kip.x - 1 && o.x < kip.x + 8,
+      o.kind === 'cell' && !o.done && o.floor < kip.y + kip.h - 1.5 && o.x > kip.x - 1 && o.x < kip.x + 8,
   );
 
 /** Waits on safe ground until a strike has just passed before stepping onto metal. */
@@ -187,7 +188,7 @@ export function playStory(options: BotOptions): BotResult {
       k.prompt === 'takePart' ||
       k.prompt === 'tuneDish' ||
       (k.prompt === 'tune' && needsTuning) ||
-      k.prompt === 'insertFuses' ||
+      k.prompt === 'insertParts' ||
       k.prompt === 'callVesper' ||
       k.prompt === 'cableCar' ||
       k.prompt === 'decide';
@@ -207,9 +208,9 @@ export function playStory(options: BotOptions): BotResult {
       stormAhead(game);
 
     if (hop && hopT > 0.2 && k.ground) hop = null;
-    const fuse = fuseAbove(game);
-    if (!hop && k.ground && !wait && fuse) {
-      hop = planHop(game, fuse.floor);
+    const cell = cellAbove(game);
+    if (!hop && k.ground && !wait && cell) {
+      hop = planHop(game, cell.floor);
       hopT = 0;
     }
     if (!hop && k.ground && !wait) {
@@ -299,7 +300,7 @@ function* playDuo(game: Game, controls: Controls): Generator<void> {
   yield* go('vesper', 59);
   yield* go('kip', 61.5);
   yield* fill();
-  // 4. The fuse behind the false wall.
+  // 4. The cell behind the false wall.
   yield* go('kip', 63);
   controls.press('jump');
   if (game.save.upgrades.thruster) {

@@ -3,7 +3,7 @@ import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { TEXT } from '../story/dialogue';
 import { isSolid, type World } from '../world/world';
-import { drain } from './battery';
+import { drainSparing } from './battery';
 
 /** Rook cannot move, but its lamp still searches the tunnel and its claw still collects. */
 export interface Search {
@@ -72,7 +72,7 @@ export function updateSearchlight(game: Game, rook: Obj, dt: number): void {
     const missed = Math.abs(kip.x - claw.x) > SEARCH.grip || sight === null;
     game.emit(missed ? 'land' : 'zap');
     if (missed) return;
-    drain(kip, Math.min(DRAIN.claw, Math.max(0, kip.charge - 1)));
+    drainSparing(kip, DRAIN.claw);
     kip.vx = -SEARCH.throwBack;
     kip.vy = -SEARCH.throwUp;
     kip.ground = false;

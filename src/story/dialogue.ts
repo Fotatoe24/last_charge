@@ -64,6 +64,8 @@ export const KIP_LOGS = {
   sparkBehind: 'SPARK: 3 M BEHIND.',
   shellCount: 'SHELLS COUNTED: 214.',
   signalCost: 'COST OF SIGNAL: 214 UNITS.',
+  signalCostMore: 'COST OF SIGNAL: 215 UNITS.',
+  noMoreUnits: 'COLLECTION: ENDED. BY K1P.',
   aurora: 'SIGNAL 3: FROM THE SOUTH.',
   truth: 'VESSEL AURORA: ARRIVED. PEOPLE: FOUND?',
   keepCalling: 'TASK: KEEP CALLING.',
@@ -93,7 +95,8 @@ export const TEXT = {
   halden_intro:
     'Port Halden. Thousands waited here, under the light of the station. The lanterns are still on.',
   station_intro: 'The research station. Snow up to the windows. Inside, one light is still on.',
-  hall_intro: 'The generator hall. Dark and freezing. Find three fuses and bring the power back.',
+  hall_intro:
+    'The generator hall. Dark and freezing. The generator is at the far end, and Kip has the three parts on his back.',
 
   basement_intro: 'The basement, right under the radio room. No light, and a very long row of shelves.',
   lighthouse_intro:
@@ -259,7 +262,26 @@ export const TEXT = {
     'The generator coil, half as heavy as Kip. Thin ice will not hold him with this. Hop from one thick piece to the next.',
   part_antenna: 'A power breaker, from the foot of the dish. It is heavy: shorter hops, more drain.',
   part_locked: 'The breaker is holding the dish in place. Point the dish true first.',
-  parts_ready: 'Vesper sets the three parts in a row and nods to the north. The generator hall.',
+  parts_ready:
+    'Vesper straps the three parts to Kip’s back, slowly. Then it looks up, at the roof. It has heard something.',
+  falter:
+    'The ping breaks up. It comes once, half, and then not at all. Vesper’s visor is nearly dark. 1% was all it had.',
+  falter_share:
+    'Kip plugs in before it can fall. He shares 5% of his charge. The ping comes back, very thin.',
+  rook_knocks:
+    'Something very heavy knocks on the outer door, past the antenna field. Three times, then it waits.',
+  storm_broke: 'The lights are out. The generator hall is to the north, at the end of the station.',
+  rook_waits: 'Rook is still at the outer door, holding something out. It has come a long way.',
+  delivery_take:
+    'Kip carries it to the radio room himself. It is heavy, and still warm. Somebody was walking north with this.',
+  delivery_take_crew:
+    'Kip carries it to the radio room himself. K2R, K3L, K4T, K5M. They are going to keep the light on once more.',
+  delivery_leave:
+    'Rook looks at the battery for a long time. Then it sets it down in the snow, and a lamp on its chest goes out: OUT ON COLLECTION.',
+  delivery_leave_crew:
+    'Rook looks at the battery for a long time. Then it carries it back south, to the pass, where it found it. A lamp on its chest goes out: OUT ON COLLECTION.',
+  display_one: 'STATION DISPLAY: “Generator running. Stored charge: enough for ONE unit.”',
+  display_two: 'STATION DISPLAY: “Generator running. Stored charge: enough for TWO units.”',
   tell_basement:
     'Kip sets the regulator down. Then he draws a line on the floor, and another. He gets to 214.',
   tell_lighthouse: 'Kip sets the coil down. There is ice on it. Vesper wipes it off with one long finger.',
@@ -296,8 +318,6 @@ export const TEXT = {
   hall_done: 'The generator is running. Vesper is waiting in the radio room.',
   sync_start: '{swap} switches between Kip and Vesper. They share one battery.',
   no_power: 'No power. This charger was fed from the south.',
-  fuses_missing: 'The generator needs three fuses.',
-  fuse_behind: 'Vesper can only swing Kip across once. There is still a fuse on this side.',
   door_sealed: 'Sealed from the control room. No way to call anyone. There is a ledge above it.',
   door_sealed_duo: 'Sealed. There was a lever on the other side of the gap.',
   roof_falls: 'The roof is coming down. Watch the dust, and stay out from under it.',
@@ -349,8 +369,6 @@ export const sealedOpened = `The door gives way. A battery cell: +14% charge. ${
 export const resumed = (pct: number) => `Back online. Battery ${pct}%.`;
 
 export const rebooted = (pct: number) => `SYSTEM REBOOT. Battery ${pct}%.`;
-
-export const fuseFound = (n: number) => `A fuse. ${n} of 3.`;
 
 /** At the hall door, before the storm. */
 export const partsMissing = (n: number) =>
@@ -470,7 +488,22 @@ export const PROMPTS = {
     ],
   },
   decide: { options: [{ key: 'E', text: 'answer Vesper' }] },
-  insertFuses: { options: [{ key: 'E', text: 'put the fuses in' }] },
+  insertParts: { options: [{ key: 'E', text: 'fit the three parts' }] },
+  delivery: {
+    title:
+      'Rook, at the outer door, holding out a battery from the pass. For V-SPR, as it has for nine years.',
+    options: [
+      { key: 'E', text: 'take it to Vesper' },
+      { key: 'Q', text: 'refuse it' },
+    ],
+  },
+  deliveryCrew: {
+    title: 'Rook, at the outer door, holding out a battery. “TOWER 7” is painted on it. It is your crew’s.',
+    options: [
+      { key: 'E', text: 'take it to Vesper' },
+      { key: 'Q', text: 'refuse it' },
+    ],
+  },
   powerLift: { options: [{ key: 'E', text: 'power the lift (−5%)' }] },
   pullLever: { options: [{ key: 'E', text: 'pull the lever' }] },
   swing: { options: [{ key: 'E', text: 'swing Kip across' }] },
@@ -573,6 +606,8 @@ export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'downtown.D1#leave': 'left a drone in its wires',
   'downtown.@1#light': 'lit an empty hospital room for a caretaker',
   'downtown.@1#leave': 'left a caretaker at a dark window',
+  'station.R1#take': 'took Rook’s last delivery to Vesper',
+  'station.R1#leave': 'refused Rook’s last delivery',
   'metro.M1#free': 'freed a scrapyard robot in the metro',
   'metro.M1#strip': 'took a trapped robot’s battery in the metro',
   'highway.@1#take': 'took package 104 along',
@@ -714,6 +749,7 @@ interface SummaryFlags {
   packageDelivered: boolean;
   seedling: boolean;
   truthFound: boolean;
+  tookDelivery: boolean;
 }
 export function choicesSummary(f: SummaryFlags, logs: number): string {
   const robots = f.salvageCount === 1 ? '1 robot' : `${f.salvageCount} robots`;
@@ -737,6 +773,7 @@ export function choicesSummary(f: SummaryFlags, logs: number): string {
     }[f.wardenMethod] ?? []),
     ...(f.packageDelivered ? ['You delivered package 104.'] : []),
     ...(f.seedling ? ['You carried a living seedling.'] : []),
+    ...(f.tookDelivery ? ['You took Rook’s last delivery to Vesper.'] : []),
     ...(f.truthFound ? ['You learned what became of the Aurora.'] : []),
   ].join(' ');
 }

@@ -17,7 +17,8 @@ export interface DebugOptions {
   package104: boolean; // in Kip's hands
   seedling: boolean;
   truthFound: boolean;
-  partsFound: boolean; // the three generator parts, already in the station
+  crewSpared: boolean; // their ID tags, not their batteries
+  partsFound: boolean; // the three generator parts, the last one not yet shown to Vesper
   allLogs: boolean;
 }
 
@@ -43,6 +44,7 @@ export const debugDefaults = (): DebugOptions => ({
   package104: false,
   seedling: false,
   truthFound: false,
+  crewSpared: false,
   partsFound: false,
   allLogs: false,
 });
@@ -64,6 +66,7 @@ export function debugSave(old: SaveData, target: AreaId | 'choice', options: Deb
     package104,
     seedling,
     truthFound,
+    crewSpared,
     partsFound,
     allLogs,
   } = options;
@@ -89,7 +92,7 @@ export function debugSave(old: SaveData, target: AreaId | 'choice', options: Deb
       pipCarried,
       tookDelivery,
       rookState: rookFreed ? 'freed' : 'none',
-      crewState: 'none',
+      crewState: crewSpared ? 'tags' : 'none',
       wardenMethod: !met ? 'none' : upgrades.thruster ? 'sneak' : 'thruster',
       packageDelivered: false,
       seedling,
@@ -100,7 +103,13 @@ export function debugSave(old: SaveData, target: AreaId | 'choice', options: Deb
         ...(package104 ? ['highway.@1#take'] : []),
         ...(met ? ['station.M1#sneak', 'station.Y1'] : []),
         ...(stormed ? ['station.storm'] : []),
-        ...(partsFound && !isTrip(area) ? TRIPS.flatMap((t) => [partId(t), deliveredId(t), toldId(t)]) : []),
+        ...(stormed || (partsFound && !isTrip(area))
+          ? TRIPS.flatMap((t) => [
+              partId(t),
+              deliveredId(t),
+              ...(stormed || t !== 'antenna' ? [toldId(t)] : []),
+            ])
+          : []),
         ...(target === 'choice' ? ['station.power'] : []),
       ],
     },

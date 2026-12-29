@@ -226,6 +226,8 @@ export const ROOK = {
   rise: 1.8, // seconds to get up once it is free
   speed: 2.4,
   gone: 9, // seconds until it has walked off into the dark
+  knocks: 2, // parts in the station when it turns up at the door
+  leaves: 3.4, // seconds until it is out of the station again
 } as const;
 
 /** Rook's searchlight in the metro. Angles are in radians below the horizon. */
@@ -325,6 +327,7 @@ export const TUNER = {
 /** What a generator part does to Kip while he carries it, times how heavy it is. */
 export const LOAD = {
   of: { basement: 0.5, lighthouse: 1, antenna: 0.6 },
+  hall: 0.5, // all three, packed well and strapped on by Vesper
   hop: 0.1, // slower off the ground
   walk: 0.12,
   drain: 0.25,

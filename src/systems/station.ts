@@ -4,7 +4,7 @@ import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { LEVELS } from '../levels/areas';
 import { enterArea, near, resolve, showPrompt } from '../modes/story';
-import { fuseFound, TEXT } from '../story/dialogue';
+import { TEXT } from '../story/dialogue';
 import { COUNTED_LOGS, type VoiceId } from '../story/voice';
 import { drain } from './battery';
 import { DOOR_OPENED, sayOnce, startSwing } from './duo';
@@ -13,7 +13,6 @@ import { lineNow, startMeeting, updateReplies } from './talk';
 const TALKED = 'station.Y1';
 const POWERED = 'station.power';
 export const STORMED = 'station.storm';
-const FUSES = 3;
 
 const has = (save: SaveData, id: string) => save.flags.resolved.includes(id);
 export const isPowered = (save: SaveData): boolean => has(save, POWERED);
@@ -38,14 +37,9 @@ export function greetingFor({ flags }: SaveData): VoiceId {
     : 'VO_VESPER_GREET_STRANGER';
 }
 
-export function countFuses(game: Game): number {
-  return game.objs.filter((o) => o.kind === 'fuse' && o.done).length;
-}
-
 export const STATION_KINDS: ReadonlySet<Obj['kind']> = new Set<Obj['kind']>([
   'vesper',
   'charger',
-  'fuse',
   'generator',
   'junction',
   'lever',
@@ -84,17 +78,6 @@ export function interactStation(game: Game, o: Obj): void {
       }
       break;
 
-    case 'fuse': {
-      const dx = kip.x + kip.w / 2 - (o.x + 0.5);
-      const dy = kip.y + kip.h / 2 - (o.floor - 0.5);
-      if (o.done || Math.abs(dx) >= REACH.cell.x || Math.abs(dy) >= REACH.cell.y) break;
-      o.done = true;
-      game.emit('cell');
-      game.toast(fuseFound(countFuses(game)), 3.5);
-      resolve(game, o);
-      break;
-    }
-
     case 'generator':
       if (isPowered(save)) {
         // Vesper's line first, then back to the radio room.
@@ -102,11 +85,7 @@ export function interactStation(game: Game, o: Obj): void {
         break;
       }
       if (!kipNear(REACH.robot)) break;
-      if (countFuses(game) < FUSES) {
-        once('fuses', TEXT.fuses_missing, 4);
-        break;
-      }
-      showPrompt(game, o, 'insertFuses');
+      showPrompt(game, o, 'insertParts');
       if (!act) break;
       o.done = true;
       save.flags.resolved.push(POWERED);
@@ -146,10 +125,6 @@ export function interactStation(game: Game, o: Obj): void {
       if (Math.abs(kip.x + kip.w / 2 - (o.x + 0.5)) > REACH.swing || kip.y + kip.h < o.floor - 3.2) break;
       if (!vesperNear(REACH.swing)) {
         if (kipNear(REACH.use)) once('swing', TEXT.need_vesper, 5);
-        break;
-      }
-      if (countFuses(game) < FUSES - 1) {
-        once('behind', TEXT.fuse_behind, 5);
         break;
       }
       showPrompt(game, o, 'swing');

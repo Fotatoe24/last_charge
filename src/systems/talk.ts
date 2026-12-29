@@ -1,13 +1,13 @@
-import { EFFECTS, LAST_LIGHT, REACH, REPLY, VESPER, VOICE } from '../core/tuning';
+import { EFFECTS, LAST_LIGHT, REACH, REPLY, ROOK, VESPER, VOICE } from '../core/tuning';
 import type { Kip } from '../entities/kip';
 import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { near, resolve, setTask, showPrompt } from '../modes/story';
 import { TEXT, type TextId } from '../story/dialogue';
 import { type VoiceId } from '../story/voice';
-import { drain } from './battery';
+import { drainSparing } from './battery';
 import { think } from './kiplog';
-import { partsDelivered, toldId, TRIPS, tripToTell, type Trip } from './trips';
+import { isFaltering, partsDelivered, toldId, TRIPS, tripToTell, type Trip } from './trips';
 import { greetingFor, hasStormed, hasTalked, isPowered, STORMED } from './station';
 
 /** The four things Kip can say, in the order of the wheel. */
@@ -41,7 +41,7 @@ export function lineNow(talk: Talk | null): VoiceId | null {
 
 /** True once Kip has shared his charge. */
 export const hasWarmth = ({ steps, next }: Talk): boolean =>
-  steps.slice(0, next).some((s) => 'show' in s && s.show === 'reply_warmth');
+  steps.slice(0, next).some((s) => 'show' in s && (s.show === 'reply_warmth' || s.show === 'falter_share'));
 
 function begin(game: Game, vesper: Obj, steps: TalkStep[], end: () => void): void {
   game.voice.stop();
@@ -84,11 +84,17 @@ export function startMeeting(game: Game, vesper: Obj): void {
 /** Kip shows what he has brought back. Every time, Vesper understands him a little better. */
 function tellSteps(game: Game, trip: Trip): TalkStep[] {
   const last = partsDelivered(game.save) === TRIPS.length && !left(game, trip);
+  const save = game.save;
+  const knocks =
+    save.flags.rookState === 'freed' && partsDelivered(save) === ROOK.knocks && !left(game, trip);
   return [
+    // Its last 1% is gone. It takes some of Kip's to go on talking.
+    ...(last ? [show('falter'), show('falter_share')] : []),
     show(`tell_${trip}`),
     ...(trip === 'basement' ? [say('VO_VESPER_BASEMENT')] : []),
     ASK,
-    ...(last ? [show('parts_ready')] : []),
+    ...(knocks ? [show('rook_knocks')] : []),
+    ...(last ? [show('parts_ready'), say('VO_VESPER_STORM')] : []),
   ];
 }
 /** True if there is another part to show after this one. */
@@ -99,11 +105,13 @@ const left = ({ save }: Game, trip: Trip): boolean =>
 export function updateReplies(game: Game, vesper: Obj): void {
   if (!hasTalked(game.save) || isPowered(game.save) || !near(game, vesper, REACH.vesper)) return;
   const trip = tripToTell(game.save);
+  const last = isFaltering(game.save);
   if (trip) {
     game.voice.preload('VO_VESPER_TALK_03');
     game.voice.preload('VO_VESPER_TALK_04');
     return begin(game, vesper, tellSteps(game, trip), () => {
       game.save.flags.resolved.push(toldId(trip));
+      if (last) stormBroke(game);
       game.persist();
     });
   }
@@ -111,13 +119,19 @@ export function updateReplies(game: Game, vesper: Obj): void {
   if (game.controls.pressed('act')) begin(game, vesper, [ASK], () => {});
 }
 
-/** The storm breaks when Kip has all three parts and heads for the generator hall. True if it did just now. */
+function stormBroke(game: Game): void {
+  const { resolved } = game.save.flags;
+  if (!resolved.includes(STORMED)) resolved.push(STORMED);
+  game.say(TEXT.storm_broke, 7);
+}
+
+/** For saves in which Vesper had already seen all three parts: the storm breaks at the hall door instead. */
 export function breakStorm(game: Game): boolean {
   const vesper = game.objs.find((o) => o.kind === 'vesper');
   if (!vesper || !hasTalked(game.save) || hasStormed(game.save)) return false;
   if (partsDelivered(game.save) < TRIPS.length) return false;
   begin(game, vesper, [say('VO_VESPER_STORM')], () => {
-    game.save.flags.resolved.push(STORMED);
+    stormBroke(game);
     game.persist();
   });
   return true;
@@ -165,8 +179,13 @@ function enterStep(game: Game, step: TalkStep): void {
     game.say(TEXT[step.show], REPLY.showTime);
     if (step.show === 'reply_spark') game.emit('chirpHappy');
     if (step.show === 'crew_signal') game.emit('ping');
-    if (step.show !== 'reply_warmth') return;
-    drain(kip, Math.min(VESPER.share, Math.max(0, kip.charge - 1)));
+    if (step.show === 'rook_knocks') {
+      game.emit('land');
+      game.fx.bump(EFFECTS.shakeLand);
+    }
+    if (step.show === 'falter') game.emit('crackle');
+    if (step.show !== 'reply_warmth' && step.show !== 'falter_share') return;
+    drainSparing(kip, VESPER.share);
     game.emit('charger');
     return;
   }

@@ -1,12 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { Controls, type Action } from '../src/core/input';
 import { parseSave, type SaveData } from '../src/core/save';
-import { DRAIN, GUST, LIGHTNING, LOOP, SHELLS, STORY, THIN_ICE, TUNER } from '../src/core/tuning';
+import {
+  DRAIN,
+  GUST,
+  LIGHTNING,
+  LOAD,
+  LOOP,
+  SHELLS,
+  STORY,
+  THIN_ICE,
+  TUNER,
+  VESPER,
+} from '../src/core/tuning';
 import { Game } from '../src/game';
 import { LEVELS, type AreaId } from '../src/levels/areas';
 import { collectLogs } from '../src/systems/logs';
+import { availableEndings } from '../src/story/endings';
+import { isBlackout } from '../src/systems/station';
 import { isAsking } from '../src/systems/talk';
-import { gustAt, isDelivered, loadOf, partId, partsDelivered, TRIPS, type Trip } from '../src/systems/trips';
+import {
+  gustAt,
+  isDelivered,
+  isFaltering,
+  loadOf,
+  partId,
+  partsDelivered,
+  TRIPS,
+  type Trip,
+} from '../src/systems/trips';
 import { playStory, stationSave } from './bot';
 
 const MET = ['station.M1#sneak', 'station.Y1'];
@@ -119,6 +141,100 @@ describe('Vesper learns to read Kip', () => {
     run(1);
     expect(game.visit.talk).toBeNull();
     expect(game.kip.prompt).toBe('reply');
+  });
+});
+
+describe('the last return', () => {
+  const ALL = TRIPS.flatMap((t) => [partId(t), `station.part.${t}`]);
+  const told = (...trips: Trip[]) => trips.map((t) => `station.told.${t}`);
+  const back = (flags: Partial<SaveData['flags']>) => {
+    const t = setup('station', flags);
+    t.go('station', 'Y1');
+    const before = t.game.kip.charge;
+    for (let i = 0; i < 400 && t.game.visit.talk; i++) {
+      t.run(0.25);
+      if (isAsking(t.game.visit.talk)) t.tap('act');
+    }
+    return { ...t, spent: before - t.game.kip.charge };
+  };
+  it('finds Vesper failing, takes 5% to keep it awake, and then the storm breaks', () => {
+    const save = setup('station', { resolved: [...ALL, ...told('basement', 'lighthouse')] }).game.save;
+    expect(isFaltering(save)).toBe(true);
+    const { game, lines, spent } = back({ resolved: [...ALL, ...told('basement', 'lighthouse')] });
+    expect(spent).toBeGreaterThan(VESPER.share - 0.1);
+    expect(lines.at(-1)).toBe('VO_VESPER_STORM');
+    expect(isBlackout(game)).toBe(true);
+    expect(isFaltering(game.save)).toBe(false);
+  });
+  it('does not come before the last part', () => {
+    const { game, spent } = back({ resolved: ['antenna.F1', 'station.part.antenna'] });
+    expect(spent).toBeLessThan(1);
+    expect(isBlackout(game)).toBe(false);
+  });
+});
+
+describe("Rook's delivery", () => {
+  const TWO = ['antenna', 'basement'].flatMap((t) => [`${t}.F1`, `station.part.${t}`, `station.told.${t}`]);
+  const door = (flags: Partial<SaveData['flags']>) => {
+    const t = setup('station', { rookState: 'freed', resolved: TWO, ...flags });
+    t.go('station', 'R1');
+    return t;
+  };
+  it('comes with the second part, and only from a Rook that was freed', () => {
+    expect(door({}).game.kip.prompt).toBe('delivery');
+    expect(door({}).lines).toContain('VO_ROOK_DELIVERY');
+    expect(door({ crewState: 'tags' }).game.kip.prompt).toBe('deliveryCrew');
+    expect(door({ rookState: 'stripped' }).game.kip.prompt).toBeNull();
+    expect(door({ resolved: TWO.slice(0, 3) }).game.kip.prompt).toBeNull();
+  });
+  it.each([
+    ['act', true, 'take'],
+    ['alt', false, 'leave'],
+  ] as const)('is settled for good by %s', (key, took, answer) => {
+    const t = door({});
+    t.tap(key);
+    expect(t.game.save.flags.tookDelivery).toBe(took);
+    expect(t.game.save.flags.resolved).toContain(`station.R1#${answer}`);
+    expect(availableEndings(t.game.save).includes('both')).toBe(took);
+    expect(availableEndings(t.game.save)).toContain('trade');
+    t.game.continueStory();
+    t.go('station', 'R1');
+    expect(t.game.kip.prompt).toBeNull();
+  });
+  it('needs an answer before Kip leaves for the hall', () => {
+    const leave = (extra: string[]) => {
+      const t = setup('station', {
+        rookState: 'freed',
+        resolved: [...TWO, 'station.storm', ...extra],
+      });
+      t.place(at('station', 'E1').x - 1);
+      t.game.note.t = 0;
+      t.controls.press('right');
+      t.run(1);
+      return t.game;
+    };
+    expect(leave([]).save.area).toBe('station');
+    expect(leave(['station.R1#leave']).save.area).toBe('hall');
+  });
+});
+
+describe('the generator hall', () => {
+  it('is a crossing with all three parts on his back', () => {
+    const { game, go, tap } = setup('hall');
+    expect(loadOf(game.save)).toBe(LOAD.hall);
+    go('hall', 'G1');
+    expect(game.kip.prompt).toBe('insertParts');
+    tap('act');
+    expect(loadOf(game.save)).toBe(0);
+  });
+  it.each([
+    [false, 'ONE'],
+    [true, 'TWO'],
+  ])('shows on the display how far its power goes (dam %s)', (damFixed, units) => {
+    const { game, go, tap } = setup('station', { damFixed, resolved: ['station.storm', 'station.power'] });
+    go('station', 'L2');
+    tap('act');
+    expect(game.msg.text).toContain(units);
   });
 });
 

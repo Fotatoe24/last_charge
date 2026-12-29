@@ -30,7 +30,17 @@ export const tripToTell = (save: SaveData): Trip | undefined =>
 
 /** 0 to 1: how heavy the part in Kip's arms is. */
 export const loadOf = (save: SaveData): number =>
+  save.area.startsWith('hall') && !isPowered(save) ? LOAD.hall : tripLoad(save);
+const tripLoad = (save: SaveData): number =>
   Math.max(0, ...TRIPS.map((t) => (has(save, partId(t)) && !isDelivered(save, t) ? LOAD.of[t] : 0)));
+
+/** The last part is here, and Vesper has nothing left. True until Kip has shared a little more with it. */
+export const isFaltering = (save: SaveData): boolean => {
+  const trip = tripToTell(save);
+  return (
+    !!trip && partsDelivered(save) === TRIPS.length && TRIPS.every((t) => t === trip || has(save, toldId(t)))
+  );
+};
 
 /** Coming home, Kip sets down what he carries. */
 export function deliverParts({ flags }: SaveData): void {

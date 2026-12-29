@@ -3,7 +3,7 @@ import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { near, resolve, showPrompt } from '../modes/story';
 import { TEXT } from '../story/dialogue';
-import { drain } from './battery';
+import { drainSparing } from './battery';
 import { think } from './kiplog';
 
 // The yard runs on old timers: where everything is depends only on the time.
@@ -70,7 +70,7 @@ export function updateCrane(game: Game, o: Obj): void {
   if (!magnet.on || kip.dead || Math.abs(kip.x + kip.w / 2 - magnet.x) > CRANE.reach) return;
   visit.lift = { t: 0, crane: o, from: { x: kip.x, y: kip.y } };
   game.scanning = false;
-  drain(kip, Math.min(DRAIN.crane, Math.max(0, kip.charge - 1)));
+  drainSparing(kip, DRAIN.crane);
   game.emit('magnet');
   game.toast(TEXT.crane_hit, 4, 'warn');
 }
@@ -102,7 +102,7 @@ export function updateLure(game: Game, o: Obj, dt: number): void {
   showPrompt(game, o, 'lure');
   if (controls.pressed('act')) {
     o.done = true;
-    drain(kip, Math.min(DRAIN.lure, Math.max(0, kip.charge - 1)));
+    drainSparing(kip, DRAIN.lure);
     game.emit('zap');
     game.fx.bump(EFFECTS.shakeFall);
     game.say(TEXT.lure_answer, 7);

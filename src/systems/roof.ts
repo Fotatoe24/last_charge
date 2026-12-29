@@ -3,7 +3,7 @@ import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { resolve } from '../modes/story';
 import { TEXT } from '../story/dialogue';
-import { drain } from './battery';
+import { drainSparing } from './battery';
 
 export const isHeld = ({ save }: Game): boolean => save.flags.rookState === 'freed';
 
@@ -33,7 +33,7 @@ export function updateRoof(game: Game, o: Obj, dt: number): void {
     game.fx.puff(middle, o.floor, 1);
     const off = kip.x + kip.w / 2 - middle;
     if (Math.abs(off) > ROOF.reach || kip.y + kip.h < o.floor - 3) continue;
-    drain(kip, Math.min(ROOF.hit, Math.max(0, kip.charge - 1)));
+    drainSparing(kip, ROOF.hit);
     kip.vx = off < 0 ? -KNOCK : KNOCK;
     game.emit('zap');
     game.toast(TEXT.roof_hit, 3, 'warn');

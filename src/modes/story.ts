@@ -1,4 +1,4 @@
-import { newStorySave } from '../core/save';
+import { newStorySave, type SaveData } from '../core/save';
 import { BATTERY, DRAIN, EFFECTS, KIP_LOG, REACH, STORY, VIEW, VOICE } from '../core/tuning';
 import { createKip } from '../entities/kip';
 import { spawnObjects, type Obj } from '../entities/objects';
@@ -70,7 +70,14 @@ import { updateLock, updateTuning, type Tuning } from '../systems/tuner';
 import { updateScanner, type HiddenRoom } from '../systems/scanner';
 import { updateWater } from '../systems/water';
 import { isDoorOpen, placeVesper, updateDuo } from '../systems/duo';
-import { canEnterHall, hasTalked, interactStation, STATION_KINDS, isPowered } from '../systems/station';
+import {
+  canEnterHall,
+  hasStormed,
+  hasTalked,
+  interactStation,
+  STATION_KINDS,
+  isPowered,
+} from '../systems/station';
 import { breakStorm, updateLastLight, updateTalk, type Talk } from '../systems/talk';
 import { isLockdownOver, newScan, updateDock, updateWarden, type Scan } from '../systems/warden';
 import {
@@ -88,6 +95,7 @@ import {
   weighTruth,
   type Ice,
 } from '../systems/trips';
+import { isRookWaiting, updateDelivery } from '../systems/delivery';
 import { makeDeco } from '../world/deco';
 import { isSolid, OUTDOOR, rampAt } from '../world/world';
 
@@ -481,7 +489,7 @@ function interact(game: Game, o: Obj, dt: number): void {
         showPrompt(game, o, 'read');
         if (act) {
           game.emit('read');
-          game.say(TEXT[o.text], 6);
+          game.say(TEXT[o.look === 'display' ? displayText(save) : o.text], 6);
           resolve(game, o);
           weighTruth(game);
         }
@@ -490,6 +498,10 @@ function interact(game: Game, o: Obj, dt: number): void {
 
     case 'tripDoor':
       updateTripDoor(game, o);
+      break;
+
+    case 'delivery':
+      updateDelivery(game, o, dt);
       break;
 
     case 'part':
@@ -722,6 +734,13 @@ function interact(game: Game, o: Obj, dt: number): void {
         goHome(game);
         break;
       }
+      if (o.style === 'hall' && hasStormed(save) && isRookWaiting(save)) {
+        // The offer is for tonight only, so it does not end without an answer.
+        if (game.note.t <= 0) game.toast(TEXT.rook_waits, 4);
+        kip.x = edge - kip.w;
+        kip.vx = 0;
+        break;
+      }
       if (o.style === 'hall' && !canEnterHall(save)) {
         kip.x = edge - kip.w;
         kip.vx = 0;
@@ -742,6 +761,12 @@ function interact(game: Game, o: Obj, dt: number): void {
       break;
     }
   }
+}
+
+/** Once the generator runs again, the display shows how far its power will go. */
+function displayText(save: SaveData): TextId {
+  if (!isPowered(save)) return 'station_display';
+  return save.flags.damFixed || save.flags.tookDelivery ? 'display_two' : 'display_one';
 }
 
 interface UpgradeInfo {
