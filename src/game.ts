@@ -38,6 +38,7 @@ import { availableEndings, choiceLines, EPILOGUE_SEEN, hasEpilogue, type EndingI
 import type { TaskId } from './story/dialogue';
 import { INTRO_CARDS } from './story/voice';
 import { fraction } from './systems/battery';
+import { startle } from './systems/mood';
 import { Effects } from './systems/effects';
 import type { World } from './world/world';
 
@@ -158,6 +159,7 @@ export class Game {
     this.hooks.keyName?.(action) ?? keyLabel(mainKey(this.save.settings.keys, action));
 
   emit(sound: Sound, strength = 1): void {
+    startle(this, sound);
     this.hooks.sound?.(sound, strength);
   }
 
@@ -371,7 +373,7 @@ export class Game {
         visit.tuning !== null ||
         visit.lift !== null ||
         visit.ride !== null;
-      const handsOff = scene || visit.asVesper;
+      const handsOff = scene || visit.asVesper || visit.scouting;
       if (scene) this.kip.wind = 0;
       this.rules.canBoost = this.save.upgrades.thruster;
       this.rules.drain = scene ? NO_DRAIN : DRAIN.story;
@@ -387,7 +389,11 @@ export class Game {
       const look = this.visit.scene ? SIGNAL.lookAhead : 0;
       this.cam = followCamera(
         this.cam,
-        this.visit.asVesper && this.vesper ? this.vesper.x : this.kip.x,
+        this.visit.scouting && this.spark
+          ? this.spark.x
+          : this.visit.asVesper && this.vesper
+            ? this.vesper.x
+            : this.kip.x,
         this.world.width,
         dt,
         look,

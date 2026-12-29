@@ -57,7 +57,7 @@ export const OUTDOOR: ReadonlySet<Theme> = new Set<Theme>([
   'endless',
 ]);
 
-const SOLID = new Set(['#', '=', 'b', 'd', 'c', '^', 'i', '|', ':', 'm', 'k']);
+const SOLID = new Set(['#', '=', 'b', 'd', 'c', '^', 'i', '|', ':', 'm', 'k', 'v', 'n']);
 
 /** 0 before the ramp, 1 after it. */
 export function rampAt(ramp: Ramp | null | undefined, x: number): number {

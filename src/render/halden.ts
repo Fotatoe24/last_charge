@@ -353,3 +353,31 @@ export function drawCableCar(v: View, o: Obj, ride: Ride | null): void {
   ctx.fill();
   ctx.restore();
 }
+
+/** Inside the open container: a dark, dry corner with a paper crown and a card. */
+export function drawBirthday(ctx: Ctx, x: number, g: number): void {
+  ctx.fillStyle = '#2b2d35';
+  ctx.fillRect(x - 5 * TS, g - TS, 4 * TS, TS);
+  ctx.fillRect(x - TS, g - 2 * TS, 5 * TS, 2 * TS);
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  for (let i = 0; i < 8; i++) ctx.fillRect(x - TS + 10 + i * 38, g - 2 * TS, 10, 2 * TS);
+  rr(ctx, x - 14, g - 30, 88, 30, 3, '#8a6a46', P.out, 3);
+  ctx.beginPath();
+  ctx.moveTo(x - 4, g - 32);
+  for (const [dx, dy] of [
+    [-6, -58],
+    [6, -46],
+    [16, -62],
+    [26, -46],
+    [38, -58],
+    [36, -32],
+  ])
+    ctx.lineTo(x + dx, g + dy);
+  ctx.closePath();
+  ctx.fillStyle = '#e0b04a';
+  ctx.fill();
+  ctx.strokeStyle = P.out;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  rr(ctx, x + 44, g - 54, 24, 24, 2, '#e6e2d6', P.out, 2);
+}

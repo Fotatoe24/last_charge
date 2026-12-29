@@ -1,3 +1,4 @@
+import { SCOUT } from './tuning';
 import { newStorySave, type SaveData } from './save';
 import { LEVELS, type AreaId } from '../levels/areas';
 import { deliveredId, isTrip, partId, toldId, TRIPS } from '../systems/trips';
@@ -86,6 +87,7 @@ export function debugSave(old: SaveData, target: AreaId | 'choice', options: Deb
     flags: {
       salvageCount,
       sharedDrone,
+      sparkCharge: SCOUT.units,
       damFixed,
       tookRadio,
       relayOn,

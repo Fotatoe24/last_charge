@@ -13,9 +13,9 @@ The expansion review (December 2026) is not kept here: its fixes are already mer
 
 The GDD says Kip starts at 30% battery capacity. The game starts at capacity 100 with 4% charge, and that stays unless decided otherwise.
 
-## What is built (M0 to M19)
+## What is built (M0 to M20)
 
-Tower (five areas) → downtown → metro → highway → scrapyard → dam → relay hill → pass → Port Halden → station and generator hall. All five endings, the epilogue's first voice, two-robot mode, Spark as a follower, Rook, Pip, Nell's drawings and recorder, Vos's four logs, Endless mode. Since M15: the First Sunset, Kip's own log, his old crew and returned memory in the pass, and the First Green. Since M16: the robots that kept doing their last task, package 104, the seedling, the roll-call board and the two chargers on the night road. Since M17: Rook's searchlight and claw in the metro, and the scrapyard with its crushers, magnet cranes, false signal and radio tuner. Since M18: the Warden, the reply wheel and the Last Light. Since M19: the three trips of Act 4, weight, thin ice, wind, the trail of the *Aurora*, Rook's delivery, and the storm that breaks while Vesper falters.
+Tower (five areas) → downtown → metro → highway → scrapyard → dam → relay hill → pass → Port Halden → station and generator hall. All five endings, the epilogue's first voice, two-robot mode, Spark as a follower, Rook, Pip, Nell's drawings and recorder, Vos's four logs, Endless mode. Since M15: the First Sunset, Kip's own log, his old crew and returned memory in the pass, and the First Green. Since M16: the robots that kept doing their last task, package 104, the seedling, the roll-call board and the two chargers on the night road. Since M17: Rook's searchlight and claw in the metro, and the scrapyard with its crushers, magnet cranes, false signal and radio tuner. Since M18: the Warden, the reply wheel and the Last Light. Since M19: the three trips of Act 4, weight, thin ice, wind, the trail of the *Aurora*, Rook's delivery, and the storm that breaks while Vesper falters. Since M20: Spark's arc, scout mode and the song.
 
 ## What the GDD changes in areas that exist
 
@@ -24,8 +24,8 @@ Tower (five areas) → downtown → metro → highway → scrapyard → dam → 
 | Offices | Cleaner: strip or leave, last task `CLEAN FLOOR 22` | Nothing more |
 | Downtown | Hospital note, the caretaker, Spark, thruster | Nothing more |
 | Metro | Rook, pinned: its searchlight sweeps the tunnel, its claw reaches for Kip, and getting caught drains charge | Nothing more |
-| Highway | Notes, package 104, the janitor, the gardener, car radio, solar panel, night, the two chargers, the second signal | Also Spark's song |
-| Scrapyard | The false signal, magnet cranes, crushers, the radio tuner, two frequency locks, the sorting robot, battery shells stamped `DELIVER: V-SPR` | Also Spark's fear of the cranes. Hidden logs found with the tuner come with Act 4 |
+| Highway | Notes, package 104, the janitor, the gardener, car radio, solar panel, night, the two chargers, the second signal | Spark's sounds and its song built in M20 |
+| Scrapyard | The false signal, magnet cranes, crushers, the radio tuner, two frequency locks, the sorting robot, battery shells stamped `DELIVER: V-SPR` | Spark's fear of the cranes built in M20. Hidden logs found with the tuner come with Act 4 |
 | Dam | Logs, scanner, the gauge robot, gates, Sync link | Also valves, Emergency Overload |
 | Relay hill | Vos's third log behind the booster | The log is marked as an archived transmission from Port Halden |
 | Pass | Walkers (one last instruction: `FOLLOW SIGNAL: NORTH`), heat coil, radio walker, the old crew | Heat becomes a second meter |
@@ -40,12 +40,12 @@ Tower (five areas) → downtown → metro → highway → scrapyard → dam → 
 
 ## New systems
 
-Kip's task log with adaptive lines · Last Tasks robots · radio tuning (built in M17 for the locks and in M18 for the Warden, in M19 for the dish and the hidden logs) · Spark's scout mode · Emergency Overload (never damages parts) · reply wheel (Act 3 built in M18, Act 4 in M19) · weight (built in M19 for the generator parts) · heat · maintenance shelters · mirrors and valves · hard runs.
+Kip's task log with adaptive lines · Last Tasks robots · radio tuning (built in M17 for the locks and in M18 for the Warden, in M19 for the dish and the hidden logs) · Spark's scout mode (built in M20) · Emergency Overload (never damages parts) · reply wheel (Act 3 built in M18, Act 4 in M19) · weight (built in M19 for the generator parts) · heat · maintenance shelters · mirrors and valves · hard runs.
 
 ## Flags
 
 - **In the game:** `salvageCount`, `sharedDrone`, `damFixed`, `tookRadio`, `rookState`, `relayOn`, `pipCarried`, `logsHeard`, `crewState` (`stripped`, `tags`, `none`), `tookDelivery` (set at Rook's delivery since M19, read by the final choice), and the Sync link as an upgrade.
-- **In the game since M16:** `packageDelivered`, `seedling`. **Since M18:** `wardenMethod` (`none`, `sneak`, `trick`, `thruster`, and see question 6). **Since M19:** `truthFound`.
+- **In the game since M16:** `packageDelivered`, `seedling`. **Since M18:** `wardenMethod` (`none`, `sneak`, `trick`, `thruster`, and see question 6). **Since M19:** `truthFound`. **Since M20:** `sparkCharge`.
 
 ## Decided
 
@@ -80,7 +80,7 @@ Essential work first, as the review advises. Each one ends with tests, a build a
 - **M18 · Act 3.** **Done.** The Warden, the station as a hub, the reply wheel, the Last Light.
 - **M19 · Act 4, first part.** **Done.** Lighthouse and ice, antenna field, basement, weight, the Aurora trail, the Aurora's voice in the epilogue.
 - **M19 · Act 4, second part.** **Done.** Rook's delivery, the storm, Vesper faltering, the reworked generator hall (its ways around the thruster exist since M18).
-- **M20 · Spark.** Its arc, scout mode, the song.
+- **M20 · Spark.** **Done.** Its arc, scout mode, the song.
 - **M21 · Emergency Overload and new puzzles.** Overload, mirrors, valves, power routing.
 - **M22 · Shelters, heat and hard runs.** Then a full balance pass, performance and a new Lighthouse check.
 

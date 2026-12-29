@@ -1,4 +1,4 @@
-import { EFFECTS, LAST_LIGHT, LIGHTNING, SUNSET, VESPER } from '../core/tuning';
+import { EFFECTS, LAST_LIGHT, LIGHTNING, SCOUT, SUNSET, VESPER } from '../core/tuning';
 import type { Game } from '../game';
 import { nightness } from '../systems/daylight';
 import { isStormy } from '../systems/lightning';
@@ -20,7 +20,7 @@ import { drawSnowfall } from './pass';
 import { drawScan } from './scan';
 import { drawYardFront } from './scrapyard';
 import { drawSearchlight } from './searchlight';
-import { drawSpark, drawZaps } from './spark';
+import { drawSpark, drawSparkCharge, drawZaps } from './spark';
 import { drawWardenLight } from './warden';
 import { drawCliffBolt, drawCracks, drawGust } from './trips';
 import { drawTitle } from './title';
@@ -114,6 +114,9 @@ export function render(
   if (game.world.theme === 'pass' || game.world.theme === 'halden' || game.world.theme === 'bay')
     drawSnowfall(view, game);
   if (game.scanning) drawScan(view, game);
+  const { spark } = game;
+  if (spark && spark.away <= 0 && (game.visit.scouting || game.save.flags.sparkCharge < SCOUT.units - 0.05))
+    drawSparkCharge(view, spark, game.save.flags.sparkCharge);
   if (memory) {
     // The old day shows through the snow.
     ctx.fillStyle = `rgba(255,186,104,${(0.3 * memoryGlow(memory)).toFixed(3)})`;

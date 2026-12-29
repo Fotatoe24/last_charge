@@ -273,3 +273,15 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **The station's display** tells after the hall how far the power goes: one unit, or two.
 - **No new spoken lines.** Everything the voice script does not have is shown as text.
 - **Fixed: blows could shut Kip down.** They are meant to leave him the last 1%, but cold and weight multiplied the drain after that check. The roof, lightning, the claw, cranes, false signals, the Warden and sharing with Vesper all use one safe function now.
+
+## M20
+
+- **Scout mode** uses the switch key (Tab, LB/RB, ⇄), from the metro on. Kip waits where he stands, and everything that can hurt him still can. In the hall with the Sync link the key belongs to Vesper, so Spark does not scout there.
+- **Flying** needs no new keys: left and right, hold jump to rise, let go to sink slowly. That also works on touch screens.
+- **Spark's 20 units** last 20 seconds. It refills by itself next to Kip, one unit for one unit, but never takes his last 15. When it is empty it comes home. The units are saved, so travelling does not refill them.
+- **What Spark can do:** flip a switch, read notes and wall logs, and bring Kip a battery cell. It goes up to 24 tiles away, and through grates.
+- **Three places are built for it, each with a slower way for Kip:** a switch in the metro slides plates over the six-tile gap (or use the thruster), a switch in the scrapyard stops the crushers for good (or wait for them), and an open container in Port Halden has a small find (or climb over and walk in from the far side).
+- **The Sync link** in the dam is still fetched by sending Spark into the vent, as before.
+- **The arc:** downtown Spark hides behind Kip and chirps at sounds. From the metro on it flies ahead. On the highway it plays back a car alarm, a doorbell and Arceo's voice, and keeps using them as chirps. Arceo's voice is only a hum with the rhythm of a sentence, since the script has no line for it. In the scrapyard it will not scout until Kip has passed the first crane. In the pass it sees the crew's mark before Kip reaches them.
+- **The song** is an original melody in the code. It plays twice at the first night charger Kip uses. The charger works slowly meanwhile, so the battery is full when the song ends. It happens once, and Kip can walk away.
+- **The paper crown** in Port Halden is a new find that the design does not have. It changes nothing.

@@ -6,10 +6,11 @@ import type { EndlessState } from '../modes/endless';
 import { isHidden } from '../modes/story';
 import { LABELS } from '../story/dialogue';
 import { memoryGlow, type Memory } from '../systems/memory';
-import { drawCell, drawDeliveryShop, drawHospitalDoor, drawRoadSign, drawStuckSpark } from './downtown';
+import { drawCell } from './cell';
+import { drawDeliveryShop, drawHospitalDoor, drawRoadSign, drawStuckSpark } from './downtown';
 import { drawGate, drawInspector, drawTurbine, drawVent } from './dam';
 import { drawChalk } from './chalk';
-import { drawCableCar, drawCampSign, drawHome, drawPip, drawTent } from './halden';
+import { drawBirthday, drawCableCar, drawCampSign, drawHome, drawPip, drawTent } from './halden';
 import { drawDepot, drawRobotRow, drawRook, drawShaftExit } from './metro';
 import { drawAnchor, drawBooster, drawRelay, drawWarningSign } from './relay';
 import { drawGasStation, drawHouse, drawRadioCar, drawUtilityRobot } from './highway';
@@ -20,7 +21,7 @@ import { drawOffice, drawShells, drawYardObject, drawYardSign } from './scrapyar
 import { areTripsOpen, isDelivered, tripOf, type Trip } from '../systems/trips';
 import { drawPart, drawStationDish, drawTripDoor } from './trips';
 import { drawDisplay, drawQuarantineSign } from './warden';
-import { drawZaps } from './spark';
+import { drawSwitch, drawZaps } from './spark';
 import { drawPackage, drawPhotoCar, drawRollCall, drawWorker } from './workers';
 import { H, label, P, rr, sx, tileColors, TS, W, type Ctx, type View } from './draw';
 
@@ -55,6 +56,7 @@ export function drawObjects(v: View, game: Game): void {
     }
     if (o.kind === 'cell' && !o.done) drawCell(v, o.x + 0.5, o.floor - 0.8);
     if (o.kind === 'spark') drawStuckSpark(v, o);
+    if (o.kind === 'switch') drawSwitch(ctx, x, g, o.done);
     if (o.kind === 'upgrade') {
       if (o.upgrade === 'booster') drawBooster(v, o);
       else if (o.upgrade === 'tuner') drawOffice(v, o);
@@ -138,6 +140,7 @@ export function drawObjects(v: View, game: Game): void {
     if (o.kind === 'note' && o.look === 'hospital') drawHospitalDoor(ctx, x, g);
     else if (o.kind === 'note' && o.look === 'chalk')
       drawChalk(ctx, x, g, o.text, game.world.outdoor ? tileColors(game.world.theme).fill : null);
+    else if (o.look === 'birthday') drawBirthday(ctx, x, g);
     else if (o.look === 'photos') drawPhotoCar(v, x, g, !o.unpowered);
     else if (o.look === 'rollCall') drawRollCall(ctx, x, g);
     else if (o.look === 'yardSign') drawYardSign(ctx, x, g);

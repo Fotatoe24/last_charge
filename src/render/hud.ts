@@ -5,7 +5,7 @@ import { isGlowing } from '../systems/glow';
 import { isCold } from '../systems/cold';
 import { inDanger } from '../systems/lightning';
 import { drawMagnet } from './metro';
-import { KIP_LOG } from '../core/tuning';
+import { KIP_LOG, SCOUT } from '../core/tuning';
 import { HUD, KIP_LOGS, PROMPTS, subtitle, TASKS, type Prompt } from '../story/dialogue';
 import { bestFor } from '../modes/endless';
 import { blinkedOff, fraction, level, type Level } from '../systems/battery';
@@ -400,10 +400,18 @@ const EDGE = '#4a5060';
 const keyOf = (v: View, key: string) => (key === 'Q' ? v.alt : v.act);
 
 /** A bubble above Kip for a single action, or a card above the object for a choice. */
+const box = { x: 0, y: 0, w: SCOUT.size, h: 1 };
+/** Where the bubble hangs over Spark, above its battery. */
+function sparkBox(s: { x: number; y: number }): typeof box {
+  box.x = s.x - box.w / 2;
+  box.y = s.y - 0.55;
+  return box;
+}
+
 function drawPrompt(v: View, game: Game): void {
   const { kip } = game;
-  const { target, asVesper } = game.visit;
-  const actor = asVesper && game.vesper ? game.vesper : kip;
+  const { target, asVesper, scouting } = game.visit;
+  const actor = scouting && game.spark ? sparkBox(game.spark) : asVesper && game.vesper ? game.vesper : kip;
   if (!kip.prompt || !target || !game.inStory) return;
   const { ctx } = v;
   const prompt: Prompt = PROMPTS[kip.prompt];

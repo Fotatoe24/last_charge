@@ -1,4 +1,4 @@
-import { AUDIO, SIGNAL, VOICE } from './tuning';
+import { AUDIO, SIGNAL, SONG, VOICE } from './tuning';
 
 /** One-shot sounds the game can ask for. */
 export type Sound =
@@ -36,7 +36,11 @@ export type Sound =
   | 'beepTrue'
   | 'beepFalse'
   | 'menuMove'
-  | 'menuPick';
+  | 'menuPick'
+  | 'mimicAlarm'
+  | 'mimicBell'
+  | 'mimicVoice'
+  | 'song'; // its strength is the number of the note
 
 /** Sounds that keep going while something is true, set once per frame. */
 export interface Loops {
@@ -300,6 +304,39 @@ export class GameAudio {
         return this.tone({ from: 880, length: 0.16, volume: 0.04 + 0.14 * strength });
       case 'beepFalse':
         return this.tone({ from: 620, length: 0.09, volume: 0.02 + 0.06 * strength, wave: 'square' });
+      // Spark's small speaker: high, thin and a little off
+      case 'mimicAlarm':
+        for (let i = 0; i < 4; i++)
+          this.tone({
+            from: i % 2 ? 1180 : 1480,
+            length: 0.16,
+            volume: 0.045,
+            wave: 'square',
+            delay: i * 0.19,
+          });
+        return;
+      case 'mimicBell':
+        this.tone({ from: 1320, length: 0.4, volume: 0.08 });
+        return this.tone({ from: 1050, length: 0.6, volume: 0.08, delay: 0.42 });
+      case 'mimicVoice':
+        // The rise and fall of a sentence, without the words
+        for (const [i, from] of [520, 610, 560, 690, 580, 470].entries())
+          this.tone({ from, to: from * 0.9, length: 0.13, volume: 0.05, wave: 'sawtooth', delay: i * 0.17 });
+        return;
+      case 'song': {
+        const [semitones, beats] = SONG.notes[strength];
+        const from = SONG.base * 2 ** (semitones / 12);
+        const length = beats * SONG.beat;
+        this.hiss(length, 0.012, 5200); // the old recording
+        this.tone({ from: from * 2, length: length * 0.5, volume: SONG.volume * 0.25 });
+        return this.tone({
+          from,
+          to: from * 0.994,
+          length: length * 1.15,
+          volume: SONG.volume,
+          wave: 'triangle',
+        });
+      }
       case 'reboot':
         return this.tone({ from: 90, to: 360, length: 0.5, volume: 0.13, wave: 'triangle' });
     }

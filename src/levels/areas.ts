@@ -56,7 +56,8 @@ export type Look =
   | 'display'
   | 'rollCall'
   | 'yardSign'
-  | 'shells';
+  | 'shells'
+  | 'birthday';
 
 /** What a Last Tasks robot was doing. `switch` is not a robot, but it stands in the way like one. */
 export type Job = 'caretaker' | 'carrier' | 'janitor' | 'gardener' | 'gauge' | 'guard' | 'sorter' | 'switch';
@@ -186,13 +187,14 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
   halden: {
     texts: {
       N1: 'halden_camp',
+      $1: 'halden_birthday',
       '@1': 'task_guard',
       L1: 'halden_rollcall',
       N2: 'halden_tent',
       N3: 'halden_chalk',
     },
     jobs: { '@1': 'guard' },
-    looks: { N1: 'camp', N2: 'tent', N3: 'chalk', L1: 'rollCall' },
+    looks: { N1: 'camp', N2: 'tent', N3: 'chalk', L1: 'rollCall', $1: 'birthday' },
     recorder: ['VO_NELL_01', 'VO_NELL_02', 'VO_NELL_03'],
     exit: 'cableCar',
   },

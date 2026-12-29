@@ -1,4 +1,4 @@
-import { LIGHT, VESPER } from '../core/tuning';
+import { LIGHT, SCOUT, VESPER } from '../core/tuning';
 import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { isHeld } from '../systems/roof';
@@ -19,6 +19,7 @@ const GLOWS: Partial<Record<Obj['kind'], [up: number, radius: number, strength: 
   lever: [3, 1.2, 0.6],
   doorPanel: [1.4, 1, 0.6],
   upgrade: [1.6, 2, 0.6],
+  switch: [0.5, 1.1, 0.6],
 };
 const SCALE = 0.5; // the overlay is blurry anyway, so half size is enough
 const SPOT = 256;
@@ -72,10 +73,12 @@ export function drawDarkness(v: View, game: Game, amount: number): void {
   layer.globalCompositeOperation = 'destination-out';
 
   const radius =
-    (LIGHT.base + LIGHT.perCharge * fraction(kip) + (game.spark ? LIGHT.spark : 0)) * LIGHT.softEdge;
+    (LIGHT.base + LIGHT.perCharge * fraction(kip) + (game.spark && !game.visit.scouting ? LIGHT.spark : 0)) *
+    LIGHT.softEdge;
   const dim = Math.max(kip.slump, game.visit.lastLight);
   shine(v, kip.x + 0.5, kip.y + 0.6, radius * (1 - 0.6 * dim), 1);
-  if (game.spark && game.spark.away <= 0) shine(v, game.spark.x, game.spark.y, 1.6, 0.9);
+  if (game.spark && game.spark.away <= 0)
+    shine(v, game.spark.x, game.spark.y, game.visit.scouting ? SCOUT.light : 1.6, 0.9);
   const { vesper } = game;
   if (vesper) shine(v, vesper.x + vesper.w / 2, vesper.y + 1.3, VESPER.light, 1);
   for (const o of game.objs) {

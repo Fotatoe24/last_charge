@@ -16,6 +16,7 @@ import { render, type RenderOptions } from './render/render';
 import { fraction } from './systems/battery';
 import { MENU } from './core/tuning';
 import { reception } from './systems/tuner';
+import { canScout } from './systems/scout';
 import { rampAt } from './world/world';
 import { createScreens } from './ui/screens';
 
@@ -95,7 +96,10 @@ startLoop(
   (dt) => game.update(dt),
   () => {
     root.classList.toggle('scanner', game.save.upgrades.scanner);
-    root.classList.toggle('duo', game.vesper !== null || (!!game.finale && canSwap(game.finale)));
+    root.classList.toggle(
+      'duo',
+      game.vesper !== null || canScout(game) || (!!game.finale && canSwap(game.finale)),
+    );
     const { settings } = game.save;
     options.touch = coarse.matches;
     options.calm = settings.reducedMotion || reducedMotion.matches;

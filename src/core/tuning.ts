@@ -438,6 +438,68 @@ export const SPARK = {
   chirpEvery: 4,
   idleChirp: 14,
   excited: 1.2, // seconds the "!" shows
+  ahead: 1.9, // from the metro on it flies in front of Kip
+  aheadAbove: 0.35,
+  hiding: 0.75, // how close behind Kip it stays when it is afraid
+  startle: 0.15, // seconds until it chirps at a sound
+  sings: 1.8,
+  mark: 12, // how far away it sees the crew's paint mark
+  blinks: 1.1, // seconds it looks at the crew, then at Kip
+} as const;
+
+/** Steering Spark. */
+export const SCOUT = {
+  from: 'metro',
+  units: 20, // its whole battery
+  least: 2, // it does not take off with less
+  drain: 1, // per second
+  refill: 5, // per second, taken from Kip
+  reserve: 15, // Kip keeps this much
+  speed: 6.5,
+  rise: 4.5,
+  sink: 0.9,
+  ease: 9, // how quickly it reaches those speeds
+  size: 0.6,
+  top: 0.4, // rows it stays between
+  bottom: 11.4,
+  leash: 24, // tiles from Kip
+  reach: 1,
+  reachUp: 3.4,
+  home: 2.6,
+  light: 2.6,
+  hintAt: 7, // seconds into the metro
+} as const;
+
+/** Where on the highway Spark hears something worth repeating. */
+export const MIMIC = { alarmAt: 26, bellAt: 58, voiceAt: 112 } as const;
+
+/** The children's song: an original melody. Each note is semitones above `base`, and beats. */
+export const SONG = {
+  base: 523.25,
+  beat: 0.34,
+  wait: 2.2, // the charger's own sounds come first
+  pause: 2,
+  volume: 0.1,
+  notes: [
+    [4, 1],
+    [7, 1],
+    [12, 1],
+    [11, 2],
+    [7, 1],
+    [9, 1],
+    [5, 1],
+    [9, 1],
+    [7, 3],
+    [4, 1],
+    [7, 1],
+    [12, 1],
+    [14, 2],
+    [11, 1],
+    [12, 1],
+    [9, 1],
+    [11, 1],
+    [12, 3],
+  ],
 } as const;
 
 export const EFFECTS = {

@@ -22,6 +22,7 @@ export function kipLogEntry({ flags }: SaveData): LogEntry | null {
 
 const KIND_OF: Record<string, LogEntry['kind']> = {
   N: 'note',
+  $: 'note',
   L: 'log',
   Z: 'log',
   W: 'walker',

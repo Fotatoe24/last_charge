@@ -12,6 +12,7 @@ type Shape =
         | 'panel'
         | 'cell'
         | 'spark'
+        | 'switch'
         | 'gate'
         | 'vent'
         | 'radioWalker'
@@ -67,7 +68,7 @@ export type Obj = Shape & {
   pingT: number | null; // seconds since the signal was first heard (panel 14)
 };
 
-const TEXT_KINDS = { N: 'note', L: 'log', Z: 'sealed' } as const;
+const TEXT_KINDS = { N: 'note', L: 'log', Z: 'sealed', $: 'note' } as const;
 
 /** Letters that mean something else in these areas. */
 type Machine =
@@ -101,6 +102,8 @@ function shapeOf(level: Level, m: Marker): Shape {
       return { kind: 'exit', style: meta?.exit ?? 'escape' };
     case '+':
       return { kind: 'cell' };
+    case '*':
+      return { kind: 'switch' };
     case 'D':
       return { kind: 'spark' };
     case 'M':
@@ -147,6 +150,7 @@ function shapeOf(level: Level, m: Marker): Shape {
     }
     case 'N':
     case 'L':
+    case '$':
     case 'Z': {
       const text = meta?.texts?.[m.name];
       if (!text) throw new Error(`Level ${level.id}: no text for ${m.name} in areas.ts`);
@@ -198,7 +202,7 @@ export function spawnObjects(level: Level, resolved: readonly string[], damFixed
     o.left = resolved.includes(`${o.id}#leave`);
     // The plain id of a robot only says that Kip has read or remembered it, not what he chose.
     const used = (entry: string) => (entry === o.id && !ROBOTS.has(o.kind)) || entry.startsWith(`${o.id}#`);
-    o.done = resolved.some(used);
+    o.done = resolved.some(used) || (o.kind === 'crusher' && resolved.includes(`${level.id}.*1`));
     return o;
   });
 }

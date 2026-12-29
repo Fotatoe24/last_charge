@@ -1,5 +1,5 @@
 import { newStorySave, type SaveData } from '../core/save';
-import { BATTERY, DRAIN, EFFECTS, KIP_LOG, REACH, STORY, VIEW, VOICE } from '../core/tuning';
+import { BATTERY, DRAIN, EFFECTS, KIP_LOG, REACH, SCOUT, STORY, VIEW, VOICE } from '../core/tuning';
 import { createKip } from '../entities/kip';
 import { spawnObjects, type Obj } from '../entities/objects';
 import { createSpark, updateSpark } from '../entities/spark';
@@ -67,6 +67,9 @@ import {
   type Lift,
 } from '../systems/scrapyard';
 import { updateLock, updateTuning, type Tuning } from '../systems/tuner';
+import { updateMood, moodOf } from '../systems/mood';
+import { flip, isFlipped, updateScout } from '../systems/scout';
+import { updateSong } from '../systems/song';
 import { updateScanner, type HiddenRoom } from '../systems/scanner';
 import { updateWater } from '../systems/water';
 import { isDoorOpen, placeVesper, updateDuo } from '../systems/duo';
@@ -124,6 +127,8 @@ export interface Visit {
   holdTime: number; // how long E has to be held for the current prompt
   talk: Talk | null; // the conversation in the radio room
   asVesper: boolean; // the player controls Vesper
+  scouting: boolean; // the player controls Spark
+  song: number | null; // seconds into Spark's song
   liftY: number;
   doorX: number; // column of the blast door at floor level, or -1
   swing: { t: number; from: { x: number; y: number } } | null; // Kip is in the air on Vesper's arm
@@ -157,6 +162,8 @@ export const newVisit = (): Visit => ({
   holdTime: STORY.panelHold,
   talk: null,
   asVesper: false,
+  scouting: false,
+  song: null,
   liftY: STORY.floorRow,
   doorX: -1,
   swing: null,
@@ -227,6 +234,7 @@ export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
     get: (x, y) => {
       const c = level.grid[y]?.[x] ?? '#';
       if (c === 'i' && isBroken(game.visit.ice, x)) return '~';
+      if (c === 'n' && !isFlipped(save.flags.resolved, id)) return 'o'; // the plates are still folded in
       return (c === '|' || c === ':') && isDoorOpen(game, c, x, y) ? '.' : c;
     },
   };
@@ -311,14 +319,26 @@ export function resolve(
   game.persist();
 }
 
+/** What still happens to Kip while the player is with Spark. */
+const WHILE_SCOUTING: ReadonlySet<Obj['kind']> = new Set([
+  'charger',
+  'crusher',
+  'crane',
+  'warden',
+  'roof',
+  'rook',
+]);
+
 export function updateStory(game: Game, dt: number): void {
-  const { kip, visit } = game;
+  const { kip, visit, save } = game;
 
   kip.prompt = null;
   visit.target = null;
   kip.cleaning = false;
   kip.symbol = null;
   updateLastLight(game, dt);
+  if (visit.scene || visit.memory || visit.talk || visit.ride || visit.tuning || visit.lift)
+    visit.scouting = false;
   if (visit.scene) return updateSignalScene(game, visit.scene, game.controls, dt);
   if (visit.memory) return updateMemory(game, visit.memory, dt);
   if (visit.talk) return updateTalk(game, visit.talk, dt);
@@ -327,6 +347,8 @@ export function updateStory(game: Game, dt: number): void {
   if (visit.lift) return updateLift(game, visit.lift, dt);
   updateDuo(game, dt);
   if (visit.swing) return;
+  updateScout(game, dt);
+  updateMood(game);
 
   visit.time += dt;
   if (visit.hint && visit.time >= STORY.hintDelay) {
@@ -338,7 +360,11 @@ export function updateStory(game: Game, dt: number): void {
   if (visit.scene) return;
   if (game.spark && visit.time > KIP_LOG.spark && !visit.told.has('spark')) {
     visit.told.add('spark');
-    thinkAgain(game, 'sparkBehind');
+    thinkAgain(game, moodOf(game) === 'ahead' ? 'sparkAhead' : 'sparkBehind');
+  }
+  if (game.spark && save.area === 'metro' && visit.time > SCOUT.hintAt && !visit.told.has('scout')) {
+    visit.told.add('scout');
+    if (!save.flags.resolved.includes('spark.scouted')) game.toast(TEXT.scout_ready, 6);
   }
 
   updateCold(game);
@@ -377,15 +403,16 @@ export function updateStory(game: Game, dt: number): void {
   }
 
   for (const o of game.objs) {
-    if (!visit.asVesper || o.kind === 'charger') interact(game, o, dt);
+    if (visit.scouting ? WHILE_SCOUTING.has(o.kind) : !visit.asVesper || o.kind === 'charger')
+      interact(game, o, dt);
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
-    if (STATION_KINDS.has(o.kind)) interactStation(game, o);
+    if (STATION_KINDS.has(o.kind) && !visit.scouting) interactStation(game, o);
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
     if (visit.scene || visit.memory || visit.talk || visit.swing || visit.ride || visit.tuning || visit.lift)
       return;
   }
 
-  if (game.spark) updateSpark(game, game.spark, dt);
+  if (game.spark && !visit.scouting) updateSpark(game, game.spark, dt);
 
   if (kip.charge <= 0) {
     if (!kip.dead) {
@@ -459,7 +486,7 @@ function interact(game: Game, o: Obj, dt: number): void {
           if (game.task === 'reachCharger') setTask(game, 'climbStairs');
         }
         game.charging = kip.charge < kip.cap - BATTERY.fullMargin;
-        charge(kip, BATTERY.chargerRate * dt);
+        charge(kip, updateSong(game, o, dt) * dt);
         if (arrived) game.voice.say('SYS_CHARGER');
         if (!game.charging && !o.full) game.voice.say('SYS_FULL');
         o.full = !game.charging;
@@ -469,6 +496,7 @@ function interact(game: Game, o: Obj, dt: number): void {
         }
       } else if (o.wasNear) {
         o.wasNear = false;
+        game.visit.song = null;
         game.persist(); // keep the charge gained here
         if (fraction(kip) < BATTERY.leaveWarning) game.toast(leaveWarning(percent(game)), 4.5, 'warn');
       }
@@ -487,12 +515,7 @@ function interact(game: Game, o: Obj, dt: number): void {
         if (o.text === 'yard_shells') think(game, 'shells');
         if (o.text === 'house_note') think(game, 'goneNorth');
         showPrompt(game, o, 'read');
-        if (act) {
-          game.emit('read');
-          game.say(TEXT[o.look === 'display' ? displayText(save) : o.text], 6);
-          resolve(game, o);
-          weighTruth(game);
-        }
+        if (act) readNote(game, o);
       }
       break;
 
@@ -598,7 +621,7 @@ function interact(game: Game, o: Obj, dt: number): void {
 
     case 'rook':
       updateSearchlight(game, o, dt);
-      updateRook(game, o, dt);
+      if (!game.visit.scouting) updateRook(game, o, dt);
       break;
 
     case 'crusher':
@@ -664,6 +687,12 @@ function interact(game: Game, o: Obj, dt: number): void {
         game.emit('chirpHappy');
         game.say(TEXT.vent_go, STORY.fetchTime);
       }
+      break;
+
+    case 'switch':
+      if (o.done || !near(game, o, REACH.use)) break;
+      showPrompt(game, o, 'flip');
+      if (act) flip(game, o);
       break;
 
     case 'spark':
@@ -761,6 +790,13 @@ function interact(game: Game, o: Obj, dt: number): void {
       break;
     }
   }
+}
+
+export function readNote(game: Game, o: Obj & { text: TextId }): void {
+  game.emit('read');
+  game.say(TEXT[o.look === 'display' ? displayText(game.save) : o.text], 6);
+  resolve(game, o);
+  weighTruth(game);
 }
 
 /** Once the generator runs again, the display shows how far its power will go. */

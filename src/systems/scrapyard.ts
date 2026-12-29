@@ -20,6 +20,7 @@ const wrap = (t: number, period: number) => ((t % period) + period) % period;
 export function slabAt(o: Obj, time: number): { bottom: number; warn: boolean; falling: boolean } {
   const { open, warn, slam, down, rise } = CRUSHER;
   const top = o.floor - CRUSHER.height;
+  if (o.done) return { bottom: top, warn: false, falling: false }; // switched off
   const t = wrap(time + o.x * CRUSHER.stagger, open + warn + slam + down + rise);
   if (t < open + warn) return { bottom: top, warn: t > open, falling: false };
   const fall = (t - open - warn) / slam;

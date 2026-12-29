@@ -1,5 +1,5 @@
 import { defaultKeys, type KeyMap } from './keys';
-import { BATTERY } from './tuning';
+import { BATTERY, SCOUT } from './tuning';
 import type { VoiceSettings } from './voice';
 
 const KEY = 'lastcharge.save.v1';
@@ -39,6 +39,7 @@ export interface SaveData {
   flags: {
     salvageCount: number;
     sharedDrone: boolean;
+    sparkCharge: number; // units left in Spark's own battery
     damFixed: boolean;
     tookRadio: boolean;
     relayOn: boolean;
@@ -83,6 +84,7 @@ export function emptySave(): SaveData {
     flags: {
       salvageCount: 0,
       sharedDrone: false,
+      sparkCharge: SCOUT.units,
       damFixed: false,
       tookRadio: false,
       relayOn: false,
@@ -147,6 +149,7 @@ export function parseSave(json: string | null): SaveData {
   if (!(CREW_STATES as readonly string[]).includes(save.flags.crewState)) save.flags.crewState = 'none';
   if (!(WARDEN_METHODS as readonly string[]).includes(save.flags.wardenMethod))
     save.flags.wardenMethod = 'none';
+  save.flags.sparkCharge = Math.max(0, Math.min(SCOUT.units, save.flags.sparkCharge));
   save.flags.logsHeard = save.flags.logsHeard.map((id) => (id === 'f2_arceo' ? 'VO_ARCEO_01' : id)); // old id
   return save;
 }
