@@ -275,6 +275,8 @@ export function createScreens(
       'relayOn',
       'pipCarried',
       'tookDelivery',
+      'package104',
+      'seedling',
     ] as const;
     show(
       SCREENS.debug,

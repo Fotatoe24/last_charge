@@ -10,9 +10,11 @@ export function checkWholeStory(choice: 'act' | 'alt'): void {
   expect(r.areas).toEqual([...AREA_ORDER, hall, 'station']);
   expect(r.minCharge).toBeGreaterThan(0);
   expect(r.game.save.capacity).toBe(choice === 'act' ? 150 : 165);
-  expect(r.game.save.flags.salvageCount).toBe(choice === 'act' ? 7 : 3);
+  expect(r.game.save.flags.salvageCount).toBe(choice === 'act' ? 7 : 4);
   expect(r.game.save.flags.rookState).toBe(choice === 'act' ? 'freed' : 'stripped');
   expect(r.game.save.flags.crewState).toBe(choice === 'act' ? 'stripped' : 'tags');
+  expect(r.game.save.flags.packageDelivered).toBe(choice === 'act');
+  expect(r.game.save.flags.seedling).toBe(choice === 'act');
   expect(r.game.save.flags.relayOn).toBe(choice === 'act');
   expect(r.game.save.flags.pipCarried).toBe(choice === 'act');
   expect(r.game.save.upgrades.syncLink).toBe(choice === 'act');

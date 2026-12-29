@@ -41,7 +41,12 @@ export type Look =
   | 'row'
   | 'sign'
   | 'camp'
-  | 'tent';
+  | 'tent'
+  | 'photos'
+  | 'rollCall';
+
+/** What a Last Tasks robot was doing. `switch` is not a robot, but it stands in the way like one. */
+export type Job = 'caretaker' | 'carrier' | 'janitor' | 'gardener' | 'gauge' | 'guard' | 'switch';
 
 export interface AreaMeta {
   /** Shown a few seconds after the intro on the first visit. */
@@ -60,6 +65,10 @@ export interface AreaMeta {
   hidden?: readonly string[];
   /** Walkers that still hold charge, by marker name. */
   charged?: readonly string[];
+  /** The robots with a last task, by marker name. Their texts say what it was. */
+  jobs?: Record<string, Job>;
+  /** Two lines that share one switch: which markers come alive with each answer. */
+  switched?: { by: string; side: readonly string[]; ahead: readonly string[] };
   /** Chargers that only work with power from the dam, by marker name. */
   damPower?: readonly string[];
   /** How the final exit looks. A fire escape if left out. */
@@ -84,11 +93,12 @@ export interface AreaMeta {
 
 export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
   b1_storage: { hint: 'b1_hint' },
-  f1_offices: { texts: { N1: 'f1_note' } },
+  f1_offices: { texts: { N1: 'f1_note', R1: 'cleaner_task' } },
   f2_break: { voices: { T1: 'VO_ARCEO_01' } },
   f3_server: { texts: { L1: 'f3_tasklog', Z1: 'f3_crew' }, secrets: [{ marker: 'Z1', needs: 'thruster' }] },
   downtown: {
-    texts: { N1: 'hospital_note' },
+    texts: { N1: 'hospital_note', '@1': 'task_caretaker' },
+    jobs: { '@1': 'caretaker' },
     looks: { N1: 'hospital' },
     upgrades: { U1: 'thruster' },
     exit: 'metro',
@@ -102,14 +112,26 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
     exitNeeds: { upgrade: 'arm', text: 'shaft_stuck' },
   },
   highway: {
-    texts: { N1: 'house_note', N2: 'house_drawing', N3: 'highway_chalk' },
+    texts: {
+      N1: 'house_note',
+      '@1': 'task_carrier',
+      N2: 'house_drawing',
+      '@2': 'task_janitor',
+      '@3': 'task_gardener',
+      N3: 'highway_chalk',
+      '@4': 'switch_dead',
+      N4: 'photos',
+    },
+    jobs: { '@1': 'carrier', '@2': 'janitor', '@3': 'gardener', '@4': 'switch' },
+    switched: { by: '@4', side: ['C3', 'N4'], ahead: ['C4'] },
     voices: { T1: 'VO_ARCEO_02' },
-    looks: { N1: 'house', N2: 'drawing', N3: 'chalk', T1: 'radio', C2: 'gasStation' },
+    looks: { N1: 'house', N2: 'drawing', N3: 'chalk', T1: 'radio', C2: 'gasStation', N4: 'photos' },
     upgrades: { U1: 'solar' },
     exit: 'damRoad',
   },
   dam: {
-    texts: { N1: 'dam_note', N2: 'dam_chalk', L1: 'dam_warning' },
+    texts: { N1: 'dam_note', N2: 'dam_chalk', L1: 'dam_warning', '@1': 'task_gauge' },
+    jobs: { '@1': 'gauge' },
     voices: { T1: 'VO_TOMAS_01', T2: 'VO_MAE_01', T3: 'VO_MAE_02', T4: 'VO_SIGNAL_01' },
     looks: { T4: 'signal', N2: 'chalk' },
     upgrades: { U1: 'scanner', U2: 'syncLink' },
@@ -140,8 +162,15 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
     exit: 'haldenRoad',
   },
   halden: {
-    texts: { N1: 'halden_camp', N2: 'halden_tent', N3: 'halden_chalk' },
-    looks: { N1: 'camp', N2: 'tent', N3: 'chalk' },
+    texts: {
+      N1: 'halden_camp',
+      '@1': 'task_guard',
+      L1: 'halden_rollcall',
+      N2: 'halden_tent',
+      N3: 'halden_chalk',
+    },
+    jobs: { '@1': 'guard' },
+    looks: { N1: 'camp', N2: 'tent', N3: 'chalk', L1: 'rollCall' },
     recorder: ['VO_NELL_01', 'VO_NELL_02', 'VO_NELL_03'],
     exit: 'cableCar',
   },

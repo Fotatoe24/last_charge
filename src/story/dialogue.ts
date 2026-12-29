@@ -46,6 +46,8 @@ export const KIP_LOGS = {
   memoryRestored: 'MEMORY: RESTORED.',
   crewStatus: 'CREW STATUS: 0%.',
   crewNames: 'K2R. K3L. K4T. K5M. LOGGED.',
+  packagePending: 'PACKAGE 104: RECIPIENT NOT FOUND.',
+  packageDelivered: 'PACKAGE 104: DELIVERED.',
   crewUsable: '4 UNITS AT 0%. PARTS: USABLE.',
   vesperFound: 'VESPER: FOUND.',
   notAlone: 'K1P: NOT ALONE.',
@@ -111,18 +113,54 @@ export const TEXT = {
 
   relay_sign: 'RELAY STATION 4. “Do NOT climb in a storm.” Under it, in marker: “It is always a storm. H.V.”',
 
-  walker_1: 'Last task: “Deliver medicine. Route: north.”',
-  walker_2: 'Last task: “Find where they went.”',
-  walker_3: 'Last task: “Get help for unit 12.”',
-  walker_4: 'Last task: “Wait here for help. Unit 12.”',
-  walker_5: 'Last task: “Answer the signal. Say: we are coming.”',
-  walker_6: 'Last task: “Almost there.”',
+  walker_1: 'Own job: “Deliver medicine.” Last instruction: FOLLOW SIGNAL: NORTH.',
+  walker_2: 'Own job: “Find where they went.” Last instruction: FOLLOW SIGNAL: NORTH.',
+  walker_3: 'Own job: “Get help for unit 12.” Last instruction: FOLLOW SIGNAL: NORTH.',
+  walker_4: 'Own job: “Wait here for help. Unit 12.” Last instruction: FOLLOW SIGNAL: NORTH.',
+  walker_5: 'Own job: “Answer the signal: we are coming.” Last instruction: FOLLOW SIGNAL: NORTH.',
+  walker_6: 'Own job: none left. It was almost there. Last instruction: FOLLOW SIGNAL: NORTH.',
 
   station_beds: 'Rows of beds, neatly made. A list of names on the wall, all crossed out but one: L. Arceo.',
   station_greenhouse: 'Everything here is dead. The labels still say tomato, basil, sunflower.',
   station_log: 'STATION LOG: “Day 3214. Signal sent. No answer. Will try again in one hour.” V-SPR',
 
+  photos:
+    'A car full of boxes. On the dashboard, photos: a birthday, a beach, a little robot in a paper hat. The last one shows this road, bright with headlights.',
+  halden_rollcall: 'ROLL CALL. Forty names, and every one is ticked. Under them, in large letters: SOUTH.',
+
+  // Robots that kept doing their last task
+  cleaner_task: 'CLEANING UNIT. Last task: “CLEAN FLOOR 22.” Status: WAITING FOR LIFT.',
+  task_caretaker: 'CARETAKER. Last task: “PROTECT PATIENT.” Status: PATIENT NOT IN ROOM.',
+  task_carrier:
+    'MAIL UNIT. Last task: “DELIVER PACKAGE 104.” Delivery status: PENDING. Recipient: NOT FOUND.',
+  task_janitor: 'PARK UNIT. Last task: “CLEAN THE PARK.” Status: ONE CORNER LEFT.',
+  task_gardener: 'GARDEN UNIT. Last task: “WATER PLANTS.” Status: PLANTS REMAINING: 1.',
+  task_gauge:
+    'GAUGE UNIT. Last task: “REPORT LEVELS TO TOMAS.” Day 611: “Levels normal.” “Thanks, pal. T.” Day 612: “Levels normal.” No reply. Day 613: no reply. The roll goes on to day 1,904.',
+  task_guard: 'SECURITY UNIT. Last task: “KEEP CHILDREN SAFE.” Status: CHILDREN NOT PRESENT.',
+
   // Choices
+  ward_light:
+    'A lamp comes on. An empty bed, neatly made, and a card drawn by hand: “Thank you for sitting with me.” −8% charge.',
+  ward_leave: 'You leave it at the window. It goes on watching a dark room.',
+  ward_poor: 'Not enough charge. The lamp would take 8%.',
+  package_take:
+    'PACKAGE 104, for Nell. This is her house. Through a torn corner: a box of new chalks, and a card. “For Nell, 8 today.”',
+  package_leave: 'You leave the package in its hands. It might still find her.',
+  package_give:
+    'You set package 104 down at Pip’s feet. New chalks, for an eighth birthday. Somebody should be holding them when she comes back.',
+  park_sweep:
+    'The last leaves are gone. It looks over the whole park, lowers its broom, and switches itself off.',
+  park_leave: 'You leave it to its corner. Behind you, the broom goes on, very slowly.',
+  park_poor: 'Not enough charge. Helping would take 5%.',
+  garden_help:
+    'Clean water runs again. The gardener looks at its plant, then at you, and digs out the smallest shoot. Keep it warm.',
+  garden_strip: '+15% charge. The watering can drips a little longer.',
+  garden_poor: 'Not enough charge. Mending the water line would take 12%.',
+  switch_side: 'The side road lights up, one lamp after another. The road ahead stays dark.',
+  switch_ahead: 'Far ahead, past the broken road, a charger hums. The side road stays dark.',
+  switch_dead: 'No power. Its line runs to a switch box further back.',
+  too_dark: 'A car, packed to the roof. Too dark to see what is inside.',
   walker_strip: '+15% charge. It was walking to the same light as you.',
   walker_leave: 'You brush the snow off its face and walk on.',
   radio_take: 'The radio clicks into place. The ping is inside Kip now, and it can answer.',
@@ -257,6 +295,43 @@ export const PROMPTS = {
       { key: 'Q', text: 'leave it waiting' },
     ],
   },
+  caretaker: {
+    title:
+      'A caretaker at 0%, one hand on the window. Last task: PROTECT PATIENT. The room behind it is dark.',
+    options: [
+      { key: 'E', text: 'light the room (−8%)' },
+      { key: 'Q', text: 'leave it' },
+    ],
+  },
+  carrier: {
+    title: 'A mail robot at 0%, still holding out a box. DELIVER PACKAGE 104. Status: PENDING.',
+    options: [
+      { key: 'E', text: 'take the package' },
+      { key: 'Q', text: 'leave it' },
+    ],
+  },
+  janitor: {
+    title: 'A park robot at 1%, sweeping. CLEAN THE PARK. Status: one corner left.',
+    options: [
+      { key: 'E', text: 'hold to sweep with it (−5%)', hold: true },
+      { key: 'Q', text: 'leave it' },
+    ],
+  },
+  gardener: {
+    title: 'A garden robot at 1%, watering its last plant with bad water. WATER PLANTS.',
+    options: [
+      { key: 'E', text: 'hold to mend the water line (−12%)', hold: true },
+      { key: 'Q', text: 'take its battery' },
+    ],
+  },
+  switch: {
+    title: 'Two chargers, one dying line. There is only enough for one of them.',
+    options: [
+      { key: 'E', text: 'light the side road' },
+      { key: 'Q', text: 'light the road ahead' },
+    ],
+  },
+  givePackage: { options: [{ key: 'E', text: 'leave package 104 with Pip' }] },
   takeSolar: { options: [{ key: 'E', text: 'take its battery and solar panel' }] },
   takeHeatCoil: { options: [{ key: 'E', text: 'open the supply crate' }] },
   walker: {
@@ -357,8 +432,18 @@ export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'roof.K1#leave': 'left your crew in peace',
   'downtown.D1#share': 'shared your charge with a drone',
   'downtown.D1#leave': 'left a drone in its wires',
+  'downtown.@1#light': 'lit an empty hospital room for a caretaker',
+  'downtown.@1#leave': 'left a caretaker at a dark window',
   'metro.M1#free': 'freed a scrapyard robot in the metro',
   'metro.M1#strip': 'took a trapped robot’s battery in the metro',
+  'highway.@1#take': 'took package 104 along',
+  'highway.@1#leave': 'left package 104 with its robot',
+  'highway.@2#help': 'swept the last corner of a park',
+  'highway.@2#leave': 'left a park robot to its last corner',
+  'highway.@3#help': 'mended a gardener’s water line',
+  'highway.@3#strip': 'stripped the gardener',
+  'highway.@4#side': 'lit the side road',
+  'highway.@4#ahead': 'lit the road ahead',
   'dam.G1#fix': 'sent the dam’s power north',
   'dam.G1#leave': 'left the dam gates jammed',
   'relay.B1#repair': 'switched the relay back on',
@@ -372,6 +457,7 @@ export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'pass.K1#strip': 'stripped your old crew',
   'pass.K1#tags': 'took your crew’s ID tags, and left them their batteries',
   'halden.R1#carry': 'carried Pip’s memory north',
+  'halden.R1#package': 'left package 104 with Pip',
   'halden.R1#leave': 'left Pip waiting at the door',
 };
 
@@ -480,6 +566,8 @@ interface SummaryFlags {
   pipCarried: boolean;
   rookState: string;
   crewState: string;
+  packageDelivered: boolean;
+  seedling: boolean;
 }
 export function choicesSummary(f: SummaryFlags, logs: number): string {
   const robots = f.salvageCount === 1 ? '1 robot' : `${f.salvageCount} robots`;
@@ -496,6 +584,8 @@ export function choicesSummary(f: SummaryFlags, logs: number): string {
     ...({ stripped: ['You stripped your old crew.'], tags: ['You carried your crew’s names.'] }[
       f.crewState
     ] ?? []),
+    ...(f.packageDelivered ? ['You delivered package 104.'] : []),
+    ...(f.seedling ? ['You carried a living seedling.'] : []),
   ].join(' ');
 }
 
@@ -511,6 +601,7 @@ export const LOG_KINDS = {
   log: 'Wall log',
   voice: 'Voice log',
   walker: 'Walker',
+  robot: 'Last task',
   choice: 'Choice',
   kip: 'Kip’s log',
 } as const;

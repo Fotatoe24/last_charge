@@ -6,6 +6,7 @@ import { AREA_META } from '../levels/areas';
 import { enterArea, near, resolve, showPrompt } from '../modes/story';
 import { TEXT } from '../story/dialogue';
 import { drain } from './battery';
+import { deliverPackage } from './workers';
 
 /** Nell's toy recorder: one message per press, in order, then from the start again. */
 export function updateRecorder(game: Game, o: Obj): void {
@@ -28,7 +29,8 @@ export function updateRecorder(game: Game, o: Obj): void {
 
 /** Pip at the container door: carry its memory, or leave it waiting. */
 export function updatePip(game: Game, o: Obj): void {
-  if (o.done || !near(game, o, REACH.robot)) return;
+  if (!near(game, o, REACH.robot)) return;
+  if (o.done) return deliverPackage(game, o);
   showPrompt(game, o, 'pip');
   if (game.controls.pressed('act')) {
     o.done = true;

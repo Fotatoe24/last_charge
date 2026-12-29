@@ -4,7 +4,7 @@ import { THEMES, type Ramp, type Theme } from './world';
 /** Characters that stay in the tile grid. */
 export const TILES = '#=bdc%~^._sw|:-mk';
 /** Characters that become objects and are removed from the grid. */
-export const OBJECTS = 'SCXHENTLRKPZU+DGVWOYFJIAQMB';
+export const OBJECTS = 'SCXHENTLRKPZU+DGVWOYFJIAQMB@';
 const EXITS = 'XHEG'; // a level can also end at a generator
 const FLOATING = '+'; // everything else has to stand on a solid tile
 const SOLID = '#=bdc^mk';

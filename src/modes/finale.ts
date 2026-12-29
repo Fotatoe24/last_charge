@@ -28,6 +28,7 @@ export interface Finale {
   vesperPower: number;
   carried: boolean; // Vesper holds Kip
   seeds: Who | 'none'; // who carries the tray
+  seedling: boolean; // the gardener's, planted beside Vesper's seeds
   plants: number[]; // how far each planter has grown; -1 is dead
   bloom: number; // 0 to 1: the years going by
   rook: number | null; // its power, 0 to 1, when it is in the room
@@ -251,6 +252,7 @@ export function startFinale(game: Game, id: EndingId): void {
     vesperPower: garden ? 1 : 0.3,
     carried: false,
     seeds: 'vesper',
+    seedling: game.save.flags.seedling,
     plants: PLANTERS[garden ? 'garden' : 'radio'].map(() => -1),
     bloom: 0,
     rook: game.save.flags.rookState === 'freed' ? 1 : null,

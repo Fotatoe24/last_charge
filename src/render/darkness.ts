@@ -78,6 +78,8 @@ export function drawDarkness(v: View, game: Game, amount: number): void {
   for (const o of game.objs) {
     if (o.wet || o.unpowered) continue;
     if (o.kind === 'cell' && !o.done) shine(v, o.x + 0.5, o.floor - 0.5, 1.4, 0.9);
+    if (o.look === 'photos') shine(v, o.x + 0.5, o.floor - 1, 3.4, 0.85);
+    if (o.kind === 'worker' && o.job === 'switch') shine(v, o.x + 0.5, o.floor - 1.8, 1.5, 0.7);
     const glow = GLOWS[o.kind];
     if (glow) shine(v, o.x + (o.kind === 'exit' ? 1 : 0.5), o.floor - glow[0], glow[1], glow[2]);
     // Rook's lamp, high enough to show how big it is

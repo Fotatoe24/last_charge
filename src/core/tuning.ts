@@ -61,6 +61,10 @@ export const DRAIN = {
   jack: 25, // freeing Rook, spread over the time it takes
   chip: 0.15, // per second, keeping Pip's memory warm
   cableCar: 5,
+  ward: 8, // lighting the caretaker's room
+  sweep: 5, // the last corner of the park
+  mend: 12, // mending the gardener's water line
+  seedling: 0.15, // per second in the cold, keeping it warm
   gate: 30, // the whole job, spread over the time it takes
   fall: 3,
   story: { idle: 0.2, walk: 1.6 },
@@ -111,6 +115,9 @@ export const STORY = {
   panelDecay: 2,
   gateHold: 10,
   relayHold: 8,
+  sweepHold: 2.5,
+  nearSpawn: 6, // a checkpoint before this column is the start of the area
+  waterHold: 4,
   fetchTime: 3.5, // how long Spark is gone in the vent
   revealTime: 0.35, // how fast a hidden room opens up around Kip
   shutdownDelay: 0.9,

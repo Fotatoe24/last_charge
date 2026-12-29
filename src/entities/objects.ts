@@ -1,4 +1,4 @@
-import { AREA_META, type AreaId, type Look, type Upgrade } from '../levels/areas';
+import { AREA_META, type AreaId, type Job, type Look, type Upgrade } from '../levels/areas';
 import type { TextId } from '../story/dialogue';
 import type { VoiceId } from '../story/voice';
 import type { Level, Marker } from '../world/parser';
@@ -24,6 +24,7 @@ type Shape =
     }
   | { kind: 'vesper' | 'fuse' | 'generator' | 'junction' | 'lever' | 'swing' | 'doorPanel' }
   | { kind: 'walker'; text: TextId; charged: boolean }
+  | { kind: 'worker'; job: Job; text: TextId }
   | { kind: 'upgrade'; upgrade: Upgrade }
   | { kind: 'note' | 'log' | 'sealed'; text: TextId }
   | { kind: 'terminal'; voice: VoiceId }
@@ -97,6 +98,12 @@ function shapeOf(level: Level, m: Marker): Shape {
       if (!text) throw new Error(`Level ${level.id}: no last task for ${m.name} in areas.ts`);
       return { kind: 'walker', text, charged: meta?.charged?.includes(m.name) ?? false };
     }
+    case '@': {
+      const job = meta?.jobs?.[m.name];
+      const text = meta?.texts?.[m.name];
+      if (!job || !text) throw new Error(`Level ${level.id}: no last task for ${m.name} in areas.ts`);
+      return { kind: 'worker', job, text };
+    }
     case 'G':
       return { kind: level.id.startsWith('hall') ? 'generator' : 'gate' };
     case 'Y':
@@ -156,19 +163,27 @@ export function createObject(id: string, shape: Shape, x: number, floor: number)
   };
 }
 
+const ROBOTS: ReadonlySet<Obj['kind']> = new Set(['walker', 'crew', 'cleaner', 'worker']);
+
 /** Creates a level's objects. Ones the player already used come back used. */
 export function spawnObjects(level: Level, resolved: readonly string[], damFixed = false): Obj[] {
+  const switched = AREA_META[level.id as AreaId]?.switched;
+  // Both lines are dead until Kip has chosen one.
+  const lines = switched ? (['side', 'ahead'] as const) : [];
+  const dead = lines.flatMap((line) =>
+    resolved.includes(`${level.id}.${switched!.by}#${line}`) ? [] : switched![line],
+  );
   return level.markers.map((m) => {
     const o = createObject(`${level.id}.${m.name}`, shapeOf(level, m), m.x, m.y + 1);
     o.look = AREA_META[level.id as AreaId]?.looks?.[m.name];
     o.unpowered = !damFixed && !!AREA_META[level.id as AreaId]?.damPower?.includes(m.name);
+    if (dead.includes(m.name)) o.unpowered = true;
     o.hidden = !!AREA_META[level.id as AreaId]?.hidden?.includes(m.name);
     o.wet = level.grid[m.y][m.x] === '~';
     o.stripped = resolved.includes(`${o.id}#strip`);
     o.left = resolved.includes(`${o.id}#leave`);
-    // The plain id of a walker or the crew only says that Kip has read or remembered it, not what he chose.
-    const used = (entry: string) =>
-      (entry === o.id && o.kind !== 'walker' && o.kind !== 'crew') || entry.startsWith(`${o.id}#`);
+    // The plain id of a robot only says that Kip has read or remembered it, not what he chose.
+    const used = (entry: string) => (entry === o.id && !ROBOTS.has(o.kind)) || entry.startsWith(`${o.id}#`);
     o.done = resolved.some(used);
     return o;
   });

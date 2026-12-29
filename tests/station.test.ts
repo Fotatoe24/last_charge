@@ -91,6 +91,12 @@ describe('the new storyline in the station', () => {
       'VO_VESPER_SEEDS',
     ]);
     expect(talk({ relayOn: true })).not.toContain('VO_VESPER_PIP');
+    const line = 'VO_VESPER_SEEDLING';
+    expect(talk({ relayOn: true, seedling: true }).slice(4, 7)).toEqual([
+      'VO_VESPER_RELAY',
+      line,
+      'VO_VESPER_SEEDS',
+    ]);
   });
   it("shows Dr. Vos's sealed terminal only with the signal booster, for free", () => {
     const save = start();

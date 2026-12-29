@@ -17,6 +17,7 @@ import { drawRadio, drawSupplyCrate, drawWalker } from './pass';
 import { drawKip } from './kip';
 import { drawBeds, drawGreenhouse, drawStationObject } from './station';
 import { drawZaps } from './spark';
+import { drawPackage, drawPhotoCar, drawRollCall, drawWorker } from './workers';
 import { H, label, P, rr, sx, tileColors, TS, W, type Ctx, type View } from './draw';
 
 const ROAD_SIGNS: ReadonlySet<string> = new Set([
@@ -62,11 +63,15 @@ export function drawObjects(v: View, game: Game): void {
     if (o.kind === 'rook') drawRook(v, o);
     if (o.kind === 'anchor' && game.save.flags.rookState === 'freed') drawAnchor(v, o, game.visit.lightning);
     if (o.kind === 'recorder') drawHome(v, o);
-    if (o.kind === 'pip') drawPip(ctx, x, g, o.done && !o.left);
+    if (o.kind === 'pip') {
+      drawPip(ctx, x, g, o.done && !o.left);
+      if (game.save.flags.packageDelivered) drawPackage(ctx, x + 1.35 * TS, g);
+    }
     if (o.kind === 'relay') {
       drawRelay(v, o);
       if (o.pingT !== null) drawRings(ctx, x + 0.5 * TS, g - 3 * TS, o.pingT, 150);
     }
+    if (o.kind === 'worker') drawWorker(v, o);
     if (o.kind === 'walker') drawWalker(ctx, x, g, o.x, o.stripped);
     if (o.kind === 'radioWalker') {
       drawWalker(ctx, x, g, 1, false);
@@ -119,6 +124,8 @@ export function drawObjects(v: View, game: Game): void {
     if (o.kind === 'note' && o.look === 'hospital') drawHospitalDoor(ctx, x, g);
     else if (o.kind === 'note' && o.look === 'chalk')
       drawChalk(ctx, x, g, o.text, game.world.outdoor ? tileColors(game.world.theme).fill : null);
+    else if (o.look === 'photos') drawPhotoCar(v, x, g, !o.unpowered);
+    else if (o.look === 'rollCall') drawRollCall(ctx, x, g);
     else if (o.look === 'camp') drawCampSign(ctx, x, g);
     else if (o.look === 'tent') drawTent(ctx, x, g);
     else if (o.look === 'sign') drawWarningSign(ctx, x, g);
@@ -132,7 +139,7 @@ export function drawObjects(v: View, game: Game): void {
       rr(ctx, x + 0.55 * TS, g - 1.4 * TS, 0.3 * TS, 0.25 * TS, 1, '#d6cdb2');
     }
     if (o.look === 'radio') drawRadioCar(v, x, g, o.done);
-    else if (o.kind === 'log' || o.kind === 'terminal') {
+    else if (o.look !== 'rollCall' && (o.kind === 'log' || o.kind === 'terminal')) {
       rr(ctx, x - 0.3 * TS, g - 3.4 * TS, 1.6 * TS, 1.2 * TS, 6, '#4a5060', P.out, 3);
       rr(ctx, x - 0.15 * TS, g - 3.25 * TS, 1.3 * TS, 0.9 * TS, 3, '#141820');
       ctx.fillStyle = o.done ? '#3a3f48' : o.look === 'signal' ? P.amber : P.teal;

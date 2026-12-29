@@ -44,6 +44,8 @@ export interface SaveData {
     rookState: string; // one of ROOK_STATES
     crewState: string; // one of CREW_STATES
     tookDelivery: boolean; // Rook's battery for Vesper (Act 4, not built yet)
+    packageDelivered: boolean; // package 104, left with Pip
+    seedling: boolean; // the gardener's
     kipLog: string[]; // ids of the lines Kip has written about himself
     logsHeard: string[];
     resolved: string[]; // used object ids; choices also record the answer, as in "f1_offices.R1#strip"
@@ -83,6 +85,8 @@ export function emptySave(): SaveData {
       rookState: 'none',
       crewState: 'none',
       tookDelivery: false,
+      packageDelivered: false,
+      seedling: false,
       kipLog: [],
       logsHeard: [],
       resolved: [],

@@ -45,7 +45,7 @@ export interface Talk {
 }
 
 function startTalk(game: Game, vesper: Obj): void {
-  const { pipCarried, relayOn } = game.save.flags;
+  const { pipCarried, relayOn, seedling } = game.save.flags;
   const lines: VoiceId[] = [
     greetingFor(game.save),
     'VO_VESPER_THANKS',
@@ -53,6 +53,7 @@ function startTalk(game: Game, vesper: Obj): void {
     'VO_ARCEO_03',
     ...(pipCarried ? (['VO_VESPER_PIP'] as const) : []),
     ...(relayOn ? (['VO_VESPER_RELAY'] as const) : []),
+    ...(seedling ? (['VO_VESPER_SEEDLING'] as const) : []),
     'VO_VESPER_SEEDS',
     'VO_VESPER_STORM',
   ];

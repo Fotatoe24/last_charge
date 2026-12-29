@@ -13,6 +13,8 @@ export interface DebugOptions {
   relayOn: boolean;
   pipCarried: boolean;
   tookDelivery: boolean;
+  package104: boolean; // in Kip's hands
+  seedling: boolean;
   allLogs: boolean;
 }
 
@@ -34,6 +36,8 @@ export const debugDefaults = (): DebugOptions => ({
   relayOn: false,
   pipCarried: false,
   tookDelivery: false,
+  package104: false,
+  seedling: false,
   allLogs: false,
 });
 
@@ -51,6 +55,8 @@ export function debugSave(old: SaveData, target: AreaId | 'choice', options: Deb
     relayOn,
     pipCarried,
     tookDelivery,
+    package104,
+    seedling,
     allLogs,
   } = options;
   const met = target === 'choice' || area.startsWith('hall');
@@ -75,9 +81,15 @@ export function debugSave(old: SaveData, target: AreaId | 'choice', options: Deb
       tookDelivery,
       rookState: rookFreed ? 'freed' : 'none',
       crewState: 'none',
+      packageDelivered: false,
+      seedling,
       kipLog: [],
       logsHeard: allLogs ? [...COUNTED_LOGS] : [],
-      resolved: [...(met ? ['station.Y1'] : []), ...(target === 'choice' ? ['station.power'] : [])],
+      resolved: [
+        ...(package104 ? ['highway.@1#take'] : []),
+        ...(met ? ['station.Y1'] : []),
+        ...(target === 'choice' ? ['station.power'] : []),
+      ],
     },
   };
 }

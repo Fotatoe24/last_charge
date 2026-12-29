@@ -20,7 +20,14 @@ export function kipLogEntry({ flags }: SaveData): LogEntry | null {
   return lines.length ? { kind: 'kip', title: name, place: name, about: '', text: lines.join('\n') } : null;
 }
 
-const KIND_OF: Record<string, LogEntry['kind']> = { N: 'note', L: 'log', Z: 'log', W: 'walker' };
+const KIND_OF: Record<string, LogEntry['kind']> = {
+  N: 'note',
+  L: 'log',
+  Z: 'log',
+  W: 'walker',
+  R: 'robot',
+  '@': 'robot',
+};
 
 /** Everything the player has read, heard and decided, in the order of the route. */
 export function collectLogs(save: SaveData): LogEntry[] {

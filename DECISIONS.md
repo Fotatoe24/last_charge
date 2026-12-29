@@ -193,7 +193,7 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **The First Sunset** starts when panel 14 is clean and takes 18 seconds, with the player in control. The evening sky fades, nine solar streetlights come on and fail one by one, and then the signal arrives. Walking to the fire escape brings the signal at once, so nobody has to wait and nobody can miss it.
 - **Kip's log** is a short line under the task. Each line is written once per story and kept as one entry in the Logs. Scanned robots and Spark can repeat theirs.
 - **"High salvage" is three robots or more**, the same number that makes Vesper wary.
-- **The old crew** stands on the last ridge of the pass, before the charger there, so that a +60% charge is worth something. The charger moved ten tiles north. Older saves made at it restart at the beginning of the pass.
+- **The old crew** stands on the last ridge of the pass, before the charger there, so that a +60% charge is worth something. The charger moved ten tiles north. Since M16, older saves made at it restart at the nearest charger.
 - **The memory** holds Kip still for 8.6 seconds, costs no charge and can be skipped. It plays once, before the choice.
 - **Older saves** that stripped the crew on the roof keep their salvage count, and meet the crew in the pass as if for the first time.
 - **"Every memory found"** means the task log and the sealed crew log in the server room, and the crew in the pass.
@@ -202,3 +202,15 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **`VO_VESPER_STORM`** still plays right after the talk in the radio room, although the script now puts it at the end of Act 4. It moves when Act 4 is built (M19); until then the generator hall needs a reason.
 - **`tookDelivery`** is read by the final choice but only the debug menu can set it until M19. A low salvage count is still needed for _Both wake_, so `VO_VESPER_CHOICE_TWO_ROOK` only plays when that ending is offered.
 - **The prototype and the game differ on the roof from here on.** The rest of Act 1 and Endless still match it step for step.
+
+## M16
+
+- **`@` in a level file** is a robot with a last task, or the switch box. `areas.ts` says which one it is.
+- **Last tasks can be scanned** on every dead robot, the cleaner in the offices included. Reading one never uses up the choice. The gauge robot and the guard have no choice, so E reads them without a scanner.
+- **Each walker had its own job**, but all share the last instruction: `FOLLOW SIGNAL: NORTH`.
+- **The gardener follows Rook's pattern:** E mends its water line (12%, hold), Q takes its battery (+15%, and it counts as salvage), and walking past leaves it alone.
+- **Helping pays nothing.** The caretaker costs 8% and the janitor 5%. Neither changes an ending; they only show up in the choices summary.
+- **The seedling** costs 0.15% a second, only in cold areas and not at a charger. It cannot die. It stands beside Vesper once they have met, and is planted next to the sprout. In _Walk on_ Kip takes it south.
+- **Package 104** weighs nothing for now. Weight comes with Rook's delivery (M19). It can be left with Pip whatever Kip decided about the chip.
+- **The two chargers** share one switch at the gas station. The side road has a charger and a car with photos, and the road ahead has a charger past the wide gap. The other line stays dark for good. The road can be finished without either.
+- **Changed layouts:** a checkpoint that no longer has a charger at its exact column goes to the nearest working one.

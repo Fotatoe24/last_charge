@@ -10,6 +10,7 @@ import { drawPlanter, drawDomes, drawTransmitter } from './station';
 import { drawRookBody } from './metro';
 import { drawSpark } from './spark';
 import { drawSeedTray, drawVesper } from './vesper';
+import { drawSeedling } from './workers';
 
 const FLOOR = STORY.floorRow * TS;
 
@@ -82,6 +83,8 @@ function drawRoom(v: View, f: Finale): void {
     const grown = f.plants[i] ?? -1;
     if (garden || grown < 0) drawPlanter(ctx, sx(v, x) - 1.15 * TS, FLOOR, i, Math.max(0, grown));
     else drawPlanter(ctx, sx(v, x) - 1.15 * TS, FLOOR, i, grown, 1);
+    if (i === 0 && f.seedling && grown > 0)
+      drawSeedling(ctx, sx(v, x) + 0.62 * TS, FLOOR - 0.95 * TS, Math.min(1, grown * 2), false);
   });
 }
 
@@ -215,6 +218,8 @@ function drawRobots(v: View, f: Finale): void {
   }
   drawKip(v, kip);
   if (f.seeds === 'kip') drawSeedTray(ctx, sx(v, kip.x + 0.5 + kip.face * 0.75), (kip.y + 1.15) * TS);
+  if (f.seeds === 'kip' && f.seedling)
+    drawSeedling(ctx, sx(v, kip.x + 0.5 + kip.face * 0.75), (kip.y + 1.15) * TS - 9, 0, false);
   if (f.spark) drawSpark(v, f.spark);
   if (f.pingT !== null) {
     if (f.stage === 'radio') drawRings(v, 2.4 * TS, 1.6 * TS, f.pingT);

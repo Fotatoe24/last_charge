@@ -95,7 +95,7 @@ function stormAhead(game: Game): boolean {
 }
 
 export interface BotOptions {
-  choice: 'act' | 'alt';
+  choice: 'act' | 'alt' | 'none'; // none: walk past everything that can be walked past
   save?: SaveData; // start from here instead of a new story
   limit?: number; // game seconds
   stopAfter?: string; // stop when Kip leaves this area
@@ -141,7 +141,8 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
     const upgrade = game.objs.find(
       (o) => o.kind === 'upgrade' && !o.done && Math.abs(k.x - o.x) < 1 && Math.abs(k.y + k.h - o.floor) < 1,
     );
-    const turning = (k.prompt === 'gate' || k.prompt === 'rook' || k.prompt === 'relay') && choice === 'act';
+    const turning =
+      ['gate', 'rook', 'relay', 'janitor', 'gardener'].includes(k.prompt ?? '') && choice === 'act';
     const needed =
       !!upgrade ||
       k.prompt === 'insertFuses' ||

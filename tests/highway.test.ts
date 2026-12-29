@@ -54,6 +54,13 @@ describe('bot playthrough of Highway and suburbs', () => {
     expect(r.falls).toBe(0);
     expect(r.game.save.upgrades.solar).toBe(true);
   });
+  it('can be finished without touching the switch', () => {
+    const r = playStory({ choice: 'none', save: start(), stopAfter: 'highway' });
+    expect(r.game.save.area).toBe('dam');
+    expect(r.game.save.flags.resolved.filter((id) => id.includes('@'))).toEqual([]);
+    expect(r.minCharge).toBeGreaterThan(20);
+    expect(r.falls).toBe(0);
+  });
 });
 
 describe('solar panel', () => {
@@ -115,7 +122,7 @@ describe('nightfall', () => {
     const { game, run, place } = setup();
     expect(nightness(game.world, 3)).toBe(0);
     expect(nightness(game.world, 150)).toBe(1);
-    place(95.5);
+    place(level.night!.to + 0.5);
     run(0.1);
     expect(game.msg.text).toContain('Night falls');
     game.say('', 0);
@@ -128,9 +135,10 @@ describe('nightfall', () => {
     expect(game.kip.x).toBe(gas);
     expect(game.note.text).toContain('Back online');
   });
-  it('has no sunlight, and exactly one charger, once it is dark', () => {
+  it('has no sunlight, and one charger that always works, once it is dark', () => {
     for (const row of level.grid) expect(row.slice(level.night!.from)).not.toContain('s');
-    expect(level.markers.filter((m) => m.char === 'C' && m.x > level.night!.from)).toHaveLength(1);
+    const dark = level.markers.filter((m) => m.char === 'C' && m.x > level.night!.from);
+    expect(dark.map((m) => m.name)).toEqual(['C2', 'C3', 'C4']); // C3 and C4 share a switch
   });
   it('rejects a broken night header', () => {
     const rows = ['#'.repeat(5), ...Array(9).fill('#...#'), '#####', '#####'];

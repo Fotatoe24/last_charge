@@ -9,6 +9,8 @@ import { HUD, KIP_LOGS, PROMPTS, subtitle, TASKS, type Prompt } from '../story/d
 import { bestFor } from '../modes/endless';
 import { blinkedOff, fraction, level, type Level } from '../systems/battery';
 import { barsShown } from '../systems/signal';
+import { hasPackage, hasSeedling } from '../systems/workers';
+import { drawSeedling } from './workers';
 import { H, LEVEL_COLOR, P, rr, sx, TS, W, type Ctx, type View } from './draw';
 
 export function drawHUD(v: View, game: Game): void {
@@ -60,14 +62,22 @@ function drawStatus(v: View, game: Game): void {
   if (!run) {
     const { upgrades } = game.save;
     let x = 40;
+    const carried: [boolean, DrawIcon][] = [
+      [game.save.flags.pipCarried, drawChipIcon],
+      [hasPackage(game), drawPackageIcon],
+      [hasSeedling(game), drawSeedlingIcon],
+    ];
     for (const [name, draw] of UPGRADE_ICONS) {
       if (!upgrades[name]) continue;
       draw(ctx, x, 94, name === 'scanner' && game.scanning);
       x += 40;
     }
+    for (const [has, draw] of carried) {
+      if (!has) continue;
+      draw(ctx, x, 94, false);
+      x += 40;
+    }
   }
-  if (!run && game.save.flags.pipCarried)
-    drawChipIcon(ctx, 40 + 40 * UPGRADE_ICONS.filter(([name]) => game.save.upgrades[name]).length, 94);
   const glowing = isGlowing(game);
   const danger = inDanger(game);
   if (k.strain > 1 || glowing || danger) {
@@ -187,6 +197,22 @@ function drawChipIcon(ctx: Ctx, x: number, y: number): void {
   for (let i = 0; i < 3; i++) ctx.fillRect(x - 9, y + 9 + i * 7, 20, 3);
   rr(ctx, x - 6, y + 7, 14, 20, 3, '#8fa9a4');
   rr(ctx, x - 2, y + 13, 6, 8, 2, P.amber);
+}
+
+function drawPackageIcon(ctx: Ctx, x: number, y: number): void {
+  rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
+  rr(ctx, x - 10, y + 8, 22, 18, 2, '#b98a54');
+  ctx.fillStyle = '#e8d0a4';
+  ctx.fillRect(x - 1, y + 8, 4, 18);
+}
+
+function drawSeedlingIcon(ctx: Ctx, x: number, y: number): void {
+  rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
+  ctx.save();
+  ctx.translate(x + 1, y + 30);
+  ctx.scale(0.7, 0.7);
+  drawSeedling(ctx, 0, 0);
+  ctx.restore();
 }
 
 function drawHeatIcon(ctx: Ctx, x: number, y: number): void {

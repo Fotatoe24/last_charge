@@ -31,7 +31,7 @@ import { COUNTED_LOGS, HALL_LINES, type VoiceId } from '../story/voice';
 import { charge, drain, fraction } from '../systems/battery';
 import { updateCold } from '../systems/cold';
 import { nightness, updateDaylight } from '../systems/daylight';
-import { think, thinkAgain, unitLog } from '../systems/kiplog';
+import { think, thinkAgain } from '../systems/kiplog';
 import { updateCrew, updateMemory, type Memory } from '../systems/memory';
 import { repeatPing, updateSignalScene, type SignalScene } from '../systems/signal';
 import { hurrySunset, startSunset, updateSunset, type Sunset } from '../systems/sunset';
@@ -53,6 +53,7 @@ import {
 } from '../systems/lightning';
 import { updateRoof } from '../systems/roof';
 import { updateRook } from '../systems/rook';
+import { readLastTask, updateSeedling, updateWorker } from '../systems/workers';
 import { updateScanner, type HiddenRoom } from '../systems/scanner';
 import { updateWater } from '../systems/water';
 import { isDoorOpen, placeVesper, updateDuo } from '../systems/duo';
@@ -145,6 +146,14 @@ export function travelTo(game: Game, id: AreaId): void {
     enterArea(game, id, { charge: game.inStory ? game.kip.charge : game.save.charge, greeting: resumed });
 }
 
+/** The charger of a checkpoint. If the level has changed since it was saved, the nearest one to it. */
+function chargerAt(objs: readonly Obj[], x: number | undefined): Obj | undefined {
+  const chargers = objs.filter((o) => o.kind === 'charger' && !o.wet && !o.unpowered);
+  const exact = objs.find((o) => o.kind === 'charger' && o.x === x);
+  if (exact || x === undefined || x < STORY.nearSpawn) return exact;
+  return chargers.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+}
+
 interface Arrival {
   charge: number;
   at?: number; // column of the charger to start from; the spawn if left out
@@ -174,7 +183,7 @@ export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   };
   game.objs = spawnObjects(level, save.flags.resolved, save.flags.damFixed);
 
-  const charger = game.objs.find((o) => o.kind === 'charger' && o.x === arrival.at);
+  const charger = chargerAt(game.objs, arrival.at);
   if (charger) charger.done = true; // Kip starts here, so it needs no introduction
   const x = charger?.x ?? level.spawn.x;
   game.kip = createKip(x, charger?.floor ?? level.spawn.y + 1, arrival.charge, save.capacity);
@@ -227,7 +236,21 @@ export function setTask(game: Game, task: TaskId): void {
 export function resolve(
   game: Game,
   o: Obj,
-  answer?: 'strip' | 'leave' | 'share' | 'fix' | 'take' | 'free' | 'repair' | 'carry' | 'tags',
+  answer?:
+    | 'strip'
+    | 'leave'
+    | 'share'
+    | 'fix'
+    | 'take'
+    | 'free'
+    | 'repair'
+    | 'carry'
+    | 'tags'
+    | 'light'
+    | 'help'
+    | 'side'
+    | 'ahead'
+    | 'package',
 ): void {
   const entry = answer ? `${o.id}#${answer}` : o.id;
   const { resolved } = game.save.flags;
@@ -264,6 +287,7 @@ export function updateStory(game: Game, dt: number): void {
   updateCold(game);
   updateGlow(game, dt);
   updateChip(game, dt);
+  updateSeedling(game, dt);
   updateLightning(game, dt);
   updateWater(game, dt);
   updateDaylight(game, dt);
@@ -348,7 +372,8 @@ function interact(game: Game, o: Obj, dt: number): void {
   switch (o.kind) {
     case 'charger':
       if (o.unpowered) {
-        if (!o.wasNear && near(game, o, REACH.charger)) game.toast(TEXT.no_power, 3, 'warn');
+        if (!o.wasNear && near(game, o, REACH.charger))
+          game.toast(save.area === 'highway' ? TEXT.switch_dead : TEXT.no_power, 3, 'warn');
         o.wasNear = near(game, o, REACH.charger);
         break;
       }
@@ -387,6 +412,12 @@ function interact(game: Game, o: Obj, dt: number): void {
 
     case 'note':
     case 'log':
+      if (o.unpowered) {
+        const close = near(game, o, REACH.use);
+        if (close && !o.wasNear) game.toast(TEXT.too_dark, 4);
+        o.wasNear = close;
+        break;
+      }
       if (near(game, o, REACH.use)) {
         if (o.text === 'metro_row') think(game, 'facingNorth');
         if (o.text === 'house_note') think(game, 'goneNorth');
@@ -457,19 +488,14 @@ function interact(game: Game, o: Obj, dt: number): void {
       takeUpgrade(game, o, o.upgrade);
       break;
 
-    case 'walker': {
-      const close = near(game, o, REACH.robot);
-      // The scanner reads the last task a walker was on.
-      const reading = close && game.scanning;
-      if (reading && !o.wasNear) {
-        game.say(TEXT[o.text], 5);
-        thinkAgain(game, unitLog(game));
-        resolve(game, o);
-      }
-      o.wasNear = reading;
-      if (o.charged && !o.done && close) robotChoice(game, o, o.kind);
+    case 'worker':
+      updateWorker(game, o, dt);
       break;
-    }
+
+    case 'walker':
+      readLastTask(game, o, o.text);
+      if (o.charged && !o.done && near(game, o, REACH.robot)) robotChoice(game, o, o.kind);
+      break;
 
     case 'radioWalker':
       if (!(o.done && !o.left)) {
@@ -537,6 +563,7 @@ function interact(game: Game, o: Obj, dt: number): void {
       break;
 
     case 'cleaner':
+      readLastTask(game, o, 'cleaner_task');
       if (!o.done && near(game, o, REACH.robot)) robotChoice(game, o, o.kind);
       break;
 

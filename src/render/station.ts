@@ -1,3 +1,5 @@
+import { drawSeedling } from './workers';
+import { hasSeedling } from '../systems/workers';
 import { ROOF } from '../core/tuning';
 import { isHeld } from '../systems/roof';
 import { drawRookBody } from './metro';
@@ -227,6 +229,7 @@ export function drawStationObject(v: View, game: Game, o: Obj): void {
         chestOpen: line === 'VO_VESPER_SEEDS' || (line === 'VO_VESPER_STORM' && talk!.lineT < 2),
       });
       drawWires(ctx, x, g);
+      if (game.save.flags.seedling && !hasSeedling(game)) drawSeedling(ctx, x + 1.9 * TS, g);
       // Rook has followed the light too, and waits to make its offer.
       if (on && game.save.flags.rookState === 'freed') {
         ctx.save();
