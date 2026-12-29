@@ -13,6 +13,7 @@ import {
   TASKS,
   TOUCH_LABELS,
 } from '../story/dialogue';
+import { bestFor, dailySeed, dayNumber } from '../modes/endless';
 import { ENDING_ORDER, type EndingId } from '../story/endings';
 import { debugDefaults, debugSave } from '../core/debug';
 import type { VoiceLine } from '../story/voice';
@@ -76,7 +77,11 @@ export function createScreens(
     start();
   };
 
-  const endless = play(() => game.startEndless(Date.now()));
+  const freeRun = play(() => game.startEndless(Date.now()));
+  const dailyRun = play(() => {
+    const day = dayNumber(new Date());
+    game.startEndless(dailySeed(day), day);
+  });
 
   const startStory = play(() => game.newStory());
 
@@ -85,7 +90,6 @@ export function createScreens(
   const showMenu = () => {
     game.quit();
     goBack = () => {};
-    const best = game.save.endlessBest;
     const saved = game.hasStory;
     const help = CONTROLS_HELP.map(([keys, what]) =>
       el('span', '', ...keys.flatMap((k) => [el('kbd', '', k), ' ']), what),
@@ -106,13 +110,42 @@ export function createScreens(
             ]
           : []),
         button(SCREENS.newStory, saved ? confirmNewStory : startStory, saved),
-        button(SCREENS.endless, endless, true),
+        button(SCREENS.endless, showEndless, true),
         button(SCREENS.settings, () => showSettings(showMenu), true),
         ...(links.debugging ? [button(SCREENS.debug, showDebug, true)] : []),
       ),
       ...(game.save.endingsSeen.length ? [endingsList()] : []),
-      ...(best ? [el('p', 'stat', SCREENS.best(best))] : []),
       el('div', 'keys', ...help),
+    );
+  };
+
+  const showEndless = () => {
+    goBack = showMenu;
+    const { save } = game;
+    const now = new Date();
+    const date = now.toLocaleDateString('en', { day: 'numeric', month: 'long' });
+    const option = (name: string, start: () => void, ...details: string[]) => {
+      const b = button('', start);
+      b.className = 'stop answer';
+      b.append(el('strong', '', name), ...details.map((d) => el('span', '', d)));
+      return b;
+    };
+    show(
+      SCREENS.endless,
+      'h2',
+      el('p', '', SCREENS.endlessText),
+      el(
+        'div',
+        'answers',
+        option(SCREENS.freeRun, freeRun, SCREENS.best(save.endlessBest)),
+        option(
+          `${SCREENS.dailyRun} · ${date}`,
+          dailyRun,
+          SCREENS.dailyToday(bestFor(save, dayNumber(now))),
+          SCREENS.dailyBest(save.dailyBest),
+        ),
+      ),
+      el('div', 'row', button(SCREENS.back, showMenu, true)),
     );
   };
 
@@ -376,7 +409,7 @@ export function createScreens(
           SCREENS.otherEnding,
           play(() => game.continueStory()),
         ),
-      run: () => button(SCREENS.retry, endless),
+      run: () => button(SCREENS.retry, game.endless?.day ? dailyRun : freeRun),
       shutdown: () =>
         button(
           SCREENS.reboot,

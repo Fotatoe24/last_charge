@@ -1,4 +1,4 @@
-import { emptySave, type SaveData } from './save';
+import { newStorySave, type SaveData } from './save';
 import { LEVELS, type AreaId } from '../levels/areas';
 import { COUNTED_LOGS } from '../story/voice';
 
@@ -30,10 +30,7 @@ export function debugSave(old: SaveData, target: AreaId | 'choice', options: Deb
   const at = target === 'choice' ? level.markers.filter((m) => m.char === 'C').at(-1)! : level.spawn;
   const capacity = upgrades.solar ? 125 : 100;
   return {
-    ...emptySave(),
-    endingsSeen: old.endingsSeen,
-    endlessBest: old.endlessBest,
-    settings: old.settings,
+    ...newStorySave(old),
     area,
     furthest: 'station',
     checkpoint: { area, x: at.x },

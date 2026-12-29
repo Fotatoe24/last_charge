@@ -103,3 +103,12 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **After the credits** the player can go back to the radio room and try another answer. The save stays where it was.
 - **The title** shows every ending not found yet as "???", not only the hidden one, so nothing is given away.
 - **`?debug`** adds a Debug button to the title. Nothing is saved while it is on, so it cannot damage a real save.
+
+## M9
+
+- **The scenery is only scenery.** Every 500 m the ground and background change (rooftops, highway, dam, snow, then rooftops again), but the rules stay the prototype's. Snow does not double the drain.
+- **A platform keeps one look**; the background blends over 24 m around each border.
+- **Wide gaps start at column 303 for everyone.** In the prototype they started wherever the course had been generated to when the thruster came online, which depended on how the player had moved. A daily course has to be the same for all players, so from there on courses differ from the prototype's.
+- **A daily run** uses the date on the player's own device as its seed. It can be retried all day.
+- **Bests:** one for free runs, one for today's course and one for all daily runs together. The HUD shows the one to beat.
+- **The fairness test** plays every different gap and step with the real movement code, with the abilities Kip has at that distance: 200 seeds of 2,000 m.

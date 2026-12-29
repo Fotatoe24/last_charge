@@ -33,15 +33,17 @@ function holdFor(hop: Pick<Hop, 'right' | 'boost'>, t: number) {
   return { right, jump };
 }
 
+const canBoost = (game: Game) => game.endless?.unlocked ?? game.save.upgrades.thruster;
+
 const set = (c: Controls, action: Action, on: boolean) => (on ? c.press(action) : c.release(action));
 
 /** Runs the real movement code on a copy of Kip. Returns where he lands, or null if that is wet or a fall. */
 function tryOut(game: Game, move: (t: number) => { right: boolean; jump: boolean }, minTime: number) {
   const kip: Kip = { ...game.kip };
   const controls = new Controls();
-  const rules = { canBoost: game.save.upgrades.thruster, drain: DRAIN.story };
+  const rules = { canBoost: canBoost(game), drain: DRAIN.story };
   const start = kip.x;
-  const deepest = kip.y + (game.save.area === 'hall' ? HALL_DROP : MAX_DROP);
+  const deepest = kip.y + (game.endless || game.save.area === 'hall' ? HALL_DROP : MAX_DROP);
   for (let t = 0; t < 3; t += LOOP.step) {
     const { right, jump } = move(t);
     set(controls, 'right', right);
@@ -63,7 +65,7 @@ function tryOut(game: Game, move: (t: number) => { right: boolean; jump: boolean
 /** `ledge` is the row to land on, if the bot wants to go up. */
 function planHop(game: Game, ledge?: number): Hop | null {
   let best: (Hop & { score: number }) | null = null;
-  for (const boost of game.save.upgrades.thruster ? [0, 0.3, 0.6, 0.9] : [0]) {
+  for (const boost of canBoost(game) ? [0, 0.3, 0.6, 0.9] : [0]) {
     for (const right of RIGHT_TIMES) {
       const end = tryOut(game, (t) => holdFor({ right, boost }, t), 0.15);
       if (!end || end.gain < 0.4) continue;
@@ -241,6 +243,37 @@ function* playDuo(game: Game, controls: Controls): Generator<void> {
   yield* until(() => !game.visit.swing);
   yield* go('kip', 102);
   yield* hopTo(104, () => kip.ground && kip.y + kip.h < 9.1);
+}
+
+/** Runs Endless until `metres`, the end of the run, or the time limit. */
+export function playEndless(seed: number, metres: number, limit = 900) {
+  let ending: Ending | null = null;
+  const controls = new Controls();
+  const game = new Game(controls, { ended: (e) => (ending = e) }, emptySave());
+  game.startEndless(seed);
+  const themes = new Set<string>();
+  let minCharge = Infinity;
+  let hop: Hop | null = null;
+  let hopT = 0;
+  for (let t = 0; !ending && t < limit && game.endless!.maxX < metres; t += LOOP.step) {
+    const k = game.kip;
+    minCharge = Math.min(minCharge, k.charge);
+    themes.add(game.world.theme);
+    if (hop && hopT > 0.2 && k.ground) hop = null;
+    if (!hop && k.ground) {
+      const walk = tryOut(game, () => ({ right: true, jump: false }), 0.25);
+      if (!walk || walk.gain < 0.5) {
+        hop = planHop(game);
+        hopT = 0;
+      }
+    }
+    const { right, jump } = hop ? holdFor(hop, hopT) : { right: true, jump: false };
+    set(controls, 'right', right);
+    set(controls, 'jump', jump);
+    hopT += LOOP.step;
+    game.update(LOOP.step);
+  }
+  return { game, ending: ending as Ending | null, minCharge, themes: [...themes] };
 }
 
 /** Act 1 only: from waking up to leaving the roof. */

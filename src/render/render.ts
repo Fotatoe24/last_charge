@@ -2,7 +2,7 @@ import { EFFECTS, VESPER } from '../core/tuning';
 import type { Game } from '../game';
 import { nightness } from '../systems/daylight';
 import { isBlackout } from '../systems/station';
-import { drawBackground } from './background';
+import { drawBackground, drawZones } from './background';
 import { drawDarkness } from './darkness';
 import { H, sx, TS, W, type Ctx, type View } from './draw';
 import { drawHUD } from './hud';
@@ -47,9 +47,10 @@ export function render(ctx: Ctx, game: Game, { touch = false, calm = false }: Re
     ctx.translate(-W / 2, -H / 2);
   }
   const night = nightness(game.world, game.kip.x);
-  drawBackground(view, game.world, night);
+  if (game.endless) drawZones(view, game.kip.x);
+  else drawBackground(view, game.world, night);
   drawTiles(view, game.world, game.visit.room);
-  if (game.world.theme === 'endless') drawEndlessObjects(view, game.endless!);
+  if (game.endless) drawEndlessObjects(view, game.endless);
   else drawObjects(view, game);
   drawFalseWalls(view, game.world, game.visit.room, game.scanning);
   drawDust(view, game);

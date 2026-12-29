@@ -130,7 +130,8 @@ export const TEXT = {
   panel_dirty: 'Not yet. Panel 14 still needs cleaning.',
 
   // Endless
-  endless_intro: 'Endless rooftops. Grab battery cells, find chargers, don’t fall.',
+  endless_intro: 'Go as far as you can. Grab battery cells, find chargers, don’t fall.',
+  daily_intro: 'Today’s course. It is the same for everyone, and the same on every try.',
   endless_charger: 'Charger: +45%.',
   thruster_online: 'THRUSTER ONLINE. Press jump again in the air and hold it. Burns 14% a second.',
 } as const;
@@ -233,7 +234,7 @@ export const LABELS = {
 } as const;
 
 export const HUD = {
-  distance: 'Distance',
+  best: (m: number) => `best ${m} m`,
   metres: (m: number) => `${m} m`,
   task: (task: string) => `TASK: ${task}`,
   cold: 'COLD · drain ×2',
@@ -346,6 +347,10 @@ export function choicesSummary(f: SummaryFlags, logs: number): string {
   ].join(' ');
 }
 
+/** Endless scenery, in order. */
+export const ZONE_NAMES = ['The rooftops', 'The highway', 'The dam', 'The snow'] as const;
+export const zoneReached = (m: number, name: string) => `${m} m. ${name}.`;
+
 export const SKIP_INTRO = 'E · skip';
 
 /** Headings in the Logs viewer. */
@@ -373,13 +378,18 @@ export const SCREENS = {
   replay: 'Play',
   stopReplay: 'Stop',
   noRecording: 'No recording',
-  endless: 'Endless rooftops',
-  best: (m: number) => `Endless best: ${m} m`,
+  endless: 'Endless',
+  endlessText: 'Run on until the battery or the ground gives out. The scenery changes every 500 m.',
+  freeRun: 'Free run',
+  dailyRun: 'Daily run',
+  best: (m: number) => (m ? `Best free run: ${m} m` : 'No run yet'),
+  dailyToday: (m: number) => (m ? `Today’s best: ${m} m` : 'No run yet today'),
+  dailyBest: (m: number) => `Best on any day: ${m} m`,
   retry: 'Try again',
   menu: 'Menu',
 
   confirmTitle: 'Start over?',
-  confirmText: 'This erases your current story. Endings found and your Endless best are kept.',
+  confirmText: 'This erases your current story. Endings found and your Endless bests are kept.',
   confirmYes: 'Erase and start',
   confirmNo: 'Keep my story',
 
@@ -407,7 +417,7 @@ export const SCREENS = {
   fellTitle: 'Kip fell',
   powerTitle: 'Out of power',
   runText: (m: number, best: number, isBest: boolean) =>
-    `Kip made it ${m} m across the rooftops.` + (isBest ? ' New best!' : ` Best: ${best} m.`),
+    `Kip made it ${m} m.` + (isBest ? ' New best!' : ` Best: ${best} m.`),
 
   choiceTitle: 'Who gets the power?',
   choiceLater: 'Not yet',

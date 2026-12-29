@@ -22,7 +22,9 @@ export interface SaveData {
   };
   task: string; // id in dialogue.ts
   endingsSeen: string[];
-  endlessBest: number;
+  endlessBest: number; // free runs
+  dailyBest: number; // the best of all daily runs
+  daily: { day: number; best: number }; // the last daily course played
   settings: VoiceSettings;
 }
 
@@ -46,14 +48,16 @@ export function emptySave(): SaveData {
     task: '',
     endingsSeen: [],
     endlessBest: 0,
+    dailyBest: 0,
+    daily: { day: 0, best: 0 },
     settings: { voiceVolume: 90, subtitles: true, systemVoice: true },
   };
 }
 
-/** A fresh story that keeps what belongs to the player: endings found, the Endless best and settings. */
+/** A fresh story that keeps what belongs to the player: endings found, the Endless bests and settings. */
 export function newStorySave(old: SaveData): SaveData {
-  const { endingsSeen, endlessBest, settings } = old;
-  return { ...emptySave(), endingsSeen, endlessBest, settings };
+  const { endingsSeen, endlessBest, dailyBest, daily, settings } = old;
+  return { ...emptySave(), endingsSeen, endlessBest, dailyBest, daily, settings };
 }
 
 /** Reads saved JSON. Missing or damaged fields fall back to a new game's values. */

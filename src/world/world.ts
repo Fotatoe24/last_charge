@@ -33,6 +33,7 @@ export interface World {
   outdoor: boolean; // sky instead of walls and ceiling
   deco: Deco | null;
   get(x: number, y: number): string;
+  themeAt?(x: number): Theme; // where the ground changes along the way
 }
 
 /** Areas under the open sky. */

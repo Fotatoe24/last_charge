@@ -225,6 +225,7 @@ export const ENDLESS = {
   gapMin: 2,
   gapSpread: 2,
   wideGap: 3, // after a gap this wide the next roof is never higher
+  bigGapFrom: 303, // column; always past the thruster, and the same for every player of a seed
   bigGapChance: 0.3,
   bigGapExtra: 2,
   crateChance: 0.35,
@@ -238,4 +239,6 @@ export const ENDLESS = {
   initialTiles: 60,
   lookahead: 40,
   chargerReach: 1.1,
+  zoneLength: 500, // metres until the scenery changes
+  zoneFade: 24, // metres over which the background blends
 } as const;

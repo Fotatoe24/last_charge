@@ -2,11 +2,27 @@ import { rng, type Rng } from '../core/rng';
 import { BATTERY, ENDLESS as T, REACH, STORY, VIEW, VIEW_COLS } from '../core/tuning';
 import { createKip } from '../entities/kip';
 import type { Game } from '../game';
-import { SCREENS, TEXT } from '../story/dialogue';
+import type { SaveData } from '../core/save';
+import { SCREENS, TEXT, ZONE_NAMES, zoneReached } from '../story/dialogue';
+import { OUTDOOR, type Theme } from '../world/world';
 import { newVisit } from './story';
 import { charge } from '../systems/battery';
 
+/** The scenery along the way. After the snow it starts over. */
+export const ZONES = ['endless', 'highway', 'dam', 'pass'] as const satisfies readonly Theme[];
+const zoneIndex = (metres: number) => Math.floor(Math.max(0, metres) / T.zoneLength);
+export const zoneAt = (metres: number): Theme => ZONES[zoneIndex(metres) % ZONES.length];
+
+/** A date as a number, such as 20270131. Everyone who plays on the same date gets the same course. */
+export const dayNumber = (d: Date): number =>
+  d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+/** Spreads neighbouring dates far apart. */
+export const dailySeed = (day: number): number => Math.imul(day, 2654435761) >>> 0;
+
 export interface EndlessState {
+  day: number; // the date of a daily run, or 0 for a free run
+  themes: Theme[]; // per column, so that a platform never changes halfway
+  zone: number; // the farthest zone reached
   cols: (string[] | undefined)[]; // undefined = gap
   cells: { x: number; y: number; taken: boolean }[];
   chargers: { x: number; top: number; used: boolean }[];
@@ -20,8 +36,11 @@ export interface EndlessState {
   r: Rng;
 }
 
-export function newEndless(seed: number): EndlessState {
+export function newEndless(seed: number, day = 0): EndlessState {
   return {
+    day,
+    themes: [],
+    zone: 0,
     cols: [],
     cells: [],
     chargers: [],
@@ -48,7 +67,9 @@ export function generate(E: EndlessState, toX: number): void {
       const change = E.lastGap >= T.wideGap ? int(3) : int(5) - 2;
       top = Math.max(T.topMin, Math.min(T.topMax, E.prevTop + change));
     }
+    const theme = zoneAt(x0 - T.spawnX);
     for (let i = 0; i < len; i++) {
+      E.themes[x0 + i] = theme;
       E.cols[x0 + i] = Array.from({ length: VIEW.rows }, (_, y) => (y >= top ? '#' : '.'));
     }
 
@@ -69,24 +90,25 @@ export function generate(E: EndlessState, toX: number): void {
     }
 
     let gap = T.gapMin + int(T.gapSpread);
-    if (E.unlocked && E.r() < T.bigGapChance) gap += T.bigGapExtra;
+    if (x0 >= T.bigGapFrom && E.r() < T.bigGapChance) gap += T.bigGapExtra;
     E.generated += len + gap;
     E.lastGap = gap;
     E.prevTop = top;
   }
 }
 
-export function enterEndless(game: Game, seed: number): void {
-  const E = (game.endless = newEndless(seed));
+export function enterEndless(game: Game, seed: number, day = 0): void {
+  const E = (game.endless = newEndless(seed, day));
   generate(E, T.initialTiles);
   game.world = {
     width: Infinity,
     name: SCREENS.endless,
-    theme: 'endless',
+    theme: ZONES[0],
     dark: false,
     outdoor: true,
     deco: null,
     get: (x, y) => E.cols[x]?.[y] ?? '.',
+    themeAt: (x) => E.themes[x] ?? ZONES[0],
   };
   game.voice.stop();
   game.objs = [];
@@ -102,7 +124,7 @@ export function enterEndless(game: Game, seed: number): void {
   game.cam = 0;
   game.fade = 1;
   game.mode = 'endless';
-  game.say(TEXT.endless_intro, 4.5);
+  game.say(day ? TEXT.daily_intro : TEXT.endless_intro, 4.5);
 }
 
 export function updateEndless(game: Game, dt: number): void {
@@ -114,6 +136,14 @@ export function updateEndless(game: Game, dt: number): void {
   if (!E.unlocked && metres >= T.thrusterAt) {
     E.unlocked = true;
     game.say(TEXT.thruster_online, 6);
+  }
+
+  game.world.theme = zoneAt(k.x - T.spawnX);
+  game.world.outdoor = OUTDOOR.has(game.world.theme);
+  if (zoneIndex(metres) > E.zone) {
+    E.zone = zoneIndex(metres);
+    game.emit('ping');
+    game.say(zoneReached(metres, ZONE_NAMES[E.zone % ZONES.length]), 4);
   }
 
   const midX = k.x + k.w / 2;
@@ -150,16 +180,31 @@ export function updateEndless(game: Game, dt: number): void {
   }
 }
 
+/** The distance to beat: today's for a daily run, the best ever for a free one. */
+export function bestFor(save: SaveData, day: number): number {
+  if (!day) return save.endlessBest;
+  return save.daily.day === day ? save.daily.best : 0;
+}
+
 /** Saves the distance if it beats the best. Also used when the player quits a run. */
 export function recordBest(game: Game): boolean {
-  const metres = Math.floor(game.endless!.maxX);
-  if (metres <= game.save.endlessBest) return false;
-  game.save.endlessBest = metres;
-  game.persist();
-  return true;
+  const { save } = game;
+  const { day, maxX } = game.endless!;
+  const metres = Math.floor(maxX);
+  const isBest = metres > bestFor(save, day);
+  if (day) {
+    if (isBest) save.daily = { day, best: metres };
+    save.dailyBest = Math.max(save.dailyBest, metres);
+  } else if (isBest) save.endlessBest = metres;
+  if (isBest) game.persist();
+  return isBest;
 }
 
 function endRun(game: Game, title: string, metres: number): void {
   const isBest = recordBest(game);
-  game.end({ kind: 'run', title, text: SCREENS.runText(metres, game.save.endlessBest, isBest) });
+  game.end({
+    kind: 'run',
+    title,
+    text: SCREENS.runText(metres, bestFor(game.save, game.endless!.day), isBest),
+  });
 }

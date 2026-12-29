@@ -5,7 +5,6 @@ import { P, ROWS, rr, sx, tileColors, TS, W, type Ctx, type View } from './draw'
 
 export function drawTiles(v: View, world: World, room: HiddenRoom): void {
   const { ctx } = v;
-  const tile = tileColors(world.theme);
   const x0 = Math.floor(v.cam) - 1,
     x1 = x0 + Math.ceil(W / TS) + 2;
   // A false wall has to look like part of the wall next to it, until its room opens up.
@@ -13,6 +12,8 @@ export function drawTiles(v: View, world: World, room: HiddenRoom): void {
     isSolid(world, x, y) || (isFalseWall(world, x, y) && !isOpen(room, x));
   for (let x = x0; x <= x1; x++) {
     if (x < 0) continue;
+    const theme = world.themeAt?.(x) ?? world.theme;
+    const tile = tileColors(theme);
     for (let y = 0; y < ROWS; y++) {
       const c = world.get(x, y);
       if (c === '.') continue;
@@ -37,7 +38,7 @@ export function drawTiles(v: View, world: World, room: HiddenRoom): void {
           ctx.fillStyle = P.out;
           ctx.fillRect(px, py + 12, TS + 1, 3);
         }
-        if (topOpen && world.theme === 'pass') {
+        if (topOpen && theme === 'pass') {
           // Deep snow with an uneven edge
           ctx.fillStyle = tile.top;
           ctx.fillRect(px, py + 10, TS + 1, 10);
@@ -46,7 +47,7 @@ export function drawTiles(v: View, world: World, room: HiddenRoom): void {
           ctx.ellipse(px + 46, py + 19, 15, 10, 0, 0, 7);
           ctx.fill();
         }
-        if (topOpen && world.theme === 'highway' && x % 4 < 2) {
+        if (topOpen && theme === 'highway' && x % 4 < 2) {
           ctx.fillStyle = 'rgba(214,204,160,.4)'; // faded lane line
           ctx.fillRect(px + 8, py + 5, TS - 16, 4);
         }

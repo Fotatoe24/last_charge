@@ -2,6 +2,7 @@ import type { Obj } from '../entities/objects';
 import type { Upgrade } from '../levels/areas';
 import type { Game } from '../game';
 import { HUD, PROMPTS, subtitle, TASKS, type Prompt } from '../story/dialogue';
+import { bestFor } from '../modes/endless';
 import { blinkedOff, fraction, level } from '../systems/battery';
 import { barsShown } from '../systems/signal';
 import { H, LEVEL_COLOR, P, rr, sx, TS, W, type Ctx, type View } from './draw';
@@ -33,7 +34,7 @@ export function drawBars(ctx: Ctx, shown: number): void {
 function drawStatus(v: View, game: Game): void {
   const { ctx } = v;
   const { world, endless } = game;
-  const run = world.theme === 'endless' ? endless : null;
+  const run = endless;
   const k = game.kip,
     pct = fraction(k);
   rr(ctx, 24, 22, 300, 64, 14, 'rgba(14,15,20,.78)');
@@ -68,18 +69,21 @@ function drawStatus(v: View, game: Game): void {
   }
   // task + area
   // The snow is nearly as light as the text, so it gets a dark plate.
-  if (world.theme === 'pass' || world.theme === 'station') {
+  const best = run ? Math.max(bestFor(game.save, run.day), Math.floor(run.maxX)) : 0;
+  const small = run ? HUD.best(best) : world.name;
+  const large = run ? HUD.metres(Math.floor(run.maxX)) : HUD.task(TASKS[game.task]);
+  if (run || world.theme === 'pass' || world.theme === 'station') {
     ctx.font = '700 24px "Chakra Petch", sans-serif';
-    const w = ctx.measureText(HUD.task(TASKS[game.task])).width + 36;
-    rr(ctx, W - 12 - w, 18, w, 70, 14, 'rgba(14,15,20,.78)');
+    const w = Math.max(ctx.measureText(large).width, run ? 120 : 0) + 36;
+    rr(ctx, W - 12 - w, 18, w, run?.unlocked ? 94 : 70, 14, 'rgba(14,15,20,.78)');
   }
   ctx.textAlign = 'right';
   ctx.font = '600 17px Inter, sans-serif';
   ctx.fillStyle = '#a7adba';
-  ctx.fillText(run ? HUD.distance : world.name, W - 30, 44);
+  ctx.fillText(small, W - 30, 44);
   ctx.font = '700 24px "Chakra Petch", sans-serif';
   ctx.fillStyle = run ? P.teal : '#eef0f3';
-  ctx.fillText(run ? HUD.metres(Math.floor(run.maxX)) : HUD.task(TASKS[game.task]), W - 30, 74);
+  ctx.fillText(large, W - 30, 74);
   if (run?.unlocked) {
     ctx.font = '600 15px Inter, sans-serif';
     ctx.fillStyle = '#ffb648';

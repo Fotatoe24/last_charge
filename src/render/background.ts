@@ -1,12 +1,51 @@
 import { SKYLINE_WIDTH, skyline } from '../world/deco';
-import type { World } from '../world/world';
+import { ENDLESS } from '../core/tuning';
+import { ZONES } from '../modes/endless';
+import { OUTDOOR, type World } from '../world/world';
 import { drawStation } from './station';
 import { drawDamWalls } from './dam';
 import { drawMountains } from './pass';
 import { drawSuburbs } from './highway';
-import { H, P, rr, sx, THEME_COLORS, TS, W, type View } from './draw';
+import { H, P, rr, sx, THEME_COLORS, TS, W, type Ctx, type View } from './draw';
 
-export function drawBackground(v: View, world: World, night = 0): void {
+type Backdrop = Pick<World, 'theme' | 'outdoor' | 'deco' | 'cold'>;
+const ZONE_BACKDROPS: readonly Backdrop[] = ZONES.map((theme) => ({
+  theme,
+  outdoor: OUTDOOR.has(theme),
+  deco: null,
+}));
+let layer: Ctx | null = null;
+
+/** Endless: the background of the current zone, blending into the next around the border. */
+export function drawZones(v: View, kipX: number): void {
+  const metres = Math.max(0, kipX - ENDLESS.spawnX);
+  const border = Math.round(metres / ENDLESS.zoneLength);
+  const t = (metres - border * ENDLESS.zoneLength) / ENDLESS.zoneFade + 0.5;
+  const zone = (i: number) => ZONE_BACKDROPS[i % ZONES.length];
+  if (border === 0 || t >= 1) return drawZone(v, zone(border));
+  drawZone(v, zone(border - 1));
+  if (t <= 0) return;
+  if (!layer) {
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    layer = c.getContext('2d')!;
+  }
+  drawZone({ ...v, ctx: layer }, zone(border));
+  v.ctx.globalAlpha = t;
+  v.ctx.drawImage(layer.canvas, 0, 0);
+  v.ctx.globalAlpha = 1;
+}
+
+function drawZone(v: View, zone: Backdrop): void {
+  drawBackground(v, zone);
+  if (zone.theme !== 'dam') return;
+  // Darker below the walkways, so that a gap never looks like floor.
+  v.ctx.fillStyle = 'rgba(6,9,14,.55)';
+  v.ctx.fillRect(0, ENDLESS.topMin * TS, W, H);
+}
+
+export function drawBackground(v: View, world: Backdrop, night = 0): void {
   const { ctx } = v;
   const th = THEME_COLORS[world.theme];
   if (world.outdoor) {

@@ -9,7 +9,7 @@ import { drawVesper } from './vesper';
 const FLOOR = STORY.floorRow * TS;
 
 /** Frosted glass domes with snow against them, or the bare steel of the generator hall. */
-export function drawStation(v: View, world: World): void {
+export function drawStation(v: View, world: Pick<World, 'cold'>): void {
   if (world.cold) return drawHall(v);
   drawDomes(v);
 }

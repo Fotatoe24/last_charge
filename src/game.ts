@@ -165,6 +165,7 @@ export class Game {
     this.spark = null;
     this.vesper = null;
     this.finale = null;
+    this.endless = null;
     this.scanning = false;
     this.wet = false;
     this.fx.clear();
@@ -206,9 +207,10 @@ export class Game {
     this.controls.endStep();
     travelTo(this, area);
   }
-  startEndless(seed: number): void {
+  /** `day` is set for a daily run. */
+  startEndless(seed: number, day = 0): void {
     this.controls.endStep();
-    enterEndless(this, seed);
+    enterEndless(this, seed, day);
   }
 
   end(ending: Ending): void {

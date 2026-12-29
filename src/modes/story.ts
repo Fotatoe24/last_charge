@@ -117,6 +117,7 @@ export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   const { save } = game;
   game.voice.stop();
   game.finale = null;
+  game.endless = null;
   const level = LEVELS.get(id)!;
   game.world = {
     name: AREA_NAMES[id],
