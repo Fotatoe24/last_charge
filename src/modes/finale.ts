@@ -5,7 +5,7 @@ import { createSpark, type Spark } from '../entities/spark';
 import { createVesper, type Vesper } from '../entities/vesper';
 import type { Game } from '../game';
 import { choicesSummary, ENDINGS, FINALE_TEXT, type FinaleAction } from '../story/dialogue';
-import { availableEndings, closingLines, type EndingId } from '../story/endings';
+import { availableEndings, closingLines, SCENE_LINES, type EndingId } from '../story/endings';
 import { COUNTED_LOGS } from '../story/voice';
 
 type Who = 'kip' | 'vesper';
@@ -104,7 +104,7 @@ const STEPS: Record<EndingId, readonly Step[]> = {
         },
       },
     },
-    plant('vesper', 1.4, (game) => game.voice.say('VO_VESPER_END_CALLING')),
+    plant('vesper', 1.4, (game) => game.voice.say(SCENE_LINES.calling)),
     wait(
       FINALE.last,
       (f, p) => {
@@ -124,7 +124,7 @@ const STEPS: Record<EndingId, readonly Step[]> = {
         f.vesperPower = Math.min(f.vesperPower, 1 - p);
       },
       (game) => {
-        game.voice.say('VO_VESPER_END_GARDEN');
+        game.voice.say(SCENE_LINES.garden);
         farSignal(game);
       },
     ),
@@ -143,7 +143,7 @@ const STEPS: Record<EndingId, readonly Step[]> = {
         done(game, f) {
           f.seeds = 'kip';
           game.emit('read');
-          game.voice.say('VO_VESPER_END_WALK');
+          game.voice.say(SCENE_LINES.walk);
         },
       },
     },
@@ -153,7 +153,7 @@ const STEPS: Record<EndingId, readonly Step[]> = {
   both: [
     wait(FINALE.give, (f, p) => (f.vesperPower = 0.3 + 0.7 * p)),
     plant('vesper', -2.6),
-    plant('kip', 1.4, (game) => game.voice.say('VO_VESPER_END_BOTH')),
+    plant('kip', 1.4, (game) => game.voice.say(SCENE_LINES.both)),
     wait(
       FINALE.fade,
       (f, p) => (f.plants[0] = 0.02 + 0.2 * p),
@@ -222,6 +222,9 @@ export function startFinale(game: Game, id: EndingId): void {
     card: false,
     cardT: 0,
   };
+  for (const line of [SCENE_LINES[id], 'VO_SIGNAL_02', ...closingLines(id, game.save)] as const) {
+    game.voice.preload(line);
+  }
   if (game.finale.playable) game.say(FINALE_TEXT.start[id], 7);
 }
 

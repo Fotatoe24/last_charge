@@ -20,7 +20,7 @@ import {
   type Visit,
 } from './modes/story';
 import { skipFinale, startFinale, updateFinale, type Finale } from './modes/finale';
-import { availableEndings, type EndingId } from './story/endings';
+import { availableEndings, choiceLine, type EndingId } from './story/endings';
 import type { TaskId } from './story/dialogue';
 import { INTRO_CARDS } from './story/voice';
 import { fraction } from './systems/battery';
@@ -224,7 +224,7 @@ export class Game {
     this.persist();
     this.mode = 'choice';
     this.voice.stop();
-    this.voice.say(options.includes('both') ? 'VO_VESPER_CHOICE_TWO' : 'VO_VESPER_CHOICE');
+    this.voice.say(choiceLine(this.save));
     this.hooks.choice?.(options);
   }
   /** Back to the radio room without an answer. */

@@ -5,6 +5,7 @@ import { emptySave, parseSave } from '../src/core/save';
 import { LOOP, VOICE } from '../src/core/tuning';
 import {
   subtitleTime,
+  voiceLevel,
   VoicePlayer,
   type Clip,
   type VoiceBackend,
@@ -185,5 +186,17 @@ describe('voice in the game', () => {
     expect(parseSave('{"version":1,"flags":{"logsHeard":["f2_arceo"]}}').flags.logsHeard).toEqual([
       'VO_ARCEO_01',
     ]);
+  });
+});
+
+describe('recordings', () => {
+  const files = Object.keys(import.meta.glob('../public/audio/voice/*.mp3')).map((f) => f.split('/').at(-1)!);
+  it('are all named after a line in the script', () => {
+    const ids = VOICE_LINES.map((l) => `${l.id}.mp3`);
+    expect(files.filter((f) => !ids.includes(f))).toEqual([]);
+    expect(files.length).toBeGreaterThan(0);
+  });
+  it('play the far signal much softer than the rest', () => {
+    expect(voiceLevel(voiceLine('VO_SIGNAL_02'))).toBeLessThan(voiceLevel(voiceLine('VO_SIGNAL_01')) / 2);
   });
 });

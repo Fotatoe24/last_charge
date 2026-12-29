@@ -112,3 +112,4 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **A daily run** uses the date on the player's own device as its seed. It can be retried all day.
 - **Bests:** one for free runs, one for today's course and one for all daily runs together. The HUD shows the one to beat.
 - **The fairness test** plays every different gap and step with the real movement code, with the abilities Kip has at that distance: 200 seeds of 2,000 m.
+- **Voice levels:** the recordings differ in loudness, so `VOICE.levels` in `tuning.ts` evens them out per voice. The far signal in the endings plays at 30%.

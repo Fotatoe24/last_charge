@@ -204,6 +204,9 @@ export const VOICE = {
   loadTimeout: 4,
   systemRepeat: 10, // the same system line is not repeated sooner than this
   preloadReach: 10, // tiles from a terminal at which its recording starts loading
+  // Evens out the recordings: some were made louder than others.
+  levels: { narrator: 1.2, arceo: 0.7, tomas: 1, mae: 1, vesper: 1, system: 1 },
+  faint: 0.3, // for a line that comes from very far away
   duck: 0.4, // ambience volume while someone speaks
   static: 0.012,
   heavyStatic: 0.05,

@@ -34,7 +34,8 @@ export interface VoiceLine {
   voice: Voice;
   text: string; // the subtitle
   trigger: string; // an event above, or "<area>.<object or moment>"
-  radio?: boolean; // a recording: band-pass filter and faint static
+  radio?: boolean;
+  faint?: boolean; // barely audible // a recording: band-pass filter and faint static
 }
 
 const LINES = [
@@ -105,7 +106,14 @@ const LINES = [
     radio: true,
     text: "Vesper, listen to me. The cure didn't work, and I'm so tired. I need you to keep calling. Don't stop. Someone will come. And when they do… show them the seeds.",
   },
-  { id: 'VO_SIGNAL_02', voice: 'vesper', trigger: 'finalScene', radio: true, text: '…still… here…' },
+  {
+    id: 'VO_SIGNAL_02',
+    voice: 'vesper',
+    trigger: 'finalScene',
+    radio: true,
+    faint: true,
+    text: '…still… here…',
+  },
   {
     id: 'VO_VESPER_GREET_WARY',
     voice: 'vesper',
@@ -277,6 +285,16 @@ const LINES = [
 
 export type VoiceId = (typeof LINES)[number]['id'];
 export const VOICE_LINES: readonly VoiceLine[] = LINES;
+/** Lines of the generator hall, loaded when Kip walks in so that they start on time. */
+export const HALL_LINES: readonly VoiceId[] = [
+  'VO_VESPER_SYNC',
+  'VO_VESPER_DOOR',
+  'VO_VESPER_CARRY',
+  'VO_VESPER_LEVER',
+  'VO_VESPER_DAM',
+  'VO_VESPER_RADIO',
+  'VO_VESPER_RESTORED',
+];
 export const INTRO_CARDS: readonly VoiceId[] = ['N_INTRO_01', 'N_INTRO_02', 'N_INTRO_03'];
 
 const byId = new Map<string, VoiceLine>(LINES.map((l) => [l.id, l]));

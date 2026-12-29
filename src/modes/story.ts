@@ -26,7 +26,8 @@ import {
   type TaskId,
   type TextId,
 } from '../story/dialogue';
-import type { VoiceId } from '../story/voice';
+import { choiceLine } from '../story/endings';
+import { HALL_LINES, type VoiceId } from '../story/voice';
 import { charge, drain, fraction } from '../systems/battery';
 import { updateCold } from '../systems/cold';
 import { nightness, updateDaylight } from '../systems/daylight';
@@ -144,6 +145,8 @@ export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   game.visit.toldNight = nightness(game.world, x) > 0.5;
   game.visit.toldStorm = rampAt(game.world.storm, x) >= 1;
   updateCold(game);
+  if (id === 'hall' || id === 'hall_duo') HALL_LINES.forEach((line) => game.voice.preload(line));
+  if (id === 'station' && isPowered(save)) game.voice.preload(choiceLine(save));
   save.area = id;
   game.vesper = placeVesper(game, x);
   game.visit.doorX = level.grid[STORY.floorRow - 1].indexOf('|');
