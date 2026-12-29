@@ -10,7 +10,7 @@ export interface LogEntry {
   line?: VoiceLine; // voice logs can be played again
 }
 
-const KIND_OF: Record<string, LogEntry['kind']> = { N: 'note', L: 'log', Z: 'log' };
+const KIND_OF: Record<string, LogEntry['kind']> = { N: 'note', L: 'log', Z: 'log', W: 'walker' };
 
 /** Everything the player has read, heard and decided, in the order of the route. */
 export function collectLogs(save: SaveData): LogEntry[] {

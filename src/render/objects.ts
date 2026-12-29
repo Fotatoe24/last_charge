@@ -6,10 +6,11 @@ import { LABELS } from '../story/dialogue';
 import { drawCell, drawDeliveryShop, drawHospitalDoor, drawRoadSign, drawStuckSpark } from './downtown';
 import { drawGate, drawInspector, drawTurbine, drawVent } from './dam';
 import { drawGasStation, drawHouse, drawRadioCar, drawUtilityRobot } from './highway';
+import { drawRadio, drawSupplyCrate, drawWalker } from './pass';
 import { drawZaps } from './spark';
 import { H, label, P, rr, sx, TS, W, type Ctx, type View } from './draw';
 
-const ROAD_SIGNS: ReadonlySet<string> = new Set(['road', 'damRoad', 'passRoad']);
+const ROAD_SIGNS: ReadonlySet<string> = new Set(['road', 'damRoad', 'passRoad', 'stationRoad']);
 
 export function drawObjects(v: View, game: Game): void {
   const { ctx } = v;
@@ -31,10 +32,18 @@ export function drawObjects(v: View, game: Game): void {
     if (o.kind === 'upgrade') {
       if (o.upgrade === 'scanner') drawInspector(v, o);
       else if (o.upgrade === 'syncLink') drawTurbine(v, o, game.save.upgrades.syncLink);
+      else if (o.upgrade === 'heatCoil') drawSupplyCrate(v, o);
       else if (o.upgrade === 'solar') drawUtilityRobot(v, o);
       else drawDeliveryShop(v, o);
     }
     if (o.kind === 'gate') drawGate(v, o);
+    if (o.kind === 'walker') drawWalker(ctx, x, g, o.x, o.stripped);
+    if (o.kind === 'radioWalker') {
+      drawWalker(ctx, x, g, 1, false);
+      const taken = o.done && !o.left;
+      drawRadio(ctx, x, g, taken);
+      if (!taken && o.pingT !== null) drawRings(ctx, x + 0.2 * TS, g - 2.35 * TS, o.pingT, 90);
+    }
     if (o.kind === 'vent') drawVent(ctx, x, g);
     if (o.kind === 'exit') {
       if (o.style === 'escape') {
@@ -124,9 +133,10 @@ export function drawObjects(v: View, game: Game): void {
 
 /** One ring per beep, spreading from Kip's antenna. */
 function drawPingRings(v: View, kip: Kip, pingT: number): void {
-  const { ctx } = v;
-  const x = sx(v, kip.x + 0.5 - 0.77 * kip.face);
-  const y = (kip.y - 0.5) * TS;
+  drawRings(v.ctx, sx(v, kip.x + 0.5 - 0.77 * kip.face), (kip.y - 0.5) * TS, pingT, 260);
+}
+
+function drawRings(ctx: Ctx, x: number, y: number, pingT: number, reach: number): void {
   ctx.lineWidth = 3;
   ctx.strokeStyle = P.teal;
   ctx.save();
@@ -135,7 +145,7 @@ function drawPingRings(v: View, kip: Kip, pingT: number): void {
     if (age <= 0 || age >= 1) continue;
     ctx.globalAlpha = (1 - age) * (1 - age);
     ctx.beginPath();
-    ctx.arc(x, y, 14 + age * 260, 0, Math.PI * 2);
+    ctx.arc(x, y, 14 + age * reach, 0, Math.PI * 2);
     ctx.stroke();
   }
   ctx.restore();

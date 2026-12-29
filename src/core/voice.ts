@@ -22,6 +22,11 @@ export interface VoiceSettings {
   systemVoice: boolean;
 }
 
+/** Seconds to read a line that has no recording. */
+export function subtitleTime({ text }: VoiceLine): number {
+  return Math.max(VOICE.subtitleMin, Math.min(VOICE.subtitleMax, text.length / VOICE.readingSpeed));
+}
+
 const SILENT_CLIP: Clip = { state: 'failed', pause() {}, resume() {}, stop() {} };
 export const SILENT_BACKEND: VoiceBackend = { preload() {}, start: () => SILENT_CLIP };
 
@@ -80,7 +85,7 @@ export class VoicePlayer {
       c.clip.stop();
       c.clip = SILENT_CLIP;
     }
-    if (c.clip.state === 'ended' || (c.clip.state === 'failed' && c.t >= VOICE.subtitleOnly)) this.next();
+    if (c.clip.state === 'ended' || (c.clip.state === 'failed' && c.t >= subtitleTime(c.line))) this.next();
   }
 
   private next(): void {

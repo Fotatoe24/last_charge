@@ -57,7 +57,20 @@ function drawStatus(v: View, game: Game): void {
       x += 40;
     }
   }
+  if (k.strain > 1) {
+    rr(ctx, 336, 22, 156, 34, 10, 'rgba(14,15,20,.78)');
+    ctx.font = '600 15px Inter, sans-serif';
+    ctx.fillStyle = '#a8d8f0';
+    ctx.textAlign = 'left';
+    ctx.fillText(HUD.cold, 350, 44);
+  }
   // task + area
+  // The snow is nearly as light as the text, so it gets a dark plate.
+  if (world.theme === 'pass') {
+    ctx.font = '700 24px "Chakra Petch", sans-serif';
+    const w = ctx.measureText(HUD.task(TASKS[game.task])).width + 36;
+    rr(ctx, W - 12 - w, 18, w, 70, 14, 'rgba(14,15,20,.78)');
+  }
   ctx.textAlign = 'right';
   ctx.font = '600 17px Inter, sans-serif';
   ctx.fillStyle = '#a7adba';
@@ -111,11 +124,25 @@ function drawSyncIcon(ctx: Ctx, x: number, y: number): void {
   }
 }
 
+function drawHeatIcon(ctx: Ctx, x: number, y: number): void {
+  rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
+  ctx.strokeStyle = '#ff8a5a';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x - 9, y + 10);
+  for (let i = 0; i < 3; i++) {
+    ctx.lineTo(x + 11, y + 12 + i * 6);
+    ctx.lineTo(x - 9, y + 14 + i * 6);
+  }
+  ctx.stroke();
+}
+
 type DrawIcon = (ctx: Ctx, x: number, y: number, on: boolean) => void;
 const UPGRADE_ICONS: readonly (readonly [Upgrade, DrawIcon])[] = [
   ['thruster', drawThrusterIcon],
   ['solar', drawSolarIcon],
   ['scanner', drawScannerIcon],
+  ['heatCoil', drawHeatIcon],
   ['syncLink', drawSyncIcon],
 ];
 
@@ -215,7 +242,14 @@ function drawPrompt(v: View, game: Game): void {
   }
 }
 /** Tiles from an object's column to the middle of its drawing. */
-const CARD_OFFSET: Partial<Record<Obj['kind'], number>> = { cleaner: 0.8, crew: 1.45, spark: 0.5, gate: 0.5 };
+const CARD_OFFSET: Partial<Record<Obj['kind'], number>> = {
+  cleaner: 0.8,
+  crew: 1.45,
+  spark: 0.5,
+  gate: 0.5,
+  walker: 0.5,
+  radioWalker: 0.5,
+};
 
 const wrapped = new Map<string, string[]>();
 /** Wrapping measures every word, so each text is only wrapped once per font and width. */

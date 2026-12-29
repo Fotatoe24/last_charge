@@ -3,10 +3,16 @@ import script from '../docs/VOICE_SCRIPT.md?raw';
 import { Controls } from '../src/core/input';
 import { emptySave, parseSave } from '../src/core/save';
 import { LOOP, VOICE } from '../src/core/tuning';
-import { VoicePlayer, type Clip, type VoiceBackend, type VoiceSettings } from '../src/core/voice';
+import {
+  subtitleTime,
+  VoicePlayer,
+  type Clip,
+  type VoiceBackend,
+  type VoiceSettings,
+} from '../src/core/voice';
 import { Game } from '../src/game';
 import { AREA_ORDER, LEVELS } from '../src/levels/areas';
-import { VOICE_EVENTS, VOICE_LINES } from '../src/story/voice';
+import { VOICE_EVENTS, VOICE_LINES, voiceLine } from '../src/story/voice';
 
 describe('voice.ts and VOICE_SCRIPT.md', () => {
   const rows = [...script.matchAll(/^\| `(\w+)` \| (\w+).*? \| .* \| (.*) \|\r?$/gm)];
@@ -78,13 +84,13 @@ describe('voice player', () => {
     sayAndEnd();
     expect(clips).toHaveLength(2);
   });
-  it('shows a line without a recording for 5 seconds, even with subtitles off', () => {
+  it('shows a line without a recording long enough to read, even with subtitles off', () => {
     const { clips, player } = fakeVoice({ subtitles: false });
     player.say('VO_ARCEO_01');
     expect(player.showsStoryLine).toBe(false);
     clips[0].state = 'failed';
     expect(player.showsStoryLine).toBe(true);
-    player.update(VOICE.subtitleOnly - 0.1);
+    player.update(subtitleTime(voiceLine('VO_ARCEO_01')) - 0.1);
     expect(player.speaking).toBe(true);
     player.update(0.2);
     expect(player.speaking).toBe(false);

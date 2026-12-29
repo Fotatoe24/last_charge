@@ -33,6 +33,7 @@ export interface Loops {
   charging: boolean;
   charge: number; // 0 to 1, raises the hum's pitch
   boosting: boolean;
+  wind: number; // 0 to 1, how hard it blows
   machines: boolean; // the low hum of the dam
   speaking: boolean; // lowers the ambience
 }
@@ -54,6 +55,7 @@ export class GameAudio {
   private hum!: { osc: OscillatorNode; gain: GainNode };
   private jet!: GainNode;
   private machines!: GainNode;
+  private wind!: GainNode;
   private ambience!: GainNode;
   private voice!: GainNode;
   private hissing!: GainNode;
@@ -110,6 +112,12 @@ export class GameAudio {
     this.jet = ctx.createGain();
     this.jet.gain.value = 0;
     wind.connect(filter).connect(this.jet).connect(this.ambience);
+    const howl = ctx.createBiquadFilter();
+    howl.type = 'lowpass';
+    howl.frequency.value = 380;
+    this.wind = ctx.createGain();
+    this.wind.gain.value = 0;
+    wind.connect(howl).connect(this.wind).connect(this.ambience);
     this.hissing = ctx.createGain();
     this.hissing.gain.value = 0;
     wind.connect(this.hissing).connect(this.voice);
@@ -152,6 +160,7 @@ export class GameAudio {
     this.hum.osc.frequency.setTargetAtTime(95 + 85 * loops.charge, now, 0.1);
     this.ambience.gain.setTargetAtTime(loops.speaking ? VOICE.duck : 1, now, 0.15);
     this.machines.gain.setTargetAtTime(loops.machines ? AUDIO.machines : 0, now, 0.4);
+    this.wind.gain.setTargetAtTime(loops.wind * AUDIO.wind, now, 0.6);
     this.jet.gain.setTargetAtTime(loops.boosting ? AUDIO.jet : 0, now, 0.04);
   }
 

@@ -4,11 +4,12 @@ import type { VoiceId } from '../story/voice';
 import type { Level, Marker } from '../world/parser';
 
 type Shape =
-  | { kind: 'charger' | 'cleaner' | 'crew' | 'panel' | 'cell' | 'spark' | 'gate' | 'vent' }
+  | { kind: 'charger' | 'cleaner' | 'crew' | 'panel' | 'cell' | 'spark' | 'gate' | 'vent' | 'radioWalker' }
+  | { kind: 'walker'; text: TextId; charged: boolean }
   | { kind: 'upgrade'; upgrade: Upgrade }
   | { kind: 'note' | 'log' | 'sealed'; text: TextId }
   | { kind: 'terminal'; voice: VoiceId }
-  | { kind: 'exit'; style: 'stairs' | 'hatch' | 'escape' | 'road' | 'damRoad' | 'passRoad' };
+  | { kind: 'exit'; style: 'stairs' | 'hatch' | 'escape' | 'road' | 'damRoad' | 'passRoad' | 'stationRoad' };
 
 export type Obj = Shape & {
   id: string; // unique in the whole game, such as "f1_offices.R1"
@@ -48,6 +49,13 @@ function shapeOf(level: Level, m: Marker): Shape {
       return { kind: 'cell' };
     case 'D':
       return { kind: 'spark' };
+    case 'O':
+      return { kind: 'radioWalker' };
+    case 'W': {
+      const text = meta?.texts?.[m.name];
+      if (!text) throw new Error(`Level ${level.id}: no last task for ${m.name} in areas.ts`);
+      return { kind: 'walker', text, charged: meta?.charged?.includes(m.name) ?? false };
+    }
     case 'G':
       return { kind: 'gate' };
     case 'V':
@@ -99,7 +107,9 @@ export function spawnObjects(level: Level, resolved: readonly string[]): Obj[] {
     o.wet = level.grid[m.y][m.x] === '~';
     o.stripped = resolved.includes(`${o.id}#strip`);
     o.left = resolved.includes(`${o.id}#leave`);
-    o.done = resolved.some((entry) => entry === o.id || entry.startsWith(`${o.id}#`));
+    // A walker's plain id only says that its last task was read, not that the choice was made.
+    const used = (entry: string) => (entry === o.id && o.kind !== 'walker') || entry.startsWith(`${o.id}#`);
+    o.done = resolved.some(used);
     return o;
   });
 }

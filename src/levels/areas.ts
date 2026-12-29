@@ -34,8 +34,10 @@ export interface AreaMeta {
   upgrades?: Record<string, Upgrade>;
   /** Objects that do not look like the usual one of their kind, by marker name. */
   looks?: Record<string, Look>;
+  /** Walkers that still hold charge, by marker name. */
+  charged?: readonly string[];
   /** How the final exit looks. A fire escape if left out. */
-  exit?: 'road' | 'damRoad' | 'passRoad';
+  exit?: 'road' | 'damRoad' | 'passRoad' | 'stationRoad';
   /** Shown instead of the usual message when Kip falls without this upgrade. */
   fallHint?: { without: Upgrade; text: TextId };
   /** Things that need an upgrade from a later area. The map marks them once Kip has it. */
@@ -67,6 +69,19 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
     looks: { T4: 'signal' },
     upgrades: { U1: 'scanner', U2: 'syncLink' },
     exit: 'passRoad',
+  },
+  pass: {
+    texts: {
+      W1: 'walker_1',
+      W2: 'walker_2',
+      W3: 'walker_3',
+      W4: 'walker_4',
+      W5: 'walker_5',
+      W6: 'walker_6',
+    },
+    charged: ['W3', 'W5'],
+    upgrades: { U1: 'heatCoil' },
+    exit: 'stationRoad',
   },
 };
 

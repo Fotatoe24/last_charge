@@ -9,6 +9,7 @@ import { drawReflectors } from './highway';
 import { drawIntroCard } from './intro';
 import { drawKip } from './kip';
 import { drawEndlessObjects, drawObjects } from './objects';
+import { drawSnowfall } from './pass';
 import { drawScan } from './scan';
 import { drawSpark, drawZaps } from './spark';
 import { drawFalseWalls, drawTiles, drawWater } from './tiles';
@@ -55,6 +56,7 @@ export function render(ctx: Ctx, game: Game, { touch = false, calm = false }: Re
   const darkness = game.world.dark ? 1 : night;
   if (darkness > 0 && game.mode !== 'menu') drawDarkness(view, game, darkness);
   if (night > 0) drawReflectors(view, game.world, night);
+  if (game.world.theme === 'pass') drawSnowfall(view, game);
   if (game.scanning) drawScan(view, game);
   ctx.restore();
 

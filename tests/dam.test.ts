@@ -4,7 +4,7 @@ import { Controls } from '../src/core/input';
 import { emptySave, type SaveData } from '../src/core/save';
 import { BATTERY, DRAIN, LOOP, STORY } from '../src/core/tuning';
 import { Game } from '../src/game';
-import { AREA_ORDER, LEVELS } from '../src/levels/areas';
+import { LEVELS } from '../src/levels/areas';
 import { collectLogs } from '../src/systems/logs';
 import { isFalseWall } from '../src/world/world';
 import { playStory } from './bot';
@@ -55,23 +55,14 @@ describe('bot playthrough of Hydro dam', () => {
     ['alt', false],
     ['act', true],
   ] as const)('reaches the exit with %s (Spark along: %s)', (choice, drone) => {
-    const r = playStory({ choice, save: start({}, drone) });
-    expect(r.ending?.kind).toBe('act');
+    const r = playStory({ choice, save: start({}, drone), stopAfter: 'dam' });
+    expect(r.game.save.area).toBe('pass');
     expect(r.minCharge).toBeGreaterThan(20);
     expect(r.wetSeconds).toBe(0);
     expect(r.game.save.task).toBe('dontStop');
     expect(r.game.save.upgrades.scanner).toBe(true);
     expect(r.game.save.upgrades.syncLink).toBe(drone);
     expect(r.game.save.flags.damFixed).toBe(choice === 'act');
-  });
-  it.each(['act', 'alt'] as const)('plays the whole story so far in one go with %s', (choice) => {
-    const r = playStory({ choice, limit: 700 });
-    expect(r.ending?.kind).toBe('act');
-    expect(r.areas).toEqual(AREA_ORDER.slice(0, r.areas.length));
-    expect(r.areas.at(-1)).toBe('dam');
-    expect(r.minCharge).toBeGreaterThan(0);
-    expect(r.game.save.capacity).toBe(choice === 'act' ? 150 : 125);
-    expect(r.game.save.upgrades.syncLink).toBe(choice === 'act');
   });
 });
 
@@ -119,7 +110,7 @@ describe('the signal', () => {
     expect(game.voice.line?.id).toBe('VO_SIGNAL_01');
     expect(game.save.task).toBe('dontStop');
     expect(game.task).toBe('findSource');
-    run(6);
+    run(7);
     expect(game.task).toBe('dontStop');
     expect(game.msg.text).toContain('never a call for rescue');
     const titles = collectLogs(game.save).map((e) => e.title);

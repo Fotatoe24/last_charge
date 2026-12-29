@@ -1,14 +1,11 @@
 import { BATTERY, EFFECTS } from '../core/tuning';
 import type { Game } from '../game';
 import { TEXT } from '../story/dialogue';
-import type { World } from '../world/world';
+import { rampAt, type World } from '../world/world';
 import { charge } from './battery';
 
 /** 0 by day, 1 at night. It gets dark as Kip travels along the road. */
-export function nightness({ night }: World, x: number): number {
-  if (!night) return 0;
-  return Math.max(0, Math.min(1, (x - night.from) / (night.to - night.from)));
-}
+export const nightness = (world: World, x: number): number => rampAt(world.night, x);
 
 export function isSunny({ kip, world }: Game): boolean {
   return world.get(Math.floor(kip.x + kip.w / 2), Math.floor(kip.y + kip.h / 2)) === 's';

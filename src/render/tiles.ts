@@ -1,7 +1,7 @@
 import { WATER } from '../core/tuning';
 import type { HiddenRoom } from '../systems/scanner';
 import { isFalseWall, isSolid, isWater, type World } from '../world/world';
-import { P, ROWS, rr, sx, tileColors, TS, W, type View } from './draw';
+import { P, ROWS, rr, sx, tileColors, TS, W, type Ctx, type View } from './draw';
 
 export function drawTiles(v: View, world: World, room: HiddenRoom): void {
   const { ctx } = v;
@@ -36,6 +36,15 @@ export function drawTiles(v: View, world: World, room: HiddenRoom): void {
           ctx.fillRect(px, py, TS + 1, 3);
           ctx.fillStyle = P.out;
           ctx.fillRect(px, py + 12, TS + 1, 3);
+        }
+        if (topOpen && world.theme === 'pass') {
+          // Deep snow with an uneven edge
+          ctx.fillStyle = tile.top;
+          ctx.fillRect(px, py + 10, TS + 1, 10);
+          ctx.beginPath();
+          ctx.ellipse(px + 18, py + 20, 20, 7, 0, 0, 7);
+          ctx.ellipse(px + 46, py + 19, 15, 10, 0, 0, 7);
+          ctx.fill();
         }
         if (topOpen && world.theme === 'highway' && x % 4 < 2) {
           ctx.fillStyle = 'rgba(214,204,160,.4)'; // faded lane line
@@ -88,6 +97,10 @@ export function drawTiles(v: View, world: World, room: HiddenRoom): void {
           ctx.fillStyle = 'rgba(255,226,160,.5)';
           ctx.fillRect(left, py + TS - 4, Math.floor(px + TS) - left, 4);
         }
+      } else if (c === '^') {
+        drawIce(ctx, px, py);
+      } else if (c === 'w') {
+        if (isSolid(world, x, y + 1)) drawVentSteam(v, px, py + TS, x);
       } else if (c === 'b') {
         rr(ctx, px + 2, py + 2, TS - 4, TS - 2, 5, P.box, P.out, 3);
         ctx.fillStyle = '#c4aa78';
@@ -133,6 +146,35 @@ export function drawFalseWalls(v: View, world: World, room: HiddenRoom, scanning
     }
   }
   ctx.restore();
+}
+
+function drawIce(ctx: Ctx, px: number, py: number): void {
+  ctx.fillStyle = '#8fb4cc';
+  ctx.fillRect(px, py, TS + 1, TS + 1);
+  ctx.fillStyle = '#c4e0ee';
+  ctx.fillRect(px, py, TS + 1, 10);
+  ctx.fillStyle = P.out;
+  ctx.fillRect(px, py, TS + 1, 3);
+  ctx.strokeStyle = 'rgba(255,255,255,.65)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(px + 12, py + 40);
+  ctx.lineTo(px + 28, py + 18);
+  ctx.moveTo(px + 30, py + 46);
+  ctx.lineTo(px + 50, py + 20);
+  ctx.stroke();
+}
+
+/** Warm air rising from a grate in the snow. */
+function drawVentSteam({ ctx, time, calm }: View, px: number, ground: number, seed: number): void {
+  rr(ctx, px + 6, ground - 8, TS - 12, 10, 3, '#4a5060', P.out, 2);
+  for (let i = 0; i < 4; i++) {
+    const t = ((calm ? 0 : time * 0.28) + i / 4 + seed * 0.37) % 1;
+    ctx.fillStyle = `rgba(255,214,170,${(0.4 * (1 - t)).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(px + TS / 2 + Math.sin(t * 6 + seed) * 12, ground - 14 - t * 4.6 * TS, 12 + t * 20, 0, 7);
+    ctx.fill();
+  }
 }
 
 const CAR_COLORS = ['#7d5a4c', '#5a6f7d', '#7b7a5c', '#6d6470'];

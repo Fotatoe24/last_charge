@@ -1,6 +1,7 @@
 import { SKYLINE_WIDTH, skyline } from '../world/deco';
 import type { World } from '../world/world';
 import { drawDamWalls } from './dam';
+import { drawMountains } from './pass';
 import { drawSuburbs } from './highway';
 import { H, P, rr, sx, THEME_COLORS, TS, W, type View } from './draw';
 
@@ -12,6 +13,7 @@ export function drawBackground(v: View, world: World, night = 0): void {
     ctx.fillRect(0, 0, W, H);
     if (world.theme === 'downtown') return drawFloodedCity(v);
     if (world.theme === 'highway') return drawSuburbs(v, night);
+    if (world.theme === 'pass') return drawMountains(v);
     // moon
     ctx.fillStyle = '#3a3f52';
     ctx.beginPath();

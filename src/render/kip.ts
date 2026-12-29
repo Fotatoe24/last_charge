@@ -89,6 +89,12 @@ export function drawKip(v: View, k: Kip): void {
   ctx.fillRect(0.12 * t, 0.05 * t, 0.6 * t, 0.06 * t);
   ctx.restore();
   rr(ctx, 0, 0, 1.0 * t, 1.36 * t, 0.3 * t, null, P.out, lw);
+  if (k.insulated) {
+    // Insulated shell: a padded wrap with a glowing coil
+    rr(ctx, -0.02 * t, 0.94 * t, 1.04 * t, 0.26 * t, 0.1 * t, '#5f7a8c', P.out, 2);
+    ctx.fillStyle = '#ff8a5a';
+    for (let i = 0; i < 4; i++) ctx.fillRect((0.5 + i * 0.11) * t, 1.02 * t, 0.05 * t, 0.1 * t);
+  }
   // screen face
   rr(ctx, 0.46 * t, 0.17 * t, 0.52 * t, 0.66 * t, 0.13 * t, P.kipHi, P.out, 2);
   rr(ctx, 0.5 * t, 0.21 * t, 0.44 * t, 0.58 * t, 0.1 * t, P.screen);

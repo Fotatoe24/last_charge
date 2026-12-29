@@ -28,12 +28,13 @@ import {
 } from '../story/dialogue';
 import type { VoiceId } from '../story/voice';
 import { charge, drain, fraction } from '../systems/battery';
+import { updateCold } from '../systems/cold';
 import { nightness, updateDaylight } from '../systems/daylight';
 import { repeatPing, startSignalScene, updateSignalScene, type SignalScene } from '../systems/signal';
 import { updateScanner, type HiddenRoom } from '../systems/scanner';
 import { updateWater } from '../systems/water';
 import { makeDeco } from '../world/deco';
-import { isSolid, OUTDOOR } from '../world/world';
+import { isSolid, OUTDOOR, rampAt } from '../world/world';
 
 /** What only matters while Kip is in the current area. Everything that lasts is in the save. */
 export interface Visit {
@@ -43,6 +44,7 @@ export interface Visit {
   deadT: number;
   toldWater: boolean;
   toldNight: boolean;
+  toldStorm: boolean;
   room: HiddenRoom;
   fetching: Obj | null; // the vent Spark is in
   turning: boolean; // the signal was just decoded: the task changes when it ends
@@ -57,6 +59,7 @@ export const newVisit = (): Visit => ({
   deadT: 0,
   toldWater: false,
   toldNight: false,
+  toldStorm: false,
   room: { from: 0, to: 0, shown: 0 },
   fetching: null,
   turning: false,
@@ -106,6 +109,8 @@ function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
     theme: level.theme,
     dark: level.dark,
     night: level.night,
+    storm: level.storm,
+    cold: level.cold,
     outdoor: OUTDOOR.has(level.theme),
     deco: makeDeco(level.theme, level.width, 7 + areaIndex(id)),
     get: (x, y) => level.grid[y]?.[x] ?? '#',
@@ -118,6 +123,8 @@ function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   game.kip = createKip(x, charger?.floor ?? level.spawn.y + 1, arrival.charge, save.capacity);
   game.visit = newVisit();
   game.visit.toldNight = nightness(game.world, x) > 0.5;
+  game.visit.toldStorm = rampAt(game.world.storm, x) >= 1;
+  updateCold(game);
   game.wet = false;
   game.scanning = false;
   game.visit.ledge = { x, y: game.kip.y };
@@ -150,7 +157,7 @@ function setTask(game: Game, task: TaskId): void {
 }
 
 /** Records that an object was used, and the answer if it was a choice. Saved at once: choices are permanent. */
-function resolve(game: Game, o: Obj, answer?: 'strip' | 'leave' | 'share' | 'fix'): void {
+function resolve(game: Game, o: Obj, answer?: 'strip' | 'leave' | 'share' | 'fix' | 'take'): void {
   const entry = answer ? `${o.id}#${answer}` : o.id;
   const { resolved } = game.save.flags;
   if (!resolved.includes(entry)) resolved.push(entry);
@@ -171,6 +178,7 @@ export function updateStory(game: Game, dt: number): void {
     visit.hint = null;
   }
 
+  updateCold(game);
   updateWater(game, dt);
   updateDaylight(game, dt);
   updateScanner(game, dt);
@@ -350,6 +358,31 @@ function interact(game: Game, o: Obj, dt: number): void {
       takeUpgrade(game, o, o.upgrade);
       break;
 
+    case 'walker': {
+      const close = near(game, o, REACH.robot);
+      // The scanner reads the last task a walker was on.
+      const reading = close && game.scanning;
+      if (reading && !o.wasNear) {
+        game.say(TEXT[o.text], 5);
+        resolve(game, o);
+      }
+      o.wasNear = reading;
+      if (o.charged && !o.done && close) robotChoice(game, o, o.kind);
+      break;
+    }
+
+    case 'radioWalker':
+      if (!(o.done && !o.left)) {
+        if (Math.abs(o.x - kip.x) > REACH.radio) o.pingT = null;
+        else if (o.pingT !== null) repeatPing(game, o, dt);
+        else {
+          o.pingT = 0;
+          game.emit('pingFaint');
+        }
+      }
+      if (!o.done && near(game, o, REACH.robot)) radioChoice(game, o);
+      break;
+
     case 'gate':
       kip.holdE = 0;
       if (!o.done && near(game, o, REACH.panel)) gateChoice(game, o, dt);
@@ -439,6 +472,7 @@ const UPGRADES: Partial<Record<Upgrade, UpgradeInfo>> = {
   solar: { prompt: 'takeSolar', voice: 'SYS_SOLAR', text: 'solar_got', capacity: BATTERY.solarCapacity },
   scanner: { prompt: 'takeScanner', voice: 'SYS_SCANNER', text: 'scanner_got' },
   syncLink: { prompt: 'takeSync', voice: 'SYS_SYNC', text: 'sync_got' },
+  heatCoil: { prompt: 'takeHeatCoil', voice: 'SYS_HEATCOIL', text: 'heatcoil_got' },
 };
 
 function takeUpgrade(game: Game, o: Obj, upgrade: Upgrade, text?: TextId): void {
@@ -512,7 +546,25 @@ function gateChoice(game: Game, o: Obj, dt: number): void {
   kip.holdE = o.progress;
 }
 
-function robotChoice(game: Game, o: Obj, who: 'cleaner' | 'crew'): void {
+function radioChoice(game: Game, o: Obj): void {
+  const { save, controls } = game;
+  showPrompt(game, o, 'radioWalker');
+  if (controls.pressed('act')) {
+    o.done = true;
+    o.pingT = null;
+    save.flags.tookRadio = true;
+    game.emit('strip');
+    game.say(TEXT.radio_take, 6);
+    resolve(game, o, 'take');
+  } else if (controls.pressed('alt')) {
+    o.done = o.left = true;
+    game.emit('leave');
+    game.say(TEXT.radio_leave, 6);
+    resolve(game, o, 'leave');
+  }
+}
+
+function robotChoice(game: Game, o: Obj, who: 'cleaner' | 'crew' | 'walker'): void {
   const { kip, save, controls } = game;
   showPrompt(game, o, who);
   if (controls.pressed('act')) {
@@ -523,7 +575,7 @@ function robotChoice(game: Game, o: Obj, who: 'cleaner' | 'crew'): void {
       charge(kip, BATTERY.cleanerCharge);
       game.voice.say('SYS_CAPACITY');
     } else {
-      charge(kip, BATTERY.crewCharge);
+      charge(kip, who === 'crew' ? BATTERY.crewCharge : BATTERY.walkerCharge);
     }
     game.emit('strip');
     game.say(TEXT[`${who}_strip`], who === 'cleaner' ? 5 : 4);

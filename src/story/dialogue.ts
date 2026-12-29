@@ -39,6 +39,7 @@ export const TEXT = {
   downtown_intro: 'Flooded downtown. The streets are under water. The signal comes from the north.',
   highway_intro: 'The highway. Every car points north. None of them got there.',
   dam_intro: 'The hydro dam. The lights are on. Something here is still running.',
+  pass_intro: 'The frozen pass. The cold doubles every drain. Look for warm vents, and keep moving.',
 
   // Notes and logs
   f1_note: 'A cold coffee and a note: “Back Monday.” The date on it is years old.',
@@ -55,7 +56,18 @@ export const TEXT = {
   dam_note: 'A note by the coffee machine: “T., your turn to check the gates. They stick. Love, M.”',
   dam_warning: 'MAINTENANCE: “Lower tunnel flooded. Turbine room sealed. Units below 80% charge, keep out.”',
 
+  walker_1: 'Last task: “Deliver medicine. Route: north.”',
+  walker_2: 'Last task: “Find where they went.”',
+  walker_3: 'Last task: “Get help for unit 12.”',
+  walker_4: 'Last task: “Wait here for help. Unit 12.”',
+  walker_5: 'Last task: “Answer the signal. Say: we are coming.”',
+  walker_6: 'Last task: “Almost there.”',
+
   // Choices
+  walker_strip: '+15% charge. It was walking to the same light as you.',
+  walker_leave: 'You brush the snow off its face and walk on.',
+  radio_take: 'The radio clicks into place. The ping is inside Kip now, and it can answer.',
+  radio_leave: 'You leave it calling. Someone else might still hear it.',
   cleaner_strip: '+25% battery capacity. It feels wrong. And necessary.',
   cleaner_leave: 'You straighten its brush and move on.',
   crew_strip: '+15% charge. Sorry, team.',
@@ -70,6 +82,8 @@ export const TEXT = {
   gate_poor: 'Not enough charge. The gates would take 30%. Find a charger first.',
 
   // Events
+  heatcoil_got: 'Insulated shell and heat coil. The cold no longer drains extra charge.',
+  storm: 'Through the blizzard, on the northern coast: one small light, blinking. The station.',
   scanner_got:
     'Press F to scan. It burns 1.5% a second and shows parts, hidden rooms and walls that aren’t there.',
   sync_got: 'The Sync link. Two machines, one battery, one mind. Now Kip only needs a second machine.',
@@ -118,6 +132,21 @@ export const PROMPTS = {
   play: { options: [{ key: 'E', text: 'play voice log (−2%)' }] },
   takeThruster: { options: [{ key: 'E', text: 'take its thruster' }] },
   takeSolar: { options: [{ key: 'E', text: 'take its battery and solar panel' }] },
+  takeHeatCoil: { options: [{ key: 'E', text: 'open the supply crate' }] },
+  walker: {
+    title: 'A robot, frozen mid-step on the way north. Its cell still holds charge.',
+    options: [
+      { key: 'E', text: 'strip its battery' },
+      { key: 'Q', text: 'leave it' },
+    ],
+  },
+  radioWalker: {
+    title: 'This one stopped long ago, but its radio still repeats the signal.',
+    options: [
+      { key: 'E', text: 'take its radio' },
+      { key: 'Q', text: 'leave it calling' },
+    ],
+  },
   takeScanner: { options: [{ key: 'E', text: 'take its scanner' }] },
   takeSync: { options: [{ key: 'E', text: 'take the Sync link' }] },
   sendSpark: { options: [{ key: 'E', text: 'send Spark in' }] },
@@ -160,6 +189,7 @@ export const LABELS = {
   road: 'Highway north',
   damRoad: 'Hydro dam',
   passRoad: 'Mountain pass',
+  stationRoad: 'Research station',
   gas: 'FUEL',
   wet: 'Shorted out',
   hospital: 'HOSPITAL',
@@ -172,6 +202,7 @@ export const HUD = {
   distance: 'Distance',
   metres: (m: number) => `${m} m`,
   task: (task: string) => `TASK: ${task}`,
+  cold: 'COLD · drain ×2',
   capacity: (cap: number) => `capacity ${cap}`,
   thruster: 'Thruster online',
 } as const;
@@ -186,6 +217,12 @@ export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'downtown.D1#leave': 'left a drone in its wires',
   'dam.G1#fix': 'sent the dam’s power north',
   'dam.G1#leave': 'left the dam gates jammed',
+  'pass.W3#strip': 'stripped the walker who went for help',
+  'pass.W3#leave': 'left the walker who went for help',
+  'pass.W5#strip': 'stripped the walker who wanted to answer',
+  'pass.W5#leave': 'left the walker who wanted to answer',
+  'pass.O1#take': 'took a dead robot’s radio',
+  'pass.O1#leave': 'left a radio calling in the snow',
 };
 
 /** Names in front of subtitles. The narrator and the system have none. */
@@ -205,7 +242,13 @@ export function subtitle(line: VoiceLine): string {
 export const SKIP_INTRO = 'E · skip';
 
 /** Headings in the Logs viewer. */
-export const LOG_KINDS = { note: 'Note', log: 'Wall log', voice: 'Voice log', choice: 'Choice' } as const;
+export const LOG_KINDS = {
+  note: 'Note',
+  log: 'Wall log',
+  voice: 'Voice log',
+  walker: 'Walker',
+  choice: 'Choice',
+} as const;
 export const choiceSentence = (entry: string) => `You ${CHOICE_SUMMARY[entry]}.`;
 
 export const SCREENS = {
@@ -266,7 +309,7 @@ export const SCREENS = {
     const list = resolved.flatMap((id) => CHOICE_SUMMARY[id] ?? []);
     const made = [list.slice(0, -1).join(', '), ...list.slice(-1)].filter(Boolean).join(' and ');
     return (
-      'Beyond the dam the road climbs into the snow. The signal is louder here. ' +
+      'Kip walks down toward the light. The signal has never been this loud. ' +
       (made ? `You ${made}. ` : '') +
       `Voice logs heard: ${logs}.`
     );

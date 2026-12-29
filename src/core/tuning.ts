@@ -26,7 +26,11 @@ export const KIP = {
 
 export const THRUSTER = { accel: 70, maxRise: 7, duration: 0.9 } as const;
 
+/** Slippery ground. */
+export const ICE = { accel: 14, friction: 0.45 } as const;
+
 export const DRAIN = {
+  cold: 2, // multiplies every drain
   hop: 1,
   thruster: 14,
   voiceLog: 2,
@@ -54,6 +58,7 @@ export const BATTERY = {
   cleanerCapacity: 25,
   cleanerCharge: 10,
   crewCharge: 15,
+  walkerCharge: 15,
   high: 0.6, // teal above, amber below
   low: 0.25, // red below, eyes dim
   critical: 0.1, // blinks below
@@ -64,6 +69,7 @@ export const REACH = {
   charger: 1.2,
   sealed: 2.5,
   robot: 1.8,
+  radio: 14, // how far the radio walker's ping carries
   panel: 1.5,
   exit: 0.3,
   cell: { x: 0.9, y: 1.4 },
@@ -140,10 +146,20 @@ export const EFFECTS = {
   brushEvery: 0.24,
 } as const;
 
-export const AUDIO = { master: 0.7, hum: 0.09, machines: 0.05, jet: 0.22, lowBatteryEvery: 1.4 } as const;
+export const AUDIO = {
+  master: 0.7,
+  hum: 0.09,
+  machines: 0.05,
+  wind: 0.12,
+  jet: 0.22,
+  lowBatteryEvery: 1.4,
+} as const;
 
 export const VOICE = {
-  subtitleOnly: 5, // seconds a line stays up when it has no recording
+  // How long a line stays up when it has no recording, by its length.
+  subtitleMin: 5,
+  subtitleMax: 10,
+  readingSpeed: 15, // characters per second
   loadTimeout: 4,
   systemRepeat: 10, // the same system line is not repeated sooner than this
   preloadReach: 10, // tiles from a terminal at which its recording starts loading

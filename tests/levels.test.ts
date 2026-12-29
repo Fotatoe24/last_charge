@@ -41,6 +41,7 @@ it('links the areas in order', () => {
     'downtown',
     'highway',
     'dam',
+    'pass',
   ]);
 });
 

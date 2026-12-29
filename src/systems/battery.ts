@@ -3,10 +3,11 @@ import { BATTERY } from '../core/tuning';
 export interface Battery {
   charge: number;
   cap: number;
+  strain?: number; // multiplies every drain, such as 2 in the cold
 }
 
 export function drain(b: Battery, amount: number): void {
-  b.charge = Math.max(0, b.charge - amount);
+  b.charge = Math.max(0, b.charge - amount * (b.strain ?? 1));
 }
 export function charge(b: Battery, amount: number): void {
   b.charge = Math.min(b.cap, b.charge + amount);

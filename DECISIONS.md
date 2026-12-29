@@ -75,3 +75,14 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **Tunnel to the Sync link:** the water is two tiles deep, so hopping does not get Kip out of it. A clean run costs about 79% (less 14% if Kip takes the battery cell halfway). The turbine room has a charger, so the way back is fair.
 - **Vent:** Spark needs 3.5 seconds. Without Spark the vent only hints at what is below.
 - **Spark's Sync link and Kip's own are the same chip**: once one route is done, the other closes.
+
+## M7
+
+- **Cold** doubles every drain, including hops, falls, the thruster, the scanner and the walking and standing drain. Warm vents and the heat coil cancel it. The HUD says "COLD · drain ×2" while it applies.
+- **Sunny rocks** charge the solar panel but do not cancel the cold.
+- **Ice** gives Kip less grip: he speeds up and stops more slowly.
+- **Scanning a walker** shows its last task and keeps it in the Logs. It costs nothing beyond the scanner itself.
+- **Six walkers**, two of which (W3 and W5) still hold charge and can be stripped or left.
+- **The blizzard** grows by place, like nightfall, using a `storm: 118-136` header.
+- **"A shortcut opens" (radio walker)** is the remote-controlled far door in the station's generator hall, so it comes with M8. The choice itself is saved now.
+- **Subtitles without a recording** stay up 5 to 10 seconds, by length, instead of the 5 seconds in `VOICE_SCRIPT.md`. The project owner agreed: five seconds is too short for the long logs.

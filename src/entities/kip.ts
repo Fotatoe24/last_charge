@@ -1,5 +1,5 @@
 import type { Controls } from '../core/input';
-import { DRAIN, EFFECTS, KIP, THRUSTER } from '../core/tuning';
+import { DRAIN, EFFECTS, ICE, KIP, THRUSTER } from '../core/tuning';
 import type { PromptId } from '../story/dialogue';
 import { drain, type Battery } from '../systems/battery';
 import { moveBody, type Body } from '../world/collision';
@@ -20,6 +20,8 @@ export interface Kip extends Body, Battery {
   squash: number; // above 0 stretched, below 0 squashed
   slump: number; // 0 upright, 1 fully shut down
   cleaning: boolean;
+  strain: number; // multiplies every drain
+  insulated: boolean; // wears the insulated shell
   solar: number; // how far the solar panel is folded out, 0 to 1
 }
 
@@ -47,6 +49,8 @@ export function createKip(x: number, floorRow: number, charge: number, cap: numb
     squash: 0,
     slump: 0,
     cleaning: false,
+    strain: 1,
+    insulated: false,
     solar: 0,
   };
 }
@@ -75,7 +79,7 @@ export function updateKip(
   events: KipEvents,
   dt: number,
 ): void {
-  walk(k, controls, dt);
+  walk(k, controls, k.ground && onIce(k, world), dt);
   if (jump(k, controls, rules, dt)) {
     k.squash = EFFECTS.hopStretch;
     events.hop();
@@ -107,13 +111,17 @@ export function updateKip(
   if (k.blink < -KIP.blinkTime) k.blink = KIP.blinkMin + Math.random() * KIP.blinkSpread;
 }
 
-function walk(k: Kip, controls: Controls, dt: number): void {
+function onIce(k: Kip, world: World): boolean {
+  return world.get(Math.floor(k.x + k.w / 2), Math.floor(k.y + k.h + 0.01)) === '^';
+}
+
+function walk(k: Kip, controls: Controls, ice: boolean, dt: number): void {
   const dir = k.charge > 0 ? Number(controls.held('right')) - Number(controls.held('left')) : 0;
   if (dir !== 0) {
-    k.vx += dir * KIP.accel * dt;
+    k.vx += dir * (ice ? ICE.accel : KIP.accel) * dt;
     k.face = dir > 0 ? 1 : -1;
   } else {
-    k.vx *= Math.pow(KIP.friction, dt);
+    k.vx *= Math.pow(ice ? ICE.friction : KIP.friction, dt);
     if (Math.abs(k.vx) < KIP.stopSpeed) k.vx = 0;
   }
   k.vx = Math.max(-KIP.maxSpeed, Math.min(KIP.maxSpeed, k.vx));

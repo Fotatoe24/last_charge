@@ -46,6 +46,7 @@ export const THEME_COLORS = {
   downtown: { wall: '#66736c', seam: '#66736c' },
   highway: { wall: '#3a3446', seam: '#3a3446' },
   dam: { wall: '#4a5a6e', seam: '#415062' },
+  pass: { wall: '#8b9db0', seam: '#8b9db0' },
   endless: { wall: '#221f2e', seam: '#221f2e' },
 } as const;
 
@@ -61,6 +62,7 @@ const TILE_COLORS: Partial<Record<Theme, TileColors>> = {
   downtown: { top: '#6f7c77', topHi: '#93a19a', fill: '#3b4643', seam: '#303a37' },
   highway: { top: '#4a4d55', topHi: '#686c76', fill: '#3a3d44', seam: '#31343a' },
   dam: { top: '#7288a0', topHi: '#93a9c0', fill: '#36455a', seam: '#2d3a4c' },
+  pass: { top: '#e6ecf2', topHi: '#ffffff', fill: '#7a808c', seam: '#6b717d' },
 };
 export const tileColors = (theme: Theme): TileColors => TILE_COLORS[theme] ?? CONCRETE;
 
