@@ -6,6 +6,8 @@ import { voiceLine, type VoiceLine } from '../story/voice';
 export interface LogEntry {
   kind: keyof typeof LOG_KINDS;
   title: string;
+  place: string;
+  about: string; // what it is, or who is speaking
   text: string;
   line?: VoiceLine; // voice logs can be played again
 }
@@ -19,7 +21,7 @@ export function collectLogs(save: SaveData): LogEntry[] {
   for (const area of AREA_ORDER) {
     const place = AREA_NAMES[area];
     const add = (kind: LogEntry['kind'], text: string) =>
-      entries.push({ kind, title: `${LOG_KINDS[kind]} · ${place}`, text });
+      entries.push({ kind, title: `${LOG_KINDS[kind]} · ${place}`, place, about: LOG_KINDS[kind], text });
     const meta = AREA_META[area];
     for (const [marker, text] of Object.entries(meta?.texts ?? {})) {
       if (resolved.includes(`${area}.${marker}`)) add(KIND_OF[marker[0]], TEXT[text]);
@@ -31,8 +33,9 @@ export function collectLogs(save: SaveData): LogEntry[] {
     ]) {
       if (!save.flags.logsHeard.includes(id)) continue;
       const line = voiceLine(id);
-      const title = `${LOG_KINDS.voice} · ${speakerOf(line)} · ${place}`;
-      entries.push({ kind: 'voice', title, text: line.text, line });
+      const about = speakerOf(line) ?? LOG_KINDS.voice;
+      const title = `${LOG_KINDS.voice} · ${about} · ${place}`;
+      entries.push({ kind: 'voice', title, place, about, text: line.text, line });
     }
     for (const id of resolved) {
       if (id.startsWith(`${area}.`) && id in CHOICE_SUMMARY) add('choice', choiceSentence(id));

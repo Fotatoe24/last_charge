@@ -500,7 +500,8 @@ export const SCREENS = {
   dailyRun: 'Daily run',
   best: (m: number) => (m ? `Best free run: ${m} m` : 'No run yet'),
   dailyToday: (m: number) => (m ? `Today’s best: ${m} m` : 'No run yet today'),
-  dailyBest: (m: number) => `Best on any day: ${m} m`,
+  dailyInfo: (date: string, best: number) =>
+    `The daily run of ${date} is the same for everyone.` + (best ? ` Best on any day: ${best} m.` : ''),
   retry: 'Try again',
   menu: 'Menu',
 

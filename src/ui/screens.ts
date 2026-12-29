@@ -20,7 +20,7 @@ import { bestFor, dailySeed, dayNumber } from '../modes/endless';
 import { choiceLines, ENDING_ORDER, EPILOGUE_SEEN, type EndingId } from '../story/endings';
 import { debugDefaults, debugSave } from '../core/debug';
 import { fraction, level } from '../systems/battery';
-import { voiceLine, type VoiceLine } from '../story/voice';
+import { voiceLine } from '../story/voice';
 import { collectLogs, type LogEntry } from '../systems/logs';
 
 type Child = Node | string;
@@ -189,28 +189,17 @@ export function createScreens(
     const { save } = game;
     const now = new Date();
     const date = now.toLocaleDateString('en', { day: 'numeric', month: 'long' });
-    const option = (name: string, start: () => void, ...details: string[]) => {
-      const b = button('', start);
-      b.className = 'stop answer';
-      b.append(el('strong', '', name), ...details.map((d) => el('span', '', d)));
-      return b;
-    };
-    show(
+    showSide(
       SCREENS.endless,
-      'h2',
-      el('p', '', SCREENS.endlessText),
+      el('p', 'hint', SCREENS.endlessText),
       el(
-        'div',
-        'answers',
-        option(SCREENS.freeRun, freeRun, SCREENS.best(save.endlessBest)),
-        option(
-          `${SCREENS.dailyRun} · ${date}`,
-          dailyRun,
-          SCREENS.dailyToday(bestFor(save, dayNumber(now))),
-          SCREENS.dailyBest(save.dailyBest),
-        ),
+        'nav',
+        'menu',
+        item(SCREENS.freeRun, freeRun, SCREENS.best(save.endlessBest)),
+        item(SCREENS.dailyRun, dailyRun, SCREENS.dailyToday(bestFor(save, dayNumber(now)))),
+        item(SCREENS.back, showMenu),
       ),
-      el('div', 'row', button(SCREENS.back, showMenu, true)),
+      el('p', 'hint', SCREENS.dailyInfo(date, save.dailyBest)),
     );
   };
 
@@ -455,49 +444,52 @@ export function createScreens(
     );
   };
 
-  /** Plays a found voice log again for free. */
-  const replayButton = (line: VoiceLine) => {
-    const b = button(
-      SCREENS.replay,
+  /** A found entry. The one under the marker is shown in `reader`. Voice logs can be played again for free. */
+  const logItem = ({ title, place, about, text, line }: LogEntry, reader: HTMLElement) => {
+    const label = (state: string) => (line ? `${about} · ${state}` : about);
+    const read = () => reader.replaceChildren(el('h3', '', title), el('p', '', text));
+    let playing: Clip | null = null;
+    const b = item(
+      place,
       () => {
-        const wasPlaying = b.textContent === SCREENS.stopReplay;
+        const wasPlaying = playing !== null && playing === replay;
+        if (!line) return;
         replay?.stop();
         replay = null;
         if (wasPlaying) return;
         const clip = links.voices.start(line);
-        replay = clip;
-        b.textContent = SCREENS.stopReplay;
+        replay = playing = clip;
+        const detail = b.querySelector('small')!;
+        detail.textContent = label(SCREENS.stopReplay);
         const watch = setInterval(() => {
           if (clip.state === 'loading' || clip.state === 'playing') return;
           clearInterval(watch);
-          b.textContent = clip.state === 'failed' ? SCREENS.noRecording : SCREENS.replay;
-          b.disabled = clip.state === 'failed';
+          if (playing !== clip) return; // started again in the meantime
+          playing = null;
+          detail.textContent = label(clip.state === 'failed' ? SCREENS.noRecording : SCREENS.replay);
         }, 100);
       },
-      true,
+      label(SCREENS.replay),
     );
-    b.classList.add('small');
+    b.addEventListener('focus', read);
     return b;
   };
 
   const showLogs = () => {
     goBack = showPause;
     const entries = collectLogs(game.save);
+    const back = item(SCREENS.back, showPause);
+    if (!entries.length) {
+      showSide(SCREENS.logsTitle, el('p', 'hint', SCREENS.logsEmpty), el('nav', 'menu', back));
+      return;
+    }
+    const reader = el('div', 'reader');
+    reader.setAttribute('aria-live', 'polite');
     const section = (title: string, part: LogEntry[]) =>
-      part.length
-        ? [
-            el('h3', '', title),
-            ...part.map((e) => {
-              const entry = el('article', 'entry', el('h4', '', e.title), el('p', '', e.text));
-              if (e.line) entry.append(replayButton(e.line));
-              entry.tabIndex = 0; // lets keyboards and gamepads scroll through the list
-              return entry;
-            }),
-          ]
-        : [];
+      part.length ? [el('h3', '', title), ...part.map((e) => logItem(e, reader))] : [];
     const list = el(
       'div',
-      'logs',
+      'menu log-list',
       ...section(
         SCREENS.logsNotes,
         entries.filter((e) => e.kind !== 'choice'),
@@ -507,12 +499,7 @@ export function createScreens(
         entries.filter((e) => e.kind === 'choice'),
       ),
     );
-    show(
-      SCREENS.logsTitle,
-      'h2',
-      entries.length ? list : el('p', '', SCREENS.logsEmpty),
-      el('div', 'row', button(SCREENS.back, showPause, true)),
-    );
+    showSide(SCREENS.logsTitle, list, el('nav', 'menu', back), reader);
   };
 
   const showMap = () => {
@@ -523,23 +510,20 @@ export function createScreens(
       const here = mapArea(save.area) === id;
       const fresh = hasNewlyReachable(save, id);
       const status = !open ? SCREENS.mapLocked : fresh ? SCREENS.mapNew : here ? SCREENS.mapHere : '';
-      const stop = button(
-        '',
+      const stop = item(
+        AREA_NAMES[id],
         play(() => game.travelTo(id)),
+        status,
       );
-      stop.className = `stop${here ? ' here' : ''}${fresh ? ' fresh' : ''}`;
       stop.disabled = !open;
-      stop.append(el('strong', '', AREA_NAMES[id]), el('small', '', status));
-      return el('li', '', stop);
+      return el('li', `stop-row${here ? ' here' : ''}${fresh ? ' fresh' : ''}`, stop);
     });
-    show(
+    showSide(
       SCREENS.mapTitle,
-      'h2',
-      el('p', '', SCREENS.mapText),
-      el('ol', 'map', ...stops),
-      el('div', 'row', button(SCREENS.back, showPause, true)),
+      el('p', 'hint', SCREENS.mapText),
+      el('ol', 'menu options route', ...stops, el('li', '', item(SCREENS.back, showPause))),
     );
-    overlay.querySelector<HTMLButtonElement>('.here')?.focus();
+    focusQuietly(overlay.querySelector<HTMLButtonElement>('.here .item'));
   };
 
   let afterEpilogue = showMenu;

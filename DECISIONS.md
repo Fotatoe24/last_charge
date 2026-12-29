@@ -184,4 +184,5 @@ Choices made where the brief was unclear, or where code differs from it for now.
 
 - **Pause, Settings and Keys look like the title:** a list with the slanted orange marker on a dark panel, with the game or the rooftop beside it. The panel's hard edge is one CSS gradient stop, not a soft gradient.
 - **The marker follows the mouse, the keys and the gamepad,** except while a slider is dragged or a new key is being chosen.
+- **Map, Logs and Endless use the same panel.** The map is a road of stops from south to north. In the logs, the entry under the marker is shown beside the list, and pressing a voice log plays it.
 - **On a gamepad, left and right change a volume.** Before, A stepped it up and wrapped round to 0.

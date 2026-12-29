@@ -73,9 +73,6 @@ canvas {
 .over > * {
   flex-shrink: 0;
 }
-.over > .logs {
-  flex-shrink: 1;
-}
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -101,67 +98,9 @@ canvas {
   color: var(--ink);
 }
 button:focus-visible,
-input:focus-visible,
-.entry:focus-visible {
+input:focus-visible {
   outline: 3px solid var(--teal);
   outline-offset: 3px;
-}
-.logs {
-  width: min(100%, 720px);
-  min-height: 0;
-  overflow: auto;
-  padding: 4px;
-  text-align: left;
-}
-.logs h3,
-.logs h4 {
-  margin: 0;
-}
-.logs h3 {
-  margin: 14px 0 8px;
-  color: var(--kip);
-  font:
-    700 18px/1.2 'Chakra Petch',
-    sans-serif;
-}
-.logs h3:first-child {
-  margin-top: 0;
-}
-.entry {
-  margin-bottom: 8px;
-  padding: 10px 14px;
-  border: 1px solid #3a3f4a;
-  border-radius: 10px;
-  background: #1b1e26;
-}
-.entry h4 {
-  color: var(--mute);
-  font-size: 13px;
-  font-weight: 600;
-}
-.entry p {
-  max-width: none;
-}
-.map {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: clamp(8px, 2vmin, 16px);
-  width: min(100%, 900px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.map li {
-  position: relative;
-}
-/* The road between two stops. */
-.map li:not(:nth-child(5n), :last-child)::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 100%;
-  width: clamp(8px, 2vmin, 16px);
-  border-top: 3px dashed #6a7080;
 }
 .stop {
   display: flex;
@@ -182,26 +121,6 @@ input:focus-visible,
     system-ui,
     sans-serif;
   cursor: pointer;
-}
-.stop small {
-  color: var(--teal);
-  font-size: 12px;
-}
-.stop.here {
-  border-color: var(--kip);
-}
-.stop.fresh {
-  border-color: var(--teal);
-}
-.stop:disabled {
-  border-style: dashed;
-  border-color: #3a3f4a;
-  background: transparent;
-  color: #8a909c;
-  cursor: default;
-}
-.stop:disabled small {
-  color: inherit;
 }
 .keys {
   display: flex;
@@ -325,12 +244,6 @@ kbd {
     animation: none !important;
     transition: none !important;
   }
-}
-.btn.small {
-  min-height: 36px;
-  margin-top: 8px;
-  padding: 0 14px;
-  font-size: 14px;
 }
 .btn:disabled {
   opacity: 0.6;
@@ -672,6 +585,110 @@ kbd {
 .side .setting:focus-within input[type='checkbox'] {
   background: #1b1206;
 }
+/* The map: stops along the road north. */
+.side .route {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.side .route > li {
+  position: relative;
+  min-height: max(30px, 5.4cqh);
+}
+.side .route .item {
+  width: 100%;
+  min-height: 100%;
+}
+.stop-row {
+  --dot: #8d94aa;
+  padding-left: 2.4cqw;
+}
+.stop-row::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 6px);
+  left: 0;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--dot);
+  border-radius: 3px;
+  background: var(--dot);
+}
+.stop-row:not(:nth-last-child(2))::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 5px;
+  width: 2px;
+  height: 100%;
+  background: #4a5272;
+}
+.stop-row.here {
+  --dot: var(--kip);
+}
+.stop-row.fresh {
+  --dot: var(--teal);
+}
+.stop-row:has(:disabled)::before {
+  background: #161926;
+}
+.stop-row .item:not(:focus) small {
+  color: var(--dot);
+}
+.item:disabled {
+  color: #8d94aa;
+  cursor: default;
+}
+/* The logs: a list, and the chosen text beside it. */
+.over.side:has(.reader) {
+  overflow: hidden;
+  background: linear-gradient(100deg, rgb(22 25 38 / 0.96) var(--edge), rgb(11 12 16 / 0.86) var(--edge));
+}
+.side .log-list {
+  flex-shrink: 1;
+  align-content: start;
+  width: 38cqw;
+  min-height: 0;
+  margin-bottom: 1.4cqh;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4a5272 transparent;
+}
+.log-list h3 {
+  margin: 1.6cqh 0 0.8cqh;
+  color: var(--teal);
+  font:
+    700 max(13px, 1.25cqw) / 1.2 'Chakra Petch',
+    sans-serif;
+}
+.log-list h3:first-child {
+  margin-top: 0;
+}
+.log-list .item {
+  min-height: max(38px, 6cqh);
+  font-size: max(15px, 1.6cqw);
+}
+.reader {
+  position: absolute;
+  inset: 0 5% 0 56%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.6cqh;
+}
+.reader h3 {
+  margin: 0;
+  color: var(--kip);
+  font:
+    700 max(14px, 1.5cqw) / 1.3 'Chakra Petch',
+    sans-serif;
+}
+.reader p {
+  max-width: none;
+  color: var(--ink);
+  font-size: max(15px, 1.7cqw);
+}
 /* Phones */
 @container (width < 760px) {
   .side .hint {
@@ -681,6 +698,20 @@ kbd {
     grid-template-columns: 1fr 1fr;
     column-gap: 2cqw;
     width: 88cqw;
+  }
+  /* Down the first column, then the second */
+  .side .route {
+    grid-template-rows: repeat(7, auto);
+    grid-auto-flow: column;
+  }
+  .side .route > li {
+    min-height: 38px;
+  }
+  .stop-row {
+    padding-left: 24px;
+  }
+  .stop-row:nth-child(7)::after {
+    display: none;
   }
   .title h1 {
     font-size: 8cqw;
@@ -699,6 +730,10 @@ kbd {
   }
   .side .options {
     grid-template-columns: 1fr;
+  }
+  .side .route {
+    grid-template-rows: none;
+    grid-auto-flow: row;
   }
   .side .setting input[type='range'] {
     width: 30cqw;
