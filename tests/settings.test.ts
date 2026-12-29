@@ -27,9 +27,14 @@ describe('keys', () => {
     ]);
   });
   it('replace the old key of an action', () => {
-    const keys = keyBindings(assignKey(defaultKeys(), 'act', 'KeyR'));
-    expect(keys.get('KeyR')).toBe('act');
+    const keys = keyBindings(assignKey(defaultKeys(), 'act', 'KeyT'));
+    expect(keys.get('KeyT')).toBe('act');
     expect(keys.get('KeyE')).toBeUndefined();
+  });
+  it('show the next key when an older save already uses the first one', () => {
+    const keys = { ...defaultKeys(), act: 'KeyR' };
+    expect(mainKey(keys, 'overload')).toBe('KeyX');
+    expect(keyBindings(keys).get('KeyX')).toBe('overload');
   });
   it('trade places when a key is already used', () => {
     const map = assignKey(defaultKeys(), 'act', 'KeyQ');
@@ -71,9 +76,10 @@ describe('keys', () => {
   it('are filled in for every text that mentions one', () => {
     for (const text of Object.values(TEXT)) {
       expect(withKeys(text, (a) => (REMAPPABLE.includes(a) ? 'ok' : '{bad}'))).not.toMatch(/[{}]/);
-      expect(text).not.toMatch(/\b(press|hold) [EQF]\b|\bTab\b/i);
+      expect(text).not.toMatch(/\b(press|hold) [EQFR]\b|\bTab\b/i);
     }
-    for (const p of Object.values(PROMPTS)) for (const o of p.options) expect(['E', 'Q']).toContain(o.key);
+    for (const p of Object.values(PROMPTS))
+      for (const o of p.options) expect(['E', 'Q', 'R']).toContain(o.key);
   });
 });
 

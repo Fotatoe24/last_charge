@@ -181,6 +181,8 @@ export function playStory(options: BotOptions): BotResult {
       (door && !goes) ||
       k.prompt === 'wardenDock' ||
       k.prompt === 'reply' ||
+      ['board', 'mirror', 'valve'].includes(k.prompt ?? '') ||
+      !!k.prompt?.startsWith('over') ||
       (k.prompt === 'tune' && !needsTuning);
     const needed =
       !!upgrade ||
@@ -241,6 +243,7 @@ export function playStory(options: BotOptions): BotResult {
       cleaning || turning || (tap && !!k.prompt && !quiet && (choice === 'act' || needed)),
     );
     set(controls, 'alt', choice === 'alt' && tap && !!k.prompt);
+    set(controls, 'overload', tap && k.prompt === 'overDoor');
     game.update(LOOP.step);
   }
   return { ...result, ending, game, seconds: steps * LOOP.step };
@@ -443,6 +446,7 @@ export const stationSave = (area = 'station', flags: Flags = {}, syncLink = fals
       arm: true,
       booster: true,
       tuner: true,
+      overload: true,
     },
     flags: { ...save.flags, ...flags },
   };

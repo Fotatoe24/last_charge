@@ -285,3 +285,17 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **The arc:** downtown Spark hides behind Kip and chirps at sounds. From the metro on it flies ahead. On the highway it plays back a car alarm, a doorbell and Arceo's voice, and keeps using them as chirps. Arceo's voice is only a hum with the rhythm of a sentence, since the script has no line for it. In the scrapyard it will not scout until Kip has passed the first crane. In the pass it sees the crew's mark before Kip reaches them.
 - **The song** is an original melody in the code. It plays twice at the first night charger Kip uses. The charger works slowly meanwhile, so the battery is full when the song ends. It happens once, and Kip can walk away.
 - **The paper crown** in Port Halden is a new find that the design does not have. It changes nothing.
+
+## M21
+
+- **Emergency Overload** has its own key (R or X, LT/RT, ϟ). It costs 25% and needs 3% left over, so it can never shut Kip down. Afterwards Kip is too hot for another one until he has rested 3 seconds at a charger. The heat is saved. It never damages parts, as the design says.
+- **Kip learns it at the dam**, from a surge in the old switchboard. The surge also fills his battery, because the jammed door behind it is the lesson and has to be paid for. Saves that are already past the dam have it from the start.
+- **What it does** depends on what is near: it opens the jammed door, frees Rook, blinds the Warden for one round, kick-starts a dead charger in the generator hall, or wakes a frozen walker. With nothing near, it is a long leap that can be held back in the air.
+- **The Warden** gets the fourth value `overload` (question 6), with text instead of a line. **Rook** can be freed without the jack, which only players who travel back by map can do (question 8).
+- **A woken walker** says `FOLLOW SIGNAL: NORTH`, takes three steps and stops for good. It gives nothing, on purpose.
+- **Gaps that needed the thruster** can now be leapt by a Kip who gave it away. The text at the edge says so.
+- **The dam's valves** drain one half of the tunnel for 9 seconds, for 4% each. The way to the Sync link is then cheap for a player who runs. Wading through still works.
+- **Mirrors** stand on the highway and in Port Halden. Two of them carry sunlight to a charger that has no other power. Both are optional, and stay aimed.
+- **Power boards** split a few units between two things. Kip can lend up to two units of 5% and gets them back when he empties the slot. In F3 the choice is lights and a charger. On relay hill it is an earth rod, which makes lightning 1.7 times rarer, or the charger at the top, never both.
+- **F3 differs from the brief** by that board and its charger. Nothing else in the room moved.
+- **No new spoken lines.** The script already had `SYS_OVERLOAD` and `SYS_OVERLOAD_READY`.

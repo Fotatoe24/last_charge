@@ -9,6 +9,7 @@ const DEFAULTS = {
   alt: ['KeyQ'],
   scan: ['KeyF'],
   swap: ['Tab'],
+  overload: ['KeyR', 'KeyX'],
 } as const satisfies Partial<Record<Action, readonly string[]>>;
 
 export type RemapAction = keyof typeof DEFAULTS;
@@ -23,10 +24,14 @@ export const defaultKeys = (): KeyMap => ({
   alt: '',
   scan: '',
   swap: '',
+  overload: '',
 });
 
 const PAUSE = 'Escape'; // always works, so nobody can lock themselves out of the menu
-export const mainKey = (keys: KeyMap, action: RemapAction): string => keys[action] || DEFAULTS[action][0];
+/** The key shown for an action: the player's own, or its first default key that no other action has taken. */
+export const mainKey = (keys: KeyMap, action: RemapAction): string =>
+  keys[action] ||
+  (DEFAULTS[action].find((code) => !REMAPPABLE.some((a) => keys[a] === code)) ?? DEFAULTS[action][0]);
 
 /** Which key does what. The player's own keys win over the default ones. */
 export function keyBindings(keys: KeyMap): ReadonlyMap<string, Action> {

@@ -1,9 +1,10 @@
-import { DRAIN, EFFECTS, LIGHTNING, ROOK, STORY, TUNER } from '../core/tuning';
+import { BOARD, DRAIN, EFFECTS, LIGHTNING, ROOK, STORY, TUNER } from '../core/tuning';
 import type { Kip } from '../entities/kip';
 import type { Obj } from '../entities/objects';
 import type { Game } from '../game';
 import { holdJob, resolve, showPrompt } from '../modes/story';
 import { TEXT } from '../story/dialogue';
+import { isRouted } from '../world/power';
 import type { World } from '../world/world';
 import { drain, drainSparing } from './battery';
 import { repeatPing } from './signal';
@@ -56,7 +57,8 @@ export function updateLightning(game: Game, dt: number): void {
   lightning.since += dt;
   if (quiet && lightning.next <= LIGHTNING.warn) game.emit('crackle');
   if (lightning.next > 0) return;
-  lightning.next += LIGHTNING.every;
+  lightning.next +=
+    LIGHTNING.every * (isRouted(game.save.flags.resolved, game.save.area, 'earth') ? BOARD.earthed : 1);
   lightning.since = 0;
   game.emit('thunder');
   if (visit.tuning) {

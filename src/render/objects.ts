@@ -6,6 +6,9 @@ import type { EndlessState } from '../modes/endless';
 import { isHidden } from '../modes/story';
 import { LABELS } from '../story/dialogue';
 import { memoryGlow, type Memory } from '../systems/memory';
+import { OVERLOAD, VALVE } from '../core/tuning';
+import { boardOf } from '../world/power';
+import { drawBoardBox, drawMirror, drawSocket, drawSwitchgear, drawValve } from './puzzles';
 import { drawCell } from './cell';
 import { drawDeliveryShop, drawHospitalDoor, drawRoadSign, drawStuckSpark } from './downtown';
 import { drawGate, drawInspector, drawTurbine, drawVent } from './dam';
@@ -14,7 +17,7 @@ import { drawBirthday, drawCableCar, drawCampSign, drawHome, drawPip, drawTent }
 import { drawDepot, drawRobotRow, drawRook, drawShaftExit } from './metro';
 import { drawAnchor, drawBooster, drawRelay, drawWarningSign } from './relay';
 import { drawGasStation, drawHouse, drawRadioCar, drawUtilityRobot } from './highway';
-import { drawRadio, drawSupplyCrate, drawWalker } from './pass';
+import { drawRadio, drawSupplyCrate, drawWalker, drawWokenEyes } from './pass';
 import { drawKip } from './kip';
 import { drawBeds, drawGreenhouse, drawStationObject } from './station';
 import { drawOffice, drawShells, drawYardObject, drawYardSign } from './scrapyard';
@@ -69,6 +72,12 @@ export function drawObjects(v: View, game: Game): void {
     }
     drawStationObject(v, game, o);
     if (o.kind === 'gate') drawGate(v, o);
+    if (o.kind === 'mirror') drawMirror(v, game, o);
+    if (o.kind === 'surge') drawSwitchgear(v, o);
+    if (o.kind === 'valve')
+      drawValve(v, o, game.visit.pools[o.id.endsWith('(1') ? 'south' : 'north'] < VALVE.open);
+    if (o.kind === 'board') drawBoardBox(v, game, o);
+    if (o.socket) drawSocket(ctx, x, g, !boardOf(game.save.area));
     if (o.kind === 'tripDoor') {
       const trip = tripOf(o);
       drawTripDoor(ctx, x, g, trip, isDelivered(game.save, trip), areTripsOpen(game.save));
@@ -88,7 +97,11 @@ export function drawObjects(v: View, game: Game): void {
       if (o.pingT !== null) drawRings(ctx, x + 0.5 * TS, g - 3 * TS, o.pingT, 150);
     }
     if (o.kind === 'worker') drawWorker(v, o);
-    if (o.kind === 'walker') drawWalker(ctx, x, g, o.x, o.stripped);
+    if (o.kind === 'walker') {
+      const at = x + o.progress * TS;
+      drawWalker(ctx, at, g, o.x, o.stripped);
+      if (o.since < OVERLOAD.wake + 0.8) drawWokenEyes(ctx, at, g);
+    }
     if (o.kind === 'radioWalker') {
       drawWalker(ctx, x, g, 1, false);
       const taken = o.done && !o.left;

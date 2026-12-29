@@ -17,6 +17,7 @@ import { drawEndlessObjects, drawObjects } from './objects';
 import { drawDuoBehind, drawStormInside } from './station';
 import { drawFrameCharge, drawStorm } from './relay';
 import { drawSnowfall } from './pass';
+import { drawBeam, drawPools } from './puzzles';
 import { drawScan } from './scan';
 import { drawYardFront } from './scrapyard';
 import { drawSearchlight } from './searchlight';
@@ -43,6 +44,7 @@ const view: View = {
   contrast: false,
   act: '',
   alt: '',
+  overload: '',
 };
 
 export function render(
@@ -58,6 +60,7 @@ export function render(
   view.contrast = contrast;
   view.act = game.keyName('act');
   view.alt = game.keyName('alt');
+  view.overload = game.keyName('overload');
   ctx.clearRect(0, 0, W, H);
   if (game.mode === 'intro') return drawIntroCard(view, game);
   if (game.mode === 'epilogue') return drawEpilogue(view, game);
@@ -89,7 +92,9 @@ export function render(
   drawKip(view, game.kip);
   if (game.world.theme === 'station') drawWardenLight(view, game);
   if (game.spark && game.spark.away <= 0) drawSpark(view, game.spark);
-  if (WATER_THEMES.has(game.world.theme)) drawWater(view, game.world);
+  if (game.world.surface) drawPools(view, game);
+  else if (WATER_THEMES.has(game.world.theme)) drawWater(view, game.world);
+  if (!game.endless) drawBeam(view, game);
   if (game.wet) drawZaps(view, game.kip.x + 0.5, game.kip.y + 1);
   const { sunset, memory } = game.visit;
   const { lastLight } = game.visit;

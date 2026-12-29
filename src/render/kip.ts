@@ -37,6 +37,20 @@ export function drawKip(v: View, k: Kip): void {
     ctx.lineTo(-0.2 * t, (1.5 + (v.calm ? 0.2 : Math.random() * 0.35)) * t);
     ctx.fill();
   }
+  if (k.hot && !v.calm) {
+    // Steam off the backpack until he has cooled down
+    for (let i = 0; i < 3; i++) {
+      const p = (v.time * 0.9 + i / 3) % 1;
+      ctx.fillStyle = `rgba(226,232,240,${(0.5 * (1 - p)).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc((-0.15 + Math.sin(p * 5 + i) * 0.08) * t, (0.25 - p * 0.9) * t, (0.05 + p * 0.09) * t, 0, 7);
+      ctx.fill();
+    }
+  }
+  if (k.leap !== 0) {
+    ctx.fillStyle = 'rgba(216,246,255,.35)';
+    for (let i = 1; i < 4; i++) ctx.fillRect((-0.5 - i * 0.35) * t, (0.1 + i * 0.32) * t, 0.55 * t, 0.07 * t);
+  }
   // antenna, drooping backwards when Kip shuts down
   const tipX = (-0.27 - 0.32 * k.slump) * t,
     tipY = (-0.5 + 0.55 * k.slump) * t;

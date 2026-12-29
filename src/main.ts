@@ -95,6 +95,7 @@ startLoop(
   },
   (dt) => game.update(dt),
   () => {
+    root.classList.toggle('overload', game.inStory && game.save.upgrades.overload);
     root.classList.toggle('scanner', game.save.upgrades.scanner);
     root.classList.toggle(
       'duo',

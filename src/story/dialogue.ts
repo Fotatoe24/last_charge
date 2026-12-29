@@ -56,6 +56,8 @@ export const KIP_LOGS = {
   shells: 'DELIVER TO: V-SPR. V-SPR = ?',
   packagePending: 'PACKAGE 104: RECIPIENT NOT FOUND.',
   packageDelivered: 'PACKAGE 104: DELIVERED.',
+  overLimit: 'SAFE OUTPUT: EXCEEDED. DAMAGE: NONE.',
+  threeSteps: 'UNIT: 3 STEPS FARTHER.',
   crewUsable: '4 UNITS AT 0%. PARTS: USABLE.',
   vesperFound: 'VESPER: FOUND.',
   notAlone: 'K1P: NOT ALONE.',
@@ -256,7 +258,26 @@ export const TEXT = {
   warden_trick: 'The scanner folds away. Behind you, a sealed terminal lights up.',
   warden_bite: 'That is its own order, going round and round. It heard you listening. −6% charge.',
   warden_down: 'Kip’s thruster is gone for good. The scanner sinks to the end of its rail and goes dark.',
-  gap_given: 'Some gaps took the thruster, and the Warden has it now.',
+  gap_given: 'Some gaps took the thruster, and the Warden has it now. An Overload may still carry Kip.',
+
+  overload_got:
+    'A surge through the old switchboard. Battery full, and for a moment there is no limit. {overload} · Emergency Overload: −25%, then rest at a charger. Try it on the jammed door.',
+  overload_hot: 'Too hot. Rest at a charger first.',
+  overload_poor: 'Not enough charge for an Overload.',
+  jam_open: 'The door gives way, all at once. Without a door in the way, an Overload is a very long leap.',
+  charger_started: 'Kick-started. This charger runs again.',
+  walker_wakes:
+    'Its eyes come on. “FOLLOW SIGNAL: NORTH.” It takes three steps through the snow. Then it is dark again.',
+  warden_blind: 'The Warden’s eye goes white. It sees nothing for one round. Run.',
+  warden_overload: 'Behind Kip the Warden blinks, and starts its round again. It noticed nothing.',
+
+  mirrors_done: 'The sun jumps from mirror to mirror, onto a dusty panel. The charger wakes up.',
+  solar_dead: 'A solar charger, in the shade. Somewhere to the south there were mirrors.',
+  valve_open: 'The water rushes out of the tunnel. It will not stay away for long.',
+  board_dead: 'No power. A line runs from here to a power board.',
+  board_empty: 'No units left. Empty another machine first.',
+  board_poor: 'Kip cannot lend that much now.',
+
   station_display:
     'STATION DISPLAY: “STORM WARNING. Arriving tonight. Generator: will not last until morning without new parts.”',
   station_hub:
@@ -534,6 +555,14 @@ export const PROMPTS = {
   callVesper: { options: [{ key: 'E', text: 'call on the radio' }] },
   takeScanner: { options: [{ key: 'E', text: 'take its scanner' }] },
   takeSync: { options: [{ key: 'E', text: 'take the Sync link' }] },
+  mirror: { options: [{ key: 'E', text: 'turn the mirror' }] },
+  valve: { options: [{ key: 'E', text: 'hold to open the valve (−4%)', hold: true }] },
+  board: { options: [{ key: 'E', text: 'split the power' }] },
+  overDoor: { options: [{ key: 'R', text: 'overload the jammed door (−25%)' }] },
+  overRook: { options: [{ key: 'R', text: 'lift it with an Overload (−25%)' }] },
+  overStart: { options: [{ key: 'R', text: 'kick-start the charger (−25%)' }] },
+  overWake: { options: [{ key: 'R', text: 'wake it for a moment (−25%)' }] },
+  overWarden: { options: [{ key: 'R', text: 'blind the Warden (−25%)' }] },
   flip: { options: [{ key: 'E', text: 'flip the switch' }] },
   sendSpark: { options: [{ key: 'E', text: 'send Spark in' }] },
   gate: {
@@ -599,7 +628,18 @@ export const LABELS = {
   storm: 'STORM WARNING',
 } as const;
 
+/** The machines on power boards. */
+export const BOARD_LABELS = {
+  lights: 'LIGHTS',
+  socket: 'WALL CHARGER',
+  earth: 'EARTH ROD',
+  topSocket: 'CHARGER, TOP',
+} as const;
+export type BoardLabel = keyof typeof BOARD_LABELS;
+
 export const HUD = {
+  boardUnits: (free: number, lend: number) => `ON THE LINE: ${free} · KIP CAN LEND: ${lend} (5% EACH)`,
+  boardHelp: (add: string, leave: string) => `◀ ▶ choose · ${add} add or empty · ${leave} done`,
   best: (m: number) => `best ${m} m`,
   metres: (m: number) => `${m} m`,
   task: (task: string) => `TASK: ${task}`,
@@ -662,6 +702,7 @@ export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'halden.R1#leave': 'left Pip waiting at the door',
   'station.M1#sneak': 'slipped past the Warden',
   'station.M1#trick': 'told the Warden that the lockdown is over',
+  'station.M1#overload': 'blinded the Warden with an Overload',
   'station.M1#thruster': 'gave the Warden your thruster',
 };
 
@@ -794,6 +835,7 @@ export function choicesSummary(f: SummaryFlags, logs: number): string {
     ...({
       sneak: ['You slipped past the Warden.'],
       trick: ['You ended the lockdown.'],
+      overload: ['You blinded the Warden and ran.'],
       thruster: ['You gave up your thruster.'],
     }[f.wardenMethod] ?? []),
     ...(f.packageDelivered ? ['You delivered package 104.'] : []),
@@ -925,6 +967,7 @@ export const ACTION_NAMES = {
   alt: 'Leave it',
   scan: 'Scanner',
   swap: 'Switch robot',
+  overload: 'Overload',
 } as const;
 
 export const TOUCH_LABELS = {
@@ -934,6 +977,7 @@ export const TOUCH_LABELS = {
   alt: ['Q', 'Leave it'],
   scan: ['◎', 'Scanner'],
   swap: ['⇄', 'Switch robot'],
+  overload: ['ϟ', 'Emergency Overload'],
   jump: ['⤒', 'Jump'],
   pause: ['II', 'Pause'],
 } as const;

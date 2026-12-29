@@ -72,6 +72,8 @@ export const DRAIN = {
   seedling: 0.15, // per second in the cold, keeping it warm
   jolt: 6, // lightning in the dish while Kip is tuning it
   gate: 30, // the whole job, spread over the time it takes
+  overload: 25,
+  valve: 4,
   fall: 3,
   story: { idle: 0.2, walk: 1.6 },
   endless: { idle: 0.8, walk: 1.4 },
@@ -593,4 +595,34 @@ export const ENDLESS = {
   chargerReach: 1.1,
   zoneLength: 500, // metres until the scenery changes
   zoneFade: 24, // metres over which the background blends
+} as const;
+
+/** Emergency Overload. What it costs is DRAIN.overload. */
+export const OVERLOAD = {
+  spare: 3, // what has to be left afterwards
+  leap: 10.5, // tiles per second along the ground
+  rise: 17.5,
+  brake: 26, // how fast Kip can hold back in the air
+  rest: 3, // seconds at a charger until he has cooled down
+  reach: 1.8, // from a jammed door
+  wardenReach: 5, // from the start of its corridor
+  wake: 3, // seconds a walker walks
+} as const;
+
+/** The water in the tunnel under the dam. */
+export const VALVE = {
+  hold: 1.5,
+  open: 9, // seconds until the water is back
+  falls: 1,
+  rises: 1.3,
+  surface: 9, // its row
+  depth: 2,
+  between: 91, // the ledge between the two pools
+} as const;
+
+/** Power boards. */
+export const BOARD = {
+  unit: 5, // charge in one unit that Kip lends
+  spare: 5,
+  earthed: 1.7, // how much longer the storm waits with the earth rod on
 } as const;

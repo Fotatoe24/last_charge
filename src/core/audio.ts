@@ -37,6 +37,7 @@ export type Sound =
   | 'beepFalse'
   | 'menuMove'
   | 'menuPick'
+  | 'overload'
   | 'mimicAlarm'
   | 'mimicBell'
   | 'mimicVoice'
@@ -305,6 +306,10 @@ export class GameAudio {
       case 'beepFalse':
         return this.tone({ from: 620, length: 0.09, volume: 0.02 + 0.06 * strength, wave: 'square' });
       // Spark's small speaker: high, thin and a little off
+      case 'overload':
+        this.hiss(0.35, 0.4, 4200);
+        this.tone({ from: 110, to: 880, length: 0.3, volume: 0.14, wave: 'sawtooth' });
+        return this.tone({ from: 160, to: 50, length: 0.7, volume: 0.2, wave: 'triangle', delay: 0.25 });
       case 'mimicAlarm':
         for (let i = 0; i < 4; i++)
           this.tone({

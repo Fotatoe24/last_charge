@@ -29,6 +29,7 @@ const start = (heatCoil = false, over: Partial<SaveData> = {}): SaveData => ({
     arm: true,
     booster: true,
     tuner: true,
+    overload: true,
   },
   ...over,
 });
@@ -137,7 +138,7 @@ describe('the walkers', () => {
     run(0.1);
     expect(game.msg.text).toContain('Deliver medicine');
     expect(collectLogs(game.save)[0]).toMatchObject({ kind: 'walker' });
-    expect(game.kip.prompt).toBeNull();
+    expect(game.kip.prompt).toBe('overWake'); // nothing to take, but Kip could wake it
   });
   it('can be stripped, twice at most, also after a scan and a reload', () => {
     expect(level.markers.filter((m) => m.char === 'W').length).toBeGreaterThan(4);

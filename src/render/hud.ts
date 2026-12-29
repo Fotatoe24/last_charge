@@ -14,6 +14,7 @@ import { hasPackage, hasSeedling } from '../systems/workers';
 import { isJammed } from '../systems/scrapyard';
 import { isAsking } from '../systems/talk';
 import { drawReplyWheel } from './reply';
+import { drawRouting } from './puzzles';
 import { drawTuner } from './tuner';
 import { drawSeedling } from './workers';
 import { H, LEVEL_COLOR, P, rr, sx, TS, W, type Ctx, type View } from './draw';
@@ -30,6 +31,7 @@ export function drawHUD(v: View, game: Game): void {
   else if (talk) drawBars(ctx, Math.min(1, talk.t * 2));
   else if (game.visit.lastLight > 0) drawBars(ctx, game.visit.lastLight);
   else drawStatus(v, game);
+  if (game.visit.routing && game.inStory) drawRouting(v, game, game.visit.routing);
   if (game.visit.tuning && game.inStory) drawTuner(v, game.visit.tuning);
   if (isAsking(talk) && game.inStory) drawReplyWheel(v, game.kip, talk);
   drawPrompt(v, game);
@@ -80,7 +82,7 @@ function drawStatus(v: View, game: Game): void {
     ];
     for (const [name, draw] of UPGRADE_ICONS) {
       if (!upgrades[name]) continue;
-      draw(ctx, x, 94, name === 'scanner' && game.scanning);
+      draw(ctx, x, 94, name === 'overload' ? k.hot : name === 'scanner' && game.scanning);
       x += 40;
     }
     for (const [has, draw] of carried) {
@@ -203,6 +205,23 @@ function drawSyncIcon(ctx: Ctx, x: number, y: number): void {
   }
 }
 
+/** A bolt: teal when it is ready, red while Kip is still hot. */
+function drawOverloadIcon(ctx: Ctx, x: number, y: number, hot: boolean): void {
+  rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
+  ctx.fillStyle = hot ? P.red : P.teal;
+  ctx.beginPath();
+  for (const [dx, dy] of [
+    [5, 5],
+    [-7, 19],
+    [0, 19],
+    [-3, 30],
+    [10, 14],
+    [2, 14],
+  ])
+    ctx.lineTo(x + dx, y + dy);
+  ctx.fill();
+}
+
 function drawArmIcon(ctx: Ctx, x: number, y: number): void {
   rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
   drawMagnet(ctx, x - 5, y + 17, 0);
@@ -284,6 +303,7 @@ const UPGRADE_ICONS: readonly (readonly [Upgrade, DrawIcon])[] = [
   ['tuner', drawTunerIcon],
   ['booster', drawBoosterIcon],
   ['syncLink', drawSyncIcon],
+  ['overload', drawOverloadIcon],
 ];
 
 /** Story subtitles come first, then the game's own messages. Practical notices are a toast of their own. */
@@ -397,7 +417,7 @@ function drawMessage(v: View, text: string, opacity: number, low: boolean): numb
 const BUBBLE = 'rgba(14,15,20,.9)';
 const EDGE = '#4a5060';
 
-const keyOf = (v: View, key: string) => (key === 'Q' ? v.alt : v.act);
+const keyOf = (v: View, key: string) => (key === 'Q' ? v.alt : key === 'R' ? v.overload : v.act);
 
 /** A bubble above Kip for a single action, or a card above the object for a choice. */
 const box = { x: 0, y: 0, w: SCOUT.size, h: 1 };

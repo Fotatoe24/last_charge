@@ -1,5 +1,5 @@
 import type { SaveData } from '../core/save';
-import type { TextId } from '../story/dialogue';
+import type { BoardLabel, TextId } from '../story/dialogue';
 import type { VoiceId } from '../story/voice';
 import { parseLevel, type Level } from '../world/parser';
 
@@ -62,7 +62,17 @@ export type Look =
 /** What a Last Tasks robot was doing. `switch` is not a robot, but it stands in the way like one. */
 export type Job = 'caretaker' | 'carrier' | 'janitor' | 'gardener' | 'gauge' | 'guard' | 'sorter' | 'switch';
 
+/** A board that splits a few units between machines. `lights` and `socket` (the charger `<`) work anywhere. */
+export interface Board {
+  supply: number;
+  lend: number; // units Kip can add from his own battery
+  machines: readonly { id: 'lights' | 'socket' | 'earth'; name: BoardLabel; needs: number }[];
+}
+
 export interface AreaMeta {
+  board?: Board;
+  /** Mirrors in the order of the light: where it comes from, and the place each has to be turned to. */
+  light?: { from: { x: number; y: number }; places: number; right: readonly number[] };
   /** Shown a few seconds after the intro on the first visit. */
   hint?: TextId;
   /** Texts for notes and logs, by marker name. */
@@ -111,7 +121,18 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
   b1_storage: { hint: 'b1_hint' },
   f1_offices: { texts: { N1: 'f1_note', R1: 'cleaner_task' } },
   f2_break: { voices: { T1: 'VO_ARCEO_01' } },
-  f3_server: { texts: { L1: 'f3_tasklog', Z1: 'f3_crew' }, secrets: [{ marker: 'Z1', needs: 'thruster' }] },
+  f3_server: {
+    board: {
+      supply: 3,
+      lend: 2,
+      machines: [
+        { id: 'lights', name: 'lights', needs: 2 },
+        { id: 'socket', name: 'socket', needs: 3 },
+      ],
+    },
+    texts: { L1: 'f3_tasklog', Z1: 'f3_crew' },
+    secrets: [{ marker: 'Z1', needs: 'thruster' }],
+  },
   downtown: {
     texts: { N1: 'hospital_note', '@1': 'task_caretaker' },
     jobs: { '@1': 'caretaker' },
@@ -128,6 +149,7 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
     exitNeeds: { upgrade: 'arm', text: 'shaft_stuck' },
   },
   highway: {
+    light: { from: { x: 71.5, y: -1 }, places: 4, right: [2, 1] },
     texts: {
       N1: 'house_note',
       '@1': 'task_carrier',
@@ -162,6 +184,14 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
   },
   relay: {
     hint: 'relay_hint',
+    board: {
+      supply: 3,
+      lend: 2,
+      machines: [
+        { id: 'earth', name: 'earth', needs: 3 },
+        { id: 'socket', name: 'topSocket', needs: 3 },
+      ],
+    },
     texts: { N1: 'relay_sign', N2: 'relay_chalk' },
     looks: { N1: 'sign', N2: 'chalk' },
     voices: { T1: 'VO_VOS_01', T2: 'VO_VOS_02', T3: 'VO_VOS_03' },
@@ -185,6 +215,7 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
     exit: 'haldenRoad',
   },
   halden: {
+    light: { from: { x: 79, y: -1 }, places: 4, right: [3, 2] },
     texts: {
       N1: 'halden_camp',
       $1: 'halden_birthday',

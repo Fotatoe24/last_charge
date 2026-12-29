@@ -11,8 +11,9 @@ import { sayOnce } from './duo';
 export interface Scan {
   t: number;
   turns: number;
+  blind: number; // seconds until an overloaded scanner sees again
 }
-export const newScan = (): Scan => ({ t: 0, turns: 0 });
+export const newScan = (): Scan => ({ t: 0, turns: 0, blind: 0 });
 
 const RUN = WARDEN.rail / WARDEN.speed;
 const HALF = RUN + WARDEN.rest;
@@ -43,6 +44,7 @@ export const isLockdownOver = ({ save }: Pick<Game, 'save'>): boolean => save.fl
 
 export function updateWarden(game: Game, o: Obj, dt: number): void {
   const { kip, visit, save } = game;
+  const { scan } = visit;
   if (o.done || kip.dead) return;
   if (save.flags.resolved.includes('station.Y1')) {
     o.done = true; // a story from before the Warden was there
@@ -52,12 +54,16 @@ export function updateWarden(game: Game, o: Obj, dt: number): void {
   if (middle < o.x - WARDEN.rail - WARDEN.wakes) return;
   if (middle > o.x + WARDEN.past) {
     o.done = true;
-    save.flags.wardenMethod = 'sneak';
-    game.say(TEXT.warden_sneak, 6);
-    resolve(game, o, 'sneak');
+    const method = scan.blind > 0 ? 'overload' : 'sneak';
+    save.flags.wardenMethod = method;
+    game.say(method === 'sneak' ? TEXT.warden_sneak : TEXT.warden_overload, 6);
+    resolve(game, o, method);
     return;
   }
-  const { scan } = visit;
+  if (scan.blind > 0) {
+    scan.blind -= dt;
+    return;
+  }
   scan.t += dt;
   const turns = Math.floor(scan.t / HALF);
   if (turns !== scan.turns) {

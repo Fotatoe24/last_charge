@@ -16,9 +16,10 @@ A quiet 2D platformer for the browser. Kip, a small rooftop maintenance robot, w
 | Leave it            | Q                                    | B            | Q     |
 | Scanner             | F                                    | Y            | ◎     |
 | Switch robot        | Tab                                  | LB, RB       | ⇄     |
+| Overload            | R or X                               | LT, RT       | ϟ     |
 | Pause               | Esc                                  | Start        | Ⅱ     |
 
-Keys can be changed under Settings → Keys. The thruster, the scanner and other robots to steer are found along the way.
+Keys can be changed under Settings → Keys. The thruster, the scanner, the overload and other robots to steer are found along the way.
 
 **Tips:** stand still at a charger until the battery is full. Chargers are also save points. In the dark, a fuller battery lights up more. If Spark is with you, the switch key sends it ahead from the metro on.
 

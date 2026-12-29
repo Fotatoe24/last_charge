@@ -371,6 +371,7 @@ export class Game {
         visit.talk !== null ||
         visit.swing !== null ||
         visit.tuning !== null ||
+        visit.routing !== null ||
         visit.lift !== null ||
         visit.ride !== null;
       const handsOff = scene || visit.asVesper || visit.scouting;

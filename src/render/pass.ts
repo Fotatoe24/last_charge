@@ -154,6 +154,19 @@ export function drawWalker(
   ctx.fill();
 }
 
+/** For three steps, somebody is there. */
+export function drawWokenEyes(ctx: Ctx, x: number, g: number): void {
+  ctx.save();
+  ctx.shadowColor = ctx.fillStyle = '#ffe8a0';
+  ctx.shadowBlur = 14;
+  for (const dx of [0.78, 0.94]) {
+    ctx.beginPath();
+    ctx.arc(x + dx * TS, g - 1.3 * TS, 4.5, 0, 7);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 /** The radio on the last walker's back, or the empty bracket. */
 export function drawRadio(ctx: Ctx, x: number, g: number, taken: boolean): void {
   ctx.strokeStyle = P.out;

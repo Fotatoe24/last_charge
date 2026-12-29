@@ -7,7 +7,7 @@ const OLD_BEST_KEY = 'lastcharge.best'; // the prototype's key
 
 export const ROOK_STATES = ['none', 'freed', 'stripped'] as const;
 export const CREW_STATES = ['none', 'stripped', 'tags'] as const;
-export const WARDEN_METHODS = ['none', 'sneak', 'trick', 'thruster'] as const;
+export const WARDEN_METHODS = ['none', 'sneak', 'trick', 'thruster', 'overload'] as const;
 export const TOUCH_SIZES = ['small', 'medium', 'large'] as const;
 export interface Settings extends VoiceSettings {
   masterVolume: number; // volumes are 0 to 100
@@ -35,11 +35,13 @@ export interface SaveData {
     arm: boolean;
     booster: boolean;
     tuner: boolean;
+    overload: boolean; // not a part, but learned like one
   };
   flags: {
     salvageCount: number;
     sharedDrone: boolean;
     sparkCharge: number; // units left in Spark's own battery
+    overheated: boolean; // no Overload until he has rested at a charger
     damFixed: boolean;
     tookRadio: boolean;
     relayOn: boolean;
@@ -80,11 +82,13 @@ export function emptySave(): SaveData {
       arm: false,
       booster: false,
       tuner: false,
+      overload: false,
     },
     flags: {
       salvageCount: 0,
       sharedDrone: false,
       sparkCharge: SCOUT.units,
+      overheated: false,
       damFixed: false,
       tookRadio: false,
       relayOn: false,

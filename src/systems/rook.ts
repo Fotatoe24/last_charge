@@ -22,7 +22,7 @@ export function updateRook(game: Game, o: Obj, dt: number): void {
   if (!near(game, o, REACH.rook)) return;
   showPrompt(game, o, 'rook');
   if (controls.pressed('alt')) {
-    finish('stripped');
+    finish(game, o, 'stripped');
     kip.cap += BATTERY.rookCapacity;
     charge(kip, BATTERY.rookCapacity);
     save.flags.salvageCount += ROOK.salvage;
@@ -33,18 +33,22 @@ export function updateRook(game: Game, o: Obj, dt: number): void {
     return;
   }
   const freed = holdJob(game, o, dt, { seconds: ROOK.jackTime, cost: DRAIN.jack, poor: 'rook_poor' });
-  if (!freed) return;
-  finish('freed');
+  if (freed) freeRook(game, o);
+}
+
+/** With the jack, or in one go with an Overload. */
+export function freeRook(game: Game, o: Obj): void {
+  finish(game, o, 'freed');
   game.emit('gates');
   game.fx.bump(EFFECTS.shakeFall);
   game.voice.say('VO_ROOK_FREED');
   game.say(TEXT.rook_free, 6);
   resolve(game, o, 'free');
+}
 
-  function finish(state: 'freed' | 'stripped') {
-    o.done = true;
-    o.stripped = state === 'stripped';
-    o.since = 0;
-    save.flags.rookState = state;
-  }
+function finish({ save }: Game, o: Obj, state: 'freed' | 'stripped'): void {
+  o.done = true;
+  o.stripped = state === 'stripped';
+  o.since = 0;
+  save.flags.rookState = state;
 }

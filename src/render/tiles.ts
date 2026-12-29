@@ -3,6 +3,7 @@ import type { HiddenRoom } from '../systems/scanner';
 import { isFalseWall, isSolid, isWater, type World } from '../world/world';
 import { drawContainerTile } from './halden';
 import { drawMetalTile } from './metro';
+import { drawJamTile } from './puzzles';
 import { drawGrateTile, drawPlateTile } from './spark';
 import { drawGateTile } from './scrapyard';
 import { drawThinIce } from './trips';
@@ -108,6 +109,8 @@ export function drawTiles(v: View, world: World, room: HiddenRoom): void {
         else drawDoorTile(ctx, px, py, c === ':');
       } else if (c === 'k') {
         drawContainerTile(ctx, world, x, y, px, py);
+      } else if (c === 'j') {
+        drawJamTile(ctx, px, py, y);
       } else if (c === 'v') {
         drawGrateTile(ctx, px, py);
       } else if (c === 'n' || c === 'o') {

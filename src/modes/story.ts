@@ -70,6 +70,20 @@ import { updateLock, updateTuning, type Tuning } from '../systems/tuner';
 import { updateMood, moodOf } from '../systems/mood';
 import { flip, isFlipped, updateScout } from '../systems/scout';
 import { updateSong } from '../systems/song';
+import { updateOverload, updateRest, updateSurge } from '../systems/overload';
+import {
+  fullPools,
+  poolAt,
+  surfaceOf,
+  updateBoard,
+  updateMirror,
+  updatePools,
+  updateRouting,
+  updateValve,
+  type Pools,
+  type Routing,
+} from '../systems/puzzles';
+import { isRouted } from '../world/power';
 import { updateScanner, type HiddenRoom } from '../systems/scanner';
 import { updateWater } from '../systems/water';
 import { isDoorOpen, placeVesper, updateDuo } from '../systems/duo';
@@ -129,6 +143,9 @@ export interface Visit {
   asVesper: boolean; // the player controls Vesper
   scouting: boolean; // the player controls Spark
   song: number | null; // seconds into Spark's song
+  routing: Routing | null; // at a power board
+  pools: Pools; // the water under the dam
+  rest: number; // seconds at a charger since the last Overload
   liftY: number;
   doorX: number; // column of the blast door at floor level, or -1
   swing: { t: number; from: { x: number; y: number } } | null; // Kip is in the air on Vesper's arm
@@ -164,6 +181,9 @@ export const newVisit = (): Visit => ({
   asVesper: false,
   scouting: false,
   song: null,
+  routing: null,
+  pools: fullPools(),
+  rest: 0,
   liftY: STORY.floorRow,
   doorX: -1,
   swing: null,
@@ -225,15 +245,18 @@ export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
     name: AREA_NAMES[id],
     width: level.width,
     theme: level.theme,
-    dark: level.dark,
+    dark: level.dark && !isRouted(save.flags.resolved, id, 'lights'),
     night: level.night,
     storm: level.storm,
     cold: level.cold,
     outdoor: OUTDOOR.has(level.theme),
     deco: makeDeco(level.theme, level.width, 7 + areaIndex(id)),
+    surface: id === 'dam' ? (x) => surfaceOf(game.visit.pools[poolAt(x)]) : undefined,
     get: (x, y) => {
       const c = level.grid[y]?.[x] ?? '#';
       if (c === 'i' && isBroken(game.visit.ice, x)) return '~';
+      if (c === 'j' && save.flags.resolved.includes(`${id}.!1`)) return '.';
+      if (c === '~' && id === 'dam' && surfaceOf(game.visit.pools[poolAt(x)]) > y + 0.8) return '.';
       if (c === 'n' && !isFlipped(save.flags.resolved, id)) return 'o'; // the plates are still folded in
       return (c === '|' || c === ':') && isDoorOpen(game, c, x, y) ? '.' : c;
     },
@@ -248,6 +271,9 @@ export function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   game.visit.toldNight = nightness(game.world, x) > 0.5;
   game.visit.toldStorm = rampAt(game.world.storm, x) >= 1;
   game.kip.arm = save.upgrades.arm;
+  game.kip.hot = save.flags.overheated;
+  // Stories that were past the dam before it could be learned there.
+  if (areaIndex(save.furthest) > areaIndex('dam')) save.upgrades.overload = true;
   updateCold(game);
   if (id === 'hall' || id === 'hall_duo') HALL_LINES.forEach((line) => game.voice.preload(line));
   if (id === 'station' && isPowered(save)) choiceLines(save).forEach((line) => game.voice.preload(line));
@@ -311,7 +337,9 @@ export function resolve(
     | 'answer'
     | 'sneak'
     | 'trick'
-    | 'thruster',
+    | 'thruster'
+    | 'overload'
+    | 'start',
 ): void {
   const entry = answer ? `${o.id}#${answer}` : o.id;
   const { resolved } = game.save.flags;
@@ -344,6 +372,7 @@ export function updateStory(game: Game, dt: number): void {
   if (visit.talk) return updateTalk(game, visit.talk, dt);
   if (visit.ride) return updateRide(game, visit.ride, dt);
   if (visit.tuning) return updateTuning(game, visit.tuning, dt);
+  if (visit.routing) return updateRouting(game, visit.routing);
   if (visit.lift) return updateLift(game, visit.lift, dt);
   updateDuo(game, dt);
   if (visit.swing) return;
@@ -375,6 +404,7 @@ export function updateStory(game: Game, dt: number): void {
   updateIce(game, dt);
   updateWind(game);
   updateShells(game);
+  updatePools(game, dt);
   updateWater(game, dt);
   updateDaylight(game, dt);
   updateFalseSignal(game);
@@ -408,10 +438,11 @@ export function updateStory(game: Game, dt: number): void {
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
     if (STATION_KINDS.has(o.kind) && !visit.scouting) interactStation(game, o);
     if (game.kip !== kip || game.mode !== 'story') return; // left the area
-    if (visit.scene || visit.memory || visit.talk || visit.swing || visit.ride || visit.tuning || visit.lift)
-      return;
+    if (visit.scene || visit.memory || visit.talk || visit.swing || visit.ride) return;
+    if (visit.tuning || visit.lift || visit.routing) return;
   }
 
+  updateOverload(game, dt);
   if (game.spark && !visit.scouting) updateSpark(game, game.spark, dt);
 
   if (kip.charge <= 0) {
@@ -464,7 +495,17 @@ function interact(game: Game, o: Obj, dt: number): void {
     case 'charger':
       if (o.unpowered) {
         if (!o.wasNear && near(game, o, REACH.charger))
-          game.toast(save.area === 'highway' ? TEXT.switch_dead : TEXT.no_power, 3, 'warn');
+          game.toast(
+            o.socket
+              ? save.area === 'highway' || save.area === 'halden'
+                ? TEXT.solar_dead
+                : TEXT.board_dead
+              : save.area === 'highway'
+                ? TEXT.switch_dead
+                : TEXT.no_power,
+            4,
+            'warn',
+          );
         o.wasNear = near(game, o, REACH.charger);
         break;
       }
@@ -487,6 +528,7 @@ function interact(game: Game, o: Obj, dt: number): void {
         }
         game.charging = kip.charge < kip.cap - BATTERY.fullMargin;
         charge(kip, updateSong(game, o, dt) * dt);
+        updateRest(game, dt);
         if (arrived) game.voice.say('SYS_CHARGER');
         if (!game.charging && !o.full) game.voice.say('SYS_FULL');
         o.full = !game.charging;
@@ -687,6 +729,22 @@ function interact(game: Game, o: Obj, dt: number): void {
         game.emit('chirpHappy');
         game.say(TEXT.vent_go, STORY.fetchTime);
       }
+      break;
+
+    case 'surge':
+      updateSurge(game, o);
+      break;
+
+    case 'mirror':
+      updateMirror(game, o);
+      break;
+
+    case 'valve':
+      updateValve(game, o, dt);
+      break;
+
+    case 'board':
+      updateBoard(game, o);
       break;
 
     case 'switch':

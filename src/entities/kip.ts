@@ -1,5 +1,5 @@
 import type { Controls } from '../core/input';
-import { CLIMB, DRAIN, EFFECTS, ICE, KIP, LOAD, THRUSTER } from '../core/tuning';
+import { CLIMB, DRAIN, EFFECTS, ICE, KIP, LOAD, OVERLOAD, THRUSTER } from '../core/tuning';
 import type { PromptId } from '../story/dialogue';
 import { drain, type Battery } from '../systems/battery';
 import type { Reply } from '../systems/talk';
@@ -28,6 +28,8 @@ export interface Kip extends Body, Battery {
   numb: number; // seconds until the magnet grip works again after a surge
   symbol: Reply | null; // on his screen, in place of his eyes
   load: number; // 0 to 1: how heavy what he carries is
+  leap: number; // tiles per second, while an Overload carries him through the air
+  hot: boolean; // after an Overload
   wind: number; // tiles per second it pushes him
   solar: number; // how far the solar panel is folded out, 0 to 1
 }
@@ -63,6 +65,8 @@ export function createKip(x: number, floorRow: number, charge: number, cap: numb
     numb: 0,
     symbol: null,
     load: 0,
+    leap: 0,
+    hot: false,
     wind: 0,
     solar: 0,
   };
@@ -151,6 +155,15 @@ function onIce(k: Kip, world: World): boolean {
 
 function walk(k: Kip, controls: Controls, ice: boolean, dt: number): void {
   const dir = k.charge > 0 ? Number(controls.held('right')) - Number(controls.held('left')) : 0;
+  if (k.leap !== 0) {
+    if (k.ground) k.leap = 0;
+    else {
+      if (dir === -Math.sign(k.leap))
+        k.leap -= Math.sign(k.leap) * Math.min(Math.abs(k.leap), OVERLOAD.brake * dt);
+      k.vx = k.leap;
+      return;
+    }
+  }
   if (dir !== 0) {
     k.vx += dir * (ice ? ICE.accel : KIP.accel) * dt;
     k.face = dir > 0 ? 1 : -1;

@@ -163,7 +163,7 @@ kbd {
 /* Hop always sits in the corner, under the thumb. The other buttons keep their places around it. */
 .touch div {
   display: grid;
-  grid-template: '. act alt' auto 'swap scan jump' auto / auto auto auto;
+  grid-template: 'over act alt' auto 'swap scan jump' auto / auto auto auto;
   place-items: center;
   gap: 12px;
 }
@@ -178,6 +178,9 @@ kbd {
 }
 .touch .t-swap {
   grid-area: swap;
+}
+.touch .t-overload {
+  grid-area: over;
 }
 .touch .pad {
   display: flex;
@@ -280,10 +283,12 @@ kbd {
   text-align: right;
 }
 .touch .t-swap,
+.touch .t-overload,
 .touch .t-scan {
   display: none;
 }
 .duo .touch .t-swap,
+.overload .touch .t-overload,
 .scanner .touch .t-scan {
   display: block;
 }

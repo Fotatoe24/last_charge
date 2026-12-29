@@ -20,6 +20,7 @@ const GLOWS: Partial<Record<Obj['kind'], [up: number, radius: number, strength: 
   doorPanel: [1.4, 1, 0.6],
   upgrade: [1.6, 2, 0.6],
   switch: [0.5, 1.1, 0.6],
+  board: [1.7, 1.5, 0.7],
 };
 const SCALE = 0.5; // the overlay is blurry anyway, so half size is enough
 const SPOT = 256;

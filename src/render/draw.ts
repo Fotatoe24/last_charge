@@ -14,6 +14,7 @@ export interface View {
   contrast: boolean; // patterns on the battery
   act: string; // name of the key for "use" and for "leave it"
   alt: string;
+  overload: string;
 }
 
 export const P = {

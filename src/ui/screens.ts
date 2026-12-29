@@ -641,6 +641,6 @@ function createTouchButtons(controls: Controls): HTMLElement {
     'touch',
     make('pause'),
     pad,
-    el('div', '', make('swap'), make('scan'), make('act'), make('alt'), make('jump')),
+    el('div', '', make('overload'), make('swap'), make('scan'), make('act'), make('alt'), make('jump')),
   );
 }

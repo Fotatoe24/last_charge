@@ -31,7 +31,16 @@ export function drawWarden(v: View, game: Game, o: Obj): void {
   const x = sx(v, at);
   const y = RAIL * TS;
   const sag = down ? 26 : 0;
-  const eye = !o.done ? P.red : wardenMethod === 'trick' ? P.teal : down ? '#2a2d33' : '#8a5a34';
+  const eye =
+    game.visit.scan.blind > 0
+      ? '#f4f6f8'
+      : !o.done
+        ? P.red
+        : wardenMethod === 'trick'
+          ? P.teal
+          : down
+            ? '#2a2d33'
+            : '#8a5a34';
   // Wheels on the rail, neck, a wide white head and folded arms
   for (const dx of [-24, 24]) rr(ctx, x + dx - 9, y - 12, 18, 18, 9, '#48525b', P.out, 3);
   rr(ctx, x - 8, y + 4, 16, 26 + sag, 3, '#596771', P.out, 3);
@@ -78,7 +87,7 @@ function drawScreens(v: View, game: Game, south: number, o: Obj): void {
 /** The light, in front of Kip. Whatever is in its way throws a real shadow. */
 export function drawWardenLight(v: View, game: Game): void {
   const o = findWarden(game);
-  if (!o || o.done) return;
+  if (!o || o.done || game.visit.scan.blind > 0) return;
   const { ctx } = v;
   const at = scannerAt(o, game.visit.scan.t);
   const x = sx(v, at);

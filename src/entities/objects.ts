@@ -1,6 +1,7 @@
 import { AREA_META, type AreaId, type Job, type Look, type Upgrade } from '../levels/areas';
 import type { TextId } from '../story/dialogue';
 import type { VoiceId } from '../story/voice';
+import { isSocketLive } from '../world/power';
 import type { Level, Marker } from '../world/parser';
 
 type Shape =
@@ -24,6 +25,7 @@ type Shape =
         | 'pip';
     }
   | { kind: 'crusher' | 'crane' | 'lock' | 'lure' | 'warden' | 'dock' }
+  | { kind: 'jam' | 'surge' | 'valve' | 'mirror' | 'board' }
   | { kind: 'tripDoor' | 'part' | 'dish' | 'delivery' }
   | { kind: 'vesper' | 'generator' | 'junction' | 'lever' | 'swing' | 'doorPanel' }
   | { kind: 'walker'; text: TextId; charged: boolean }
@@ -63,6 +65,8 @@ export type Obj = Shape & {
   wet: boolean; // stands in water: a charger here is shorted out
   hidden: boolean; // only shows up with the signal booster
   unpowered: boolean; // charger that waits for power from the dam
+  needsDam: boolean; // charger that the dam feeds
+  socket: boolean; // charger that waits for mirrors or a power board
   full: boolean; // charger: the battery was already full here
   since: number; // seconds since it was used on this visit
   pingT: number | null; // seconds since the signal was first heard (panel 14)
@@ -102,6 +106,18 @@ function shapeOf(level: Level, m: Marker): Shape {
       return { kind: 'exit', style: meta?.exit ?? 'escape' };
     case '+':
       return { kind: 'cell' };
+    case '<':
+      return { kind: 'charger' };
+    case '!':
+      return { kind: 'jam' };
+    case '&':
+      return { kind: 'surge' };
+    case '(':
+      return { kind: 'valve' };
+    case '/':
+      return { kind: 'mirror' };
+    case '[':
+      return { kind: 'board' };
     case '*':
       return { kind: 'switch' };
     case 'D':
@@ -175,6 +191,8 @@ export function createObject(id: string, shape: Shape, x: number, floor: number)
     wet: false,
     hidden: false,
     unpowered: false,
+    needsDam: false,
+    socket: false,
     full: false,
     since: Infinity,
     pingT: null,
@@ -194,7 +212,10 @@ export function spawnObjects(level: Level, resolved: readonly string[], damFixed
   return level.markers.map((m) => {
     const o = createObject(`${level.id}.${m.name}`, shapeOf(level, m), m.x, m.y + 1);
     o.look = AREA_META[level.id as AreaId]?.looks?.[m.name];
-    o.unpowered = !damFixed && !!AREA_META[level.id as AreaId]?.damPower?.includes(m.name);
+    o.needsDam = !!AREA_META[level.id as AreaId]?.damPower?.includes(m.name);
+    o.unpowered = o.needsDam && !damFixed && !resolved.includes(`${o.id}#start`);
+    o.socket = m.char === '<';
+    if (o.socket) o.unpowered = !isSocketLive(resolved, level.id);
     if (dead.includes(m.name)) o.unpowered = true;
     o.hidden = !!AREA_META[level.id as AreaId]?.hidden?.includes(m.name);
     o.wet = level.grid[m.y][m.x] === '~';
@@ -203,6 +224,8 @@ export function spawnObjects(level: Level, resolved: readonly string[], damFixed
     // The plain id of a robot only says that Kip has read or remembered it, not what he chose.
     const used = (entry: string) => (entry === o.id && !ROBOTS.has(o.kind)) || entry.startsWith(`${o.id}#`);
     o.done = resolved.some(used) || (o.kind === 'crusher' && resolved.includes(`${level.id}.*1`));
+    // A walker that an Overload has woken stands a step farther north.
+    if (o.kind === 'walker' && resolved.includes(`woke.${o.id}`)) o.progress = 1;
     return o;
   });
 }
