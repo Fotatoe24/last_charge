@@ -26,7 +26,9 @@ export type Sound =
   | 'scanOn'
   | 'scanOff'
   | 'wheel'
-  | 'gates';
+  | 'gates'
+  | 'menuMove'
+  | 'menuPick';
 
 /** Sounds that keep going while something is true, set once per frame. */
 export interface Loops {
@@ -222,6 +224,11 @@ export class GameAudio {
           this.tone({ from: 880, length: 0.3, volume: sound === 'ping' ? 0.24 : 0.05, delay });
         }
         return;
+      case 'menuMove':
+        return this.tone({ from: 640, length: 0.05, volume: 0.05, wave: 'triangle' });
+      case 'menuPick':
+        this.tone({ from: 440, length: 0.07, volume: 0.09, wave: 'triangle' });
+        return this.tone({ from: 660, length: 0.12, volume: 0.09, wave: 'triangle', delay: 0.06 });
       case 'shutdown':
         return this.tone({ from: 300, to: 38, length: 1.1, volume: 0.2, wave: 'sawtooth' });
       case 'splash':

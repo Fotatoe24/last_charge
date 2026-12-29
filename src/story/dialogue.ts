@@ -365,8 +365,7 @@ export const choiceSentence = (entry: string) => `You ${CHOICE_SUMMARY[entry]}.`
 
 export const SCREENS = {
   title: 'Last Charge',
-  titleText:
-    'A small maintenance robot wakes up years after the world went quiet, with 4% battery and a faint signal somewhere north.',
+  battery: (percent: number) => `Battery ${percent}%`,
   continue: 'Continue',
   newStory: 'New story',
   map: 'Map',

@@ -12,6 +12,7 @@ import { canSwap } from './modes/finale';
 import { clearTextCache } from './render/hud';
 import { render, type RenderOptions } from './render/render';
 import { fraction } from './systems/battery';
+import { MENU } from './core/tuning';
 import { rampAt } from './world/world';
 import { createScreens } from './ui/screens';
 
@@ -100,7 +101,7 @@ startLoop(
     const windy = playing && (world.cold || world.theme === 'pass');
     loops.charging = playing && game.charging;
     loops.charge = fraction(kip);
-    loops.wind = windy ? 0.4 + 0.6 * rampAt(world.storm, kip.x) : 0;
+    loops.wind = game.mode === 'menu' ? MENU.wind : windy ? 0.4 + 0.6 * rampAt(world.storm, kip.x) : 0;
     loops.machines = playing && world.theme === 'dam';
     loops.boosting = playing && kip.boosting;
     loops.speaking = game.voice.speaking;

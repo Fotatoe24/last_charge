@@ -124,3 +124,9 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **Leaving the page pauses the game**, so the battery does not drain unseen.
 - **Fonts** load without holding up the page. After 2.5 seconds the game starts with the system's fonts.
 - **"No allocations in the game loop"** means no avoidable ones: closures, lists and records made on every step are gone from the busiest places. What is left (about 8 to 17 KB a frame) is mostly the browser's own boxing of numbers and causes no visible pauses.
+
+## Title screen
+
+- **The title is a scene, not a page:** Kip on a roof with the moon behind, and a radio mast in the north whose beeps reach the antenna a moment later. The drawing is never covered; the menu stands beside it.
+- **The battery on the title is the one in the save.** Without a story it is the 4% Kip wakes up with.
+- **One marker** moves with the arrow keys, the gamepad and the mouse. Arrow up and down work in every other menu too.

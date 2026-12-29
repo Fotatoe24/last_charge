@@ -1,4 +1,15 @@
-export const ACTIONS = ['left', 'right', 'jump', 'act', 'alt', 'scan', 'swap', 'pause'] as const;
+export const ACTIONS = [
+  'left',
+  'right',
+  'jump',
+  'act',
+  'alt',
+  'scan',
+  'swap',
+  'pause',
+  'up',
+  'down',
+] as const; // up and down only work in menus
 export type Action = (typeof ACTIONS)[number];
 
 /** Standard-mapping gamepad buttons. */
@@ -10,6 +21,8 @@ const PAD_BUTTONS: readonly (readonly [button: number, Action])[] = [
   [4, 'swap'],
   [5, 'swap'],
   [9, 'pause'],
+  [12, 'up'],
+  [13, 'down'],
   [14, 'left'],
   [15, 'right'],
 ];
@@ -121,6 +134,8 @@ export function createGamepadPoller(controls: Controls): () => Action[] {
       }
       if (pad.axes[0] < -STICK_DEADZONE) now.add('left');
       if (pad.axes[0] > STICK_DEADZONE) now.add('right');
+      if (pad.axes[1] < -STICK_DEADZONE) now.add('up');
+      if (pad.axes[1] > STICK_DEADZONE) now.add('down');
     }
     for (const action of ACTIONS) {
       if (now.has(action) && !down.has(action)) {

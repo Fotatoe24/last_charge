@@ -141,7 +141,7 @@ function drawPingRings(v: View, kip: Kip, pingT: number): void {
   drawRings(v.ctx, sx(v, kip.x + 0.5 - 0.77 * kip.face), (kip.y - 0.5) * TS, pingT, 260);
 }
 
-function drawRings(ctx: Ctx, x: number, y: number, pingT: number, reach: number): void {
+export function drawRings(ctx: Ctx, x: number, y: number, pingT: number, reach: number): void {
   ctx.lineWidth = 3;
   ctx.strokeStyle = P.teal;
   ctx.save();

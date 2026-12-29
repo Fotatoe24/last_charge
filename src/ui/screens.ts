@@ -19,6 +19,7 @@ import {
 import { bestFor, dailySeed, dayNumber } from '../modes/endless';
 import { ENDING_ORDER, type EndingId } from '../story/endings';
 import { debugDefaults, debugSave } from '../core/debug';
+import { fraction, level } from '../systems/battery';
 import type { VoiceLine } from '../story/voice';
 import { collectLogs, type LogEntry } from '../systems/logs';
 
@@ -65,14 +66,38 @@ export function createScreens(
   };
   const coarse = matchMedia('(pointer: coarse)');
   root.append(el('p', 'rotate', SCREENS.rotate));
+  // Moving through a menu ticks, choosing something clicks.
+  let quiet = false;
+  const focusQuietly = (target: HTMLElement | null) => {
+    quiet = true;
+    target?.focus();
+    quiet = false;
+  };
+  overlay.addEventListener('focusin', () => {
+    if (!quiet) game.emit('menuMove');
+  });
+  overlay.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('button')) game.emit('menuPick');
+  });
+  // On the title the mouse moves the same marker as the keys, so only one thing is ever lit.
+  overlay.addEventListener('pointerover', (e) => {
+    const item = (e.target as Element).closest<HTMLElement>('.item');
+    if (item && item !== document.activeElement) item.focus();
+  });
+  overlay.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    navigate([e.key === 'ArrowUp' ? 'up' : 'down']);
+  });
   let replay: Clip | null = null;
   const show = (title: string, heading: 'h1' | 'h2', ...content: Child[]) => {
     replay?.stop();
     replay = null;
     overlay.replaceChildren(el(heading, '', title), ...content);
     overlay.hidden = false;
+    overlay.classList.remove('title');
     touch.classList.remove('on');
-    overlay.querySelector<HTMLButtonElement>('button:enabled')?.focus();
+    focusQuietly(overlay.querySelector<HTMLButtonElement>('button:enabled'));
   };
   const play = (start: () => void) => () => {
     replay?.stop();
@@ -109,32 +134,44 @@ export function createScreens(
     const help = CONTROLS_HELP.map(([keys, what]) =>
       el('span', '', ...keys.flatMap((k) => [el('kbd', '', withKeys(k, game.keyName)), ' ']), what),
     );
+    const item = (text: string, onClick: () => void, detail = '') => {
+      const b = el('button', 'item', el('span', '', text));
+      b.type = 'button';
+      if (detail) b.append(el('small', '', detail));
+      b.addEventListener('click', onClick);
+      return b;
+    };
+    const charge = Math.round(fraction(game.kip) * 100);
+    const cells = Array.from({ length: 5 }, (_, i) => el('i', i * 20 < charge ? 'full' : ''));
+    const gauge = el(
+      'div',
+      `gauge ${level(charge / 100)}`,
+      ...cells,
+      el('span', '', SCREENS.battery(charge)),
+    );
+    const items = [
+      item(SCREENS.newStory, saved ? confirmNewStory : startStory),
+      item(SCREENS.endless, showEndless),
+      item(SCREENS.settings, () => showSettings(showMenu)),
+    ];
+    if (saved) {
+      const start = play(() => game.continueStory());
+      items.unshift(item(SCREENS.continue, start, AREA_NAMES[game.save.area as keyof typeof AREA_NAMES]));
+    }
+    if (coarse.matches && document.fullscreenEnabled) items.push(item(SCREENS.fullscreen, toggleFullscreen));
+    if (links.debugging) items.push(item(SCREENS.debug, showDebug));
     show(
       SCREENS.title,
       'h1',
-      el('p', '', SCREENS.titleText),
-      el(
-        'div',
-        'row',
-        ...(saved
-          ? [
-              button(
-                SCREENS.continue,
-                play(() => game.continueStory()),
-              ),
-            ]
-          : []),
-        button(SCREENS.newStory, saved ? confirmNewStory : startStory, saved),
-        button(SCREENS.endless, showEndless, true),
-        button(SCREENS.settings, () => showSettings(showMenu), true),
-        ...(coarse.matches && document.fullscreenEnabled
-          ? [button(SCREENS.fullscreen, toggleFullscreen, true)]
-          : []),
-        ...(links.debugging ? [button(SCREENS.debug, showDebug, true)] : []),
-      ),
-      ...(game.save.endingsSeen.length ? [endingsList()] : []),
-      el('div', 'keys', ...help),
+      gauge,
+      el('nav', 'menu', ...items),
+      el('div', 'foot', el('div', 'keys', ...help), ...(game.save.endingsSeen.length ? [endingsList()] : [])),
     );
+    // One word on each line
+    overlay
+      .querySelector('h1')!
+      .replaceChildren(...SCREENS.title.split(' ').flatMap((w) => [el('span', '', w), ' ']));
+    overlay.classList.add('title');
   };
 
   const showEndless = () => {
@@ -534,8 +571,9 @@ export function createScreens(
         target.value = String((Number(target.value) + 10) % 110); // a gamepad steps through the volume
         target.dispatchEvent(new Event('input'));
       } else target.click();
-    } else if (actions.includes('right')) buttons[(at + 1) % buttons.length].focus();
-    else if (actions.includes('left')) buttons.at(at <= 0 ? -1 : at - 1)!.focus();
+    } else if (actions.includes('right') || actions.includes('down'))
+      buttons[(at + 1) % buttons.length].focus();
+    else if (actions.includes('left') || actions.includes('up')) buttons.at(at <= 0 ? -1 : at - 1)!.focus();
   };
 
   const back = () => {

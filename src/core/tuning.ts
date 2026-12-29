@@ -113,6 +113,15 @@ export const SIGNAL = {
   repeatEvery: 7,
 } as const;
 
+/** The title screen. */
+export const MENU = {
+  pingEvery: 8,
+  pingTravel: 1.1, // seconds from the tower to Kip's antenna
+  beeps: SIGNAL.beeps,
+  wind: 0.22,
+  newCharge: 4, // what Kip wakes up with
+} as const;
+
 /** The old caretaker robot, playable with the Sync link. */
 export const VESPER = {
   width: 1.2,

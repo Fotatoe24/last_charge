@@ -3,10 +3,10 @@ import type { Sound } from './core/audio';
 import { Controls } from './core/input';
 import { keyLabel, mainKey, withKeys, type RemapAction } from './core/keys';
 import { emptySave, type SaveData } from './core/save';
-import { AUDIO, BATTERY, DRAIN, EFFECTS, FADE_RATE, SIGNAL, STORY, VOICE } from './core/tuning';
+import { AUDIO, BATTERY, DRAIN, EFFECTS, FADE_RATE, SIGNAL, STORY, VOICE, MENU } from './core/tuning';
 import { SILENT_BACKEND, VoicePlayer, type VoiceBackend } from './core/voice';
-import { createKip, updateKip, type Kip, type KipEvents, type KipRules } from './entities/kip';
-import { createObject, type Obj } from './entities/objects';
+import { createKip, updateKip, type Kip, type KipEvents, type KipRules, updateBlink } from './entities/kip';
+import { type Obj } from './entities/objects';
 import type { Vesper } from './entities/vesper';
 import type { Spark } from './entities/spark';
 import type { AreaId } from './levels/areas';
@@ -178,8 +178,11 @@ export class Game {
     this.wet = false;
     this.fx.clear();
     this.charging = false;
-    this.objs = [createObject('menu.C1', { kind: 'charger' }, 14, floor)];
-    this.kip = createKip(9, floor, 62, BATTERY.startCapacity);
+    this.objs = [];
+    const { charge, capacity } = this.save;
+    this.kip = this.hasStory
+      ? createKip(9, floor, charge, capacity)
+      : createKip(9, floor, MENU.newCharge, BATTERY.startCapacity);
     this.kip.ground = true;
     this.cam = 0;
     this.mode = 'menu';
@@ -265,6 +268,12 @@ export class Game {
       return this.controls.endStep();
     }
 
+    if (this.mode === 'menu') {
+      updateBlink(this.kip, dt);
+      // The signal, very quietly.
+      if (Math.floor(this.time / MENU.pingEvery) > Math.floor((this.time - dt) / MENU.pingEvery))
+        this.emit('pingFaint');
+    }
     this.fx.update(dt);
     this.charging = false;
 

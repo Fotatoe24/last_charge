@@ -107,8 +107,7 @@ export function updateKip(
 
   k.squash *= Math.pow(EFFECTS.squashRecover, dt);
   if (k.dead) k.slump = Math.min(1, k.slump + dt / EFFECTS.slumpTime);
-  k.blink -= dt;
-  if (k.blink < -KIP.blinkTime) k.blink = KIP.blinkMin + Math.random() * KIP.blinkSpread;
+  updateBlink(k, dt);
 }
 
 function onIce(k: Kip, world: World): boolean {
@@ -153,4 +152,9 @@ function jump(k: Kip, controls: Controls, rules: KipRules, dt: number): boolean 
     drain(k, DRAIN.thruster * dt);
   }
   return hopped;
+}
+
+export function updateBlink(k: Kip, dt: number): void {
+  k.blink -= dt;
+  if (k.blink < -KIP.blinkTime) k.blink = KIP.blinkMin + Math.random() * KIP.blinkSpread;
 }

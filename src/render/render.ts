@@ -15,6 +15,7 @@ import { drawDuoBehind } from './station';
 import { drawSnowfall } from './pass';
 import { drawScan } from './scan';
 import { drawSpark, drawZaps } from './spark';
+import { drawTitle } from './title';
 import { drawFalseWalls, drawTiles, drawWater } from './tiles';
 
 export interface RenderOptions {
@@ -51,6 +52,7 @@ export function render(
   view.alt = game.keyName('alt');
   ctx.clearRect(0, 0, W, H);
   if (game.mode === 'intro') return drawIntroCard(view, game);
+  if (game.mode === 'menu') return drawTitle(view, game);
   if (game.finale) return drawFinale(view, game, game.finale);
 
   const { shake } = game.fx;
@@ -78,13 +80,13 @@ export function render(
   if (WATER_THEMES.has(game.world.theme)) drawWater(view, game.world);
   if (game.wet) drawZaps(view, game.kip.x + 0.5, game.kip.y + 1);
   const darkness = game.world.dark ? 1 : isBlackout(game) ? VESPER.blackout : night;
-  if (darkness > 0 && game.mode !== 'menu') drawDarkness(view, game, darkness);
+  if (darkness > 0) drawDarkness(view, game, darkness);
   if (night > 0) drawReflectors(view, game.world, night);
   if (game.world.theme === 'pass') drawSnowfall(view, game);
   if (game.scanning) drawScan(view, game);
   ctx.restore();
 
-  if (game.mode !== 'menu') drawHUD(view, game);
+  drawHUD(view, game);
 }
 
 function drawDust(v: View, game: Game): void {

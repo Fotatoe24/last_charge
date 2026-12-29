@@ -443,3 +443,148 @@ kbd {
   font: inherit;
   cursor: pointer;
 }
+
+/* Title screen: the drawing stays in full view, the menu stands beside it. */
+.over.title {
+  container-type: size;
+  align-items: flex-start;
+  justify-content: safe center;
+  gap: 0;
+  padding: 0 0 6% 7%;
+  text-align: left;
+  background: none;
+}
+.title h1 {
+  font-size: 9.4cqw;
+  line-height: 0.86;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.title h1 span {
+  display: block;
+}
+.title h1 span:first-child {
+  color: var(--ink);
+  font-size: 0.62em;
+}
+.gauge {
+  --level: var(--teal);
+  display: flex;
+  align-items: center;
+  gap: 0.5cqw;
+  margin: 2.4cqh 0 3.4cqh;
+  color: var(--level);
+  font:
+    700 max(13px, 1.5cqw) / 1 'Chakra Petch',
+    sans-serif;
+}
+.gauge.mid {
+  --level: #ffb648;
+}
+.gauge.low {
+  --level: #ff7a70;
+}
+.gauge i {
+  width: 3.4cqw;
+  height: 1.3cqw;
+  border-radius: 3px;
+  background: #39405a;
+}
+.gauge .full {
+  background: var(--level);
+}
+.gauge.low .full {
+  animation: blink 1.6s steps(2, jump-none) infinite;
+}
+@keyframes blink {
+  to {
+    opacity: 0.25;
+  }
+}
+.gauge span {
+  margin-left: 0.8cqw;
+}
+.menu {
+  display: grid;
+  width: 33cqw;
+}
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+  min-height: max(40px, 7cqh);
+  padding: 0 2.6cqw 0 0;
+  border: 0;
+  background: none;
+  color: #cdd2de;
+  font:
+    700 max(18px, 2.3cqw) / 1 'Chakra Petch',
+    sans-serif;
+  text-align: left;
+  cursor: pointer;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 1.6cqw) 100%, 0 100%);
+  transition: padding 0.12s ease-out;
+}
+.item small {
+  white-space: nowrap;
+  font:
+    600 max(12px, 1.15cqw) / 1.1 Inter,
+    sans-serif;
+}
+/* The marker is the focus ring here. */
+.item:focus,
+.item:focus-visible {
+  outline: none;
+  padding-left: 1.6cqw;
+  background: var(--kip);
+  color: #1b1206;
+}
+.title .foot {
+  position: absolute;
+  inset: auto 3% 3.4% 7%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.title .endings {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+.title .endings .stat {
+  font-size: 15px;
+}
+.title .endings ul {
+  flex-wrap: nowrap;
+  margin: 0;
+}
+.title .endings li {
+  padding: 2px 10px;
+  background: #1b1e26;
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* Phones */
+@container (width < 760px) {
+  .title h1 {
+    font-size: 8cqw;
+  }
+  .menu {
+    width: 44cqw;
+  }
+  .title .endings ul {
+    display: none;
+  }
+}
+/* Upright phones: the picture is only a strip, so just the menu fits. */
+@container (width < 480px) {
+  .title .foot {
+    display: none;
+  }
+  .item {
+    min-height: 34px;
+  }
+}
