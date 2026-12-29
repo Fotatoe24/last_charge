@@ -311,3 +311,9 @@ kbd {
   min-width: 2em;
   text-align: right;
 }
+.touch .t-scan {
+  display: none;
+}
+.scanner .touch .t-scan {
+  display: block;
+}

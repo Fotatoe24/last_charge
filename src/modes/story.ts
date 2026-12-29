@@ -30,6 +30,7 @@ import type { VoiceId } from '../story/voice';
 import { charge, drain, fraction } from '../systems/battery';
 import { nightness, updateDaylight } from '../systems/daylight';
 import { repeatPing, startSignalScene, updateSignalScene, type SignalScene } from '../systems/signal';
+import { updateScanner, type HiddenRoom } from '../systems/scanner';
 import { updateWater } from '../systems/water';
 import { makeDeco } from '../world/deco';
 import { isSolid, OUTDOOR } from '../world/world';
@@ -42,6 +43,10 @@ export interface Visit {
   deadT: number;
   toldWater: boolean;
   toldNight: boolean;
+  room: HiddenRoom;
+  fetching: Obj | null; // the vent Spark is in
+  turning: boolean; // the signal was just decoded: the task changes when it ends
+  holdTime: number; // how long E has to be held for the current prompt
   target: Obj | null; // the object the prompt is about
   ledge: { x: number; y: number }; // where Kip returns after a fall
 }
@@ -52,6 +57,10 @@ export const newVisit = (): Visit => ({
   deadT: 0,
   toldWater: false,
   toldNight: false,
+  room: { from: 0, to: 0, shown: 0 },
+  fetching: null,
+  turning: false,
+  holdTime: STORY.panelHold,
   target: null,
   ledge: { x: 0, y: 0 },
 });
@@ -110,6 +119,7 @@ function enterArea(game: Game, id: AreaId, arrival: Arrival): void {
   game.visit = newVisit();
   game.visit.toldNight = nightness(game.world, x) > 0.5;
   game.wet = false;
+  game.scanning = false;
   game.visit.ledge = { x, y: game.kip.y };
 
   if (areaIndex(id) > areaIndex(save.furthest)) {
@@ -140,7 +150,7 @@ function setTask(game: Game, task: TaskId): void {
 }
 
 /** Records that an object was used, and the answer if it was a choice. Saved at once: choices are permanent. */
-function resolve(game: Game, o: Obj, answer?: 'strip' | 'leave' | 'share'): void {
+function resolve(game: Game, o: Obj, answer?: 'strip' | 'leave' | 'share' | 'fix'): void {
   const entry = answer ? `${o.id}#${answer}` : o.id;
   const { resolved } = game.save.flags;
   if (!resolved.includes(entry)) resolved.push(entry);
@@ -163,6 +173,14 @@ export function updateStory(game: Game, dt: number): void {
 
   updateWater(game, dt);
   updateDaylight(game, dt);
+  updateScanner(game, dt);
+  updateFetch(game, dt);
+  if (visit.turning && !game.voice.speaking) {
+    visit.turning = false;
+    game.task = 'dontStop';
+    game.say(TEXT.turning, 7);
+    game.voice.say('SYS_TASK_STOP');
+  }
   if (kip.ground && !game.wet && isSafeLedge(game)) {
     visit.ledge.x = kip.x;
     visit.ledge.y = kip.y;
@@ -282,15 +300,12 @@ function interact(game: Game, o: Obj, dt: number): void {
       }
       if (!o.done && near(game, o, REACH.use)) {
         showPrompt(game, o, 'play');
-        if (act && kip.charge > DRAIN.voiceLog) {
-          o.done = true;
-          drain(kip, DRAIN.voiceLog);
-          if (!save.flags.logsHeard.includes(o.voice)) save.flags.logsHeard.push(o.voice);
-          game.emit('read');
-          game.msg.t = 0; // the subtitle takes over the message box
-          game.voice.say(o.voice);
-          resolve(game, o);
-        }
+        // The signal breaks through by itself: the story turns on it.
+        if (o.look === 'signal') {
+          save.task = 'dontStop'; // the HUD follows when the line ends
+          game.visit.turning = true;
+          playLog(game, o, o.voice);
+        } else if (act && kip.charge > DRAIN.voiceLog) playLog(game, o, o.voice);
       }
       break;
 
@@ -329,16 +344,31 @@ function interact(game: Game, o: Obj, dt: number): void {
     }
 
     case 'upgrade':
-      if (o.done || !near(game, o, REACH.use)) break;
+      if (o.done || save.upgrades[o.upgrade] || !near(game, o, REACH.use)) break;
       showPrompt(game, o, UPGRADES[o.upgrade]!.prompt);
       if (!act) break;
-      o.done = true;
-      save.upgrades[o.upgrade] = true;
-      kip.cap += UPGRADES[o.upgrade]!.capacity ?? 0;
-      game.emit('upgrade');
-      game.voice.say(UPGRADES[o.upgrade]!.voice);
-      game.say(TEXT[UPGRADES[o.upgrade]!.text], 8);
-      resolve(game, o);
+      takeUpgrade(game, o, o.upgrade);
+      break;
+
+    case 'gate':
+      kip.holdE = 0;
+      if (!o.done && near(game, o, REACH.panel)) gateChoice(game, o, dt);
+      break;
+
+    case 'vent':
+      if (save.upgrades.syncLink || game.visit.fetching || !near(game, o, REACH.use)) break;
+      if (!game.spark) {
+        if (!o.wasNear) game.say(TEXT.vent_small, 5);
+        o.wasNear = true;
+        break;
+      }
+      showPrompt(game, o, 'sendSpark');
+      if (act) {
+        game.visit.fetching = o;
+        game.spark.away = STORY.fetchTime;
+        game.emit('chirpHappy');
+        game.say(TEXT.vent_go, STORY.fetchTime);
+      }
       break;
 
     case 'spark':
@@ -353,6 +383,7 @@ function interact(game: Game, o: Obj, dt: number): void {
     case 'panel':
       if (!o.done && near(game, o, REACH.panel)) {
         showPrompt(game, o, 'clean');
+        game.visit.holdTime = STORY.panelHold;
         if (controls.held('act')) {
           const strokes = Math.floor(kip.holdE / EFFECTS.brushEvery);
           kip.holdE += dt;
@@ -406,7 +437,80 @@ interface UpgradeInfo {
 const UPGRADES: Partial<Record<Upgrade, UpgradeInfo>> = {
   thruster: { prompt: 'takeThruster', voice: 'SYS_THRUSTER', text: 'thruster_got' },
   solar: { prompt: 'takeSolar', voice: 'SYS_SOLAR', text: 'solar_got', capacity: BATTERY.solarCapacity },
+  scanner: { prompt: 'takeScanner', voice: 'SYS_SCANNER', text: 'scanner_got' },
+  syncLink: { prompt: 'takeSync', voice: 'SYS_SYNC', text: 'sync_got' },
 };
+
+function takeUpgrade(game: Game, o: Obj, upgrade: Upgrade, text?: TextId): void {
+  const info = UPGRADES[upgrade]!;
+  o.done = true;
+  game.save.upgrades[upgrade] = true;
+  game.kip.cap += info.capacity ?? 0;
+  game.emit('upgrade');
+  game.voice.say(info.voice);
+  game.say(TEXT[text ?? info.text], 8);
+  resolve(game, o);
+}
+
+function playLog(game: Game, o: Obj, id: VoiceId): void {
+  const { logsHeard } = game.save.flags;
+  o.done = true;
+  // Never let the log itself shut Kip down.
+  if (game.kip.charge > DRAIN.voiceLog) drain(game.kip, DRAIN.voiceLog);
+  if (!logsHeard.includes(id)) logsHeard.push(id);
+  game.emit('read');
+  game.msg.t = 0; // the subtitle takes over the message box
+  game.voice.say(id);
+  resolve(game, o);
+}
+
+/** Spark is in the vent. It comes back with the Sync link. */
+function updateFetch(game: Game, dt: number): void {
+  const { visit, spark } = game;
+  if (!visit.fetching || !spark) return;
+  spark.away -= dt;
+  if (spark.away > 0) return;
+  spark.away = 0;
+  spark.x = visit.fetching.x + 0.5;
+  spark.y = visit.fetching.floor - 0.5;
+  visit.fetching = null;
+  const chip = game.objs.find((o) => o.kind === 'upgrade' && o.upgrade === 'syncLink');
+  if (chip) takeUpgrade(game, chip, 'syncLink', 'sync_fetched');
+  game.emit('chirpHappy');
+}
+
+/** Turning the wheel costs charge as it goes. Kip can stop and come back to finish it. */
+function gateChoice(game: Game, o: Obj, dt: number): void {
+  const { kip, save, controls } = game;
+  showPrompt(game, o, 'gate');
+  game.visit.holdTime = STORY.gateHold;
+  const rate = DRAIN.gate / STORY.gateHold;
+  if (controls.pressed('alt') && o.progress === 0) {
+    o.done = o.left = true;
+    game.emit('leave');
+    game.say(TEXT.gate_leave, 5);
+    resolve(game, o, 'leave');
+  } else if (controls.held('act')) {
+    if (kip.charge <= (STORY.gateHold - o.progress) * rate) {
+      if (controls.pressed('act')) game.say(TEXT.gate_poor, 4);
+    } else {
+      const turns = Math.floor(o.progress * 2);
+      o.progress += dt;
+      kip.cleaning = true;
+      drain(kip, rate * dt);
+      if (Math.floor(o.progress * 2) !== turns) game.emit('wheel');
+      if (o.progress >= STORY.gateHold) {
+        o.done = true;
+        save.flags.damFixed = true;
+        game.emit('gates');
+        game.fx.bump(EFFECTS.shakeLand);
+        game.say(TEXT.gate_fix, 6);
+        resolve(game, o, 'fix');
+      }
+    }
+  }
+  kip.holdE = o.progress;
+}
 
 function robotChoice(game: Game, o: Obj, who: 'cleaner' | 'crew'): void {
   const { kip, save, controls } = game;

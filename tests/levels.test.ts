@@ -32,7 +32,16 @@ describe.each([...LEVELS.values()])('level $id', (level) => {
 it('links the areas in order', () => {
   const route = [];
   for (let id: string | null | undefined = FIRST_AREA; id; id = LEVELS.get(id)?.next) route.push(id);
-  expect(route).toEqual(['b1_storage', 'f1_offices', 'f2_break', 'f3_server', 'roof', 'downtown', 'highway']);
+  expect(route).toEqual([
+    'b1_storage',
+    'f1_offices',
+    'f2_break',
+    'f3_server',
+    'roof',
+    'downtown',
+    'highway',
+    'dam',
+  ]);
 });
 
 describe('parser', () => {

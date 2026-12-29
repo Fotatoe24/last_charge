@@ -28,7 +28,8 @@ const recordings = new RecordedVoice(audio);
 const game = new Game(controls, hooks, loadSave(), recordings);
 audio.setVoiceVolume(game.save.settings.voiceVolume);
 
-const screens = createScreens(document.querySelector<HTMLElement>('#screen')!, game, controls, {
+const root = document.querySelector<HTMLElement>('#screen')!;
+const screens = createScreens(root, game, controls, {
   voices: recordings,
   settingsChanged: () => audio.setVoiceVolume(game.save.settings.voiceVolume),
 });
@@ -45,10 +46,12 @@ startLoop(
   },
   (dt) => game.update(dt),
   () => {
+    root.classList.toggle('scanner', game.save.upgrades.scanner);
     render(ctx, game, { touch: coarse.matches, calm: reducedMotion.matches });
     audio.setLoops({
       charging: game.playing && game.charging,
       charge: fraction(game.kip),
+      machines: game.playing && game.world.theme === 'dam',
       boosting: game.playing && game.kip.boosting,
       speaking: game.voice.speaking,
     });

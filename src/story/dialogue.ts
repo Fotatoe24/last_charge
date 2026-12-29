@@ -22,6 +22,7 @@ export const TASKS = {
   findHatch: 'Find the roof hatch',
   cleanPanel: 'Clean panel 14',
   findSource: 'FIND SOURCE',
+  dontStop: 'DON’T LET IT STOP',
   endless: 'Go as far as you can',
 } as const;
 export type TaskId = keyof typeof TASKS;
@@ -37,6 +38,7 @@ export const TEXT = {
 
   downtown_intro: 'Flooded downtown. The streets are under water. The signal comes from the north.',
   highway_intro: 'The highway. Every car points north. None of them got there.',
+  dam_intro: 'The hydro dam. The lights are on. Something here is still running.',
 
   // Notes and logs
   f1_note: 'A cold coffee and a note: “Back Monday.” The date on it is years old.',
@@ -50,6 +52,9 @@ export const TEXT = {
   house_note: 'A note on the front door: “Gone north to the station.”',
   house_drawing: 'A child’s drawing on the door: a family, a house, and a little robot holding their hands.',
 
+  dam_note: 'A note by the coffee machine: “T., your turn to check the gates. They stick. Love, M.”',
+  dam_warning: 'MAINTENANCE: “Lower tunnel flooded. Turbine room sealed. Units below 80% charge, keep out.”',
+
   // Choices
   cleaner_strip: '+25% battery capacity. It feels wrong. And necessary.',
   cleaner_leave: 'You straighten its brush and move on.',
@@ -60,7 +65,18 @@ export const TEXT = {
   spark_leave: 'You leave it in its wires. Its eye follows you for a long time.',
   spark_poor: 'Not enough charge to share. Find a charger first.',
 
+  gate_fix: 'The gates grind open. Far to the north, something just got brighter. −30% charge.',
+  gate_leave: 'You leave the wheel. The needle on the gauge keeps sinking.',
+  gate_poor: 'Not enough charge. The gates would take 30%. Find a charger first.',
+
   // Events
+  scanner_got:
+    'Press F to scan. It burns 1.5% a second and shows parts, hidden rooms and walls that aren’t there.',
+  sync_got: 'The Sync link. Two machines, one battery, one mind. Now Kip only needs a second machine.',
+  sync_fetched: 'Spark drops a small chip at your feet: the Sync link. Two machines, one battery, one mind.',
+  vent_go: 'Spark blinks twice and slips into the vent.',
+  vent_small: 'A vent, far too narrow for Kip. Something is glinting below. A smaller robot could fetch it.',
+  turning: 'It was never a call for rescue. Someone is still up there, waiting.',
   water: 'Water. It drains 10% a second. Hop over it, or get out fast.',
   charger_wet: 'Shorted out. Water and chargers don’t mix.',
   thruster_got: 'Press jump again in the air and hold it. Burns 14% a second.',
@@ -102,6 +118,16 @@ export const PROMPTS = {
   play: { options: [{ key: 'E', text: 'play voice log (−2%)' }] },
   takeThruster: { options: [{ key: 'E', text: 'take its thruster' }] },
   takeSolar: { options: [{ key: 'E', text: 'take its battery and solar panel' }] },
+  takeScanner: { options: [{ key: 'E', text: 'take its scanner' }] },
+  takeSync: { options: [{ key: 'E', text: 'take the Sync link' }] },
+  sendSpark: { options: [{ key: 'E', text: 'send Spark in' }] },
+  gate: {
+    title: 'The flood gates are jammed. Turned by hand, they could send power north again.',
+    options: [
+      { key: 'E', text: 'hold to turn the wheel (−30%)', hold: true },
+      { key: 'Q', text: 'leave it' },
+    ],
+  },
   spark: {
     title: 'A scout drone, tangled in wires at 2%. Its one eye follows you.',
     options: [
@@ -133,6 +159,7 @@ export const LABELS = {
   escape: 'Fire escape',
   road: 'Highway north',
   damRoad: 'Hydro dam',
+  passRoad: 'Mountain pass',
   gas: 'FUEL',
   wet: 'Shorted out',
   hospital: 'HOSPITAL',
@@ -157,6 +184,8 @@ export const CHOICE_SUMMARY: Readonly<Record<string, string>> = {
   'roof.K1#leave': 'left your crew in peace',
   'downtown.D1#share': 'shared your charge with a drone',
   'downtown.D1#leave': 'left a drone in its wires',
+  'dam.G1#fix': 'sent the dam’s power north',
+  'dam.G1#leave': 'left the dam gates jammed',
 };
 
 /** Names in front of subtitles. The narrator and the system have none. */
@@ -166,8 +195,11 @@ export const SPEAKERS: Partial<Record<Voice, string>> = {
   mae: 'Mae',
   vesper: 'Vesper',
 };
+/** The decoded signal has no known sender yet. */
+export const speakerOf = (line: VoiceLine): string | undefined =>
+  line.id === 'VO_SIGNAL_01' ? 'Signal' : SPEAKERS[line.voice];
 export function subtitle(line: VoiceLine): string {
-  const speaker = SPEAKERS[line.voice];
+  const speaker = speakerOf(line);
   return speaker ? `${speaker}: ${line.text}` : line.text;
 }
 export const SKIP_INTRO = 'E · skip';
@@ -234,7 +266,7 @@ export const SCREENS = {
     const list = resolved.flatMap((id) => CHOICE_SUMMARY[id] ?? []);
     const made = [list.slice(0, -1).join(', '), ...list.slice(-1)].filter(Boolean).join(' and ');
     return (
-      'The road ends in the hills. Somewhere ahead, something big is still humming. ' +
+      'Beyond the dam the road climbs into the snow. The signal is louder here. ' +
       (made ? `You ${made}. ` : '') +
       `Voice logs heard: ${logs}.`
     );
@@ -255,6 +287,7 @@ export const TOUCH_LABELS = {
   right: ['▶', 'Move right'],
   act: ['E', 'Use'],
   alt: ['Q', 'Leave it'],
+  scan: ['◎', 'Scanner'],
   jump: ['⤒', 'Jump'],
   pause: ['II', 'Pause'],
 } as const;

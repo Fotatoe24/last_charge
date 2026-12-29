@@ -1,4 +1,4 @@
-export const ACTIONS = ['left', 'right', 'jump', 'act', 'alt', 'pause'] as const;
+export const ACTIONS = ['left', 'right', 'jump', 'act', 'alt', 'scan', 'pause'] as const;
 export type Action = (typeof ACTIONS)[number];
 
 const KEYS: Record<string, Action> = {
@@ -11,6 +11,7 @@ const KEYS: Record<string, Action> = {
   KeyW: 'jump',
   KeyE: 'act',
   KeyQ: 'alt',
+  KeyF: 'scan',
   Escape: 'pause',
 };
 
@@ -19,6 +20,7 @@ const PAD_BUTTONS: Record<number, Action> = {
   0: 'jump',
   1: 'alt',
   2: 'act',
+  3: 'scan',
   9: 'pause',
   14: 'left',
   15: 'right',

@@ -4,11 +4,11 @@ import type { VoiceId } from '../story/voice';
 import type { Level, Marker } from '../world/parser';
 
 type Shape =
-  | { kind: 'charger' | 'cleaner' | 'crew' | 'panel' | 'cell' | 'spark' }
+  | { kind: 'charger' | 'cleaner' | 'crew' | 'panel' | 'cell' | 'spark' | 'gate' | 'vent' }
   | { kind: 'upgrade'; upgrade: Upgrade }
   | { kind: 'note' | 'log' | 'sealed'; text: TextId }
   | { kind: 'terminal'; voice: VoiceId }
-  | { kind: 'exit'; style: 'stairs' | 'hatch' | 'escape' | 'road' | 'damRoad' };
+  | { kind: 'exit'; style: 'stairs' | 'hatch' | 'escape' | 'road' | 'damRoad' | 'passRoad' };
 
 export type Obj = Shape & {
   id: string; // unique in the whole game, such as "f1_offices.R1"
@@ -18,6 +18,7 @@ export type Obj = Shape & {
   done: boolean;
   stripped: boolean;
   left: boolean; // the player chose to leave it
+  progress: number; // seconds of holding E so far (gate wheel)
   wasNear: boolean;
   wet: boolean; // stands in water: a charger here is shorted out
   full: boolean; // charger: the battery was already full here
@@ -47,6 +48,10 @@ function shapeOf(level: Level, m: Marker): Shape {
       return { kind: 'cell' };
     case 'D':
       return { kind: 'spark' };
+    case 'G':
+      return { kind: 'gate' };
+    case 'V':
+      return { kind: 'vent' };
     case 'U': {
       const upgrade = meta?.upgrades?.[m.name];
       if (!upgrade) throw new Error(`Level ${level.id}: no upgrade for ${m.name} in areas.ts`);
@@ -78,6 +83,7 @@ export function createObject(id: string, shape: Shape, x: number, floor: number)
     done: false,
     stripped: false,
     left: false,
+    progress: 0,
     wasNear: false,
     wet: false,
     full: false,

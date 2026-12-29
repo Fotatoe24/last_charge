@@ -133,7 +133,12 @@ export class RecordedVoice implements VoiceBackend {
 
     let state: Clip['state'] = 'loading';
     let paused = false;
-    const setStatic = (on: boolean) => line.radio && this.audio.setStatic(on);
+    const setStatic = (on: boolean) => {
+      if (!line.radio) return;
+      // The decoded signal comes from far away; the recordings are close.
+      const level = line.voice === 'vesper' ? VOICE.heavyStatic : VOICE.static;
+      this.audio.setStatic(on ? level : 0);
+    };
     const finish = (how: 'ended' | 'failed') => {
       if (state === 'ended' || state === 'failed') return;
       state = how;

@@ -1,12 +1,16 @@
 import { WATER } from '../core/tuning';
-import { isSolid, isWater, type World } from '../world/world';
+import type { HiddenRoom } from '../systems/scanner';
+import { isFalseWall, isSolid, isWater, type World } from '../world/world';
 import { P, ROWS, rr, sx, tileColors, TS, W, type View } from './draw';
 
-export function drawTiles(v: View, world: World): void {
+export function drawTiles(v: View, world: World, room: HiddenRoom): void {
   const { ctx } = v;
   const tile = tileColors(world.theme);
   const x0 = Math.floor(v.cam) - 1,
     x1 = x0 + Math.ceil(W / TS) + 2;
+  // A false wall has to look like part of the wall next to it, until its room opens up.
+  const looksSolid = (x: number, y: number) =>
+    isSolid(world, x, y) || (isFalseWall(world, x, y) && !isOpen(room, x));
   for (let x = x0; x <= x1; x++) {
     if (x < 0) continue;
     for (let y = 0; y < ROWS; y++) {
@@ -15,7 +19,7 @@ export function drawTiles(v: View, world: World): void {
       const px = sx(v, x),
         py = y * TS;
       if (c === '#') {
-        const topOpen = y > 0 && !isSolid(world, x, y - 1) && world.get(x, y - 1) !== '#';
+        const topOpen = y > 0 && !looksSolid(x, y - 1) && world.get(x, y - 1) !== '#';
         ctx.fillStyle = tile.fill;
         ctx.fillRect(px, py, TS + 1, TS + 1);
         if (!world.outdoor && y === 0) {
@@ -40,11 +44,11 @@ export function drawTiles(v: View, world: World): void {
         ctx.fillStyle = tile.seam;
         ctx.fillRect(px, py + TS / 2, TS + 1, 2);
         if ((x + y) % 2) ctx.fillRect(px + TS / 2, py + TS / 2, 2, TS / 2);
-        if (!isSolid(world, x - 1, y)) {
+        if (!looksSolid(x - 1, y)) {
           ctx.fillStyle = P.out;
           ctx.fillRect(px, py, 3, TS + 1);
         }
-        if (!isSolid(world, x + 1, y)) {
+        if (!looksSolid(x + 1, y)) {
           ctx.fillStyle = P.out;
           ctx.fillRect(px + TS - 3, py, 3, TS + 1);
         }
@@ -98,6 +102,37 @@ export function drawTiles(v: View, world: World): void {
     }
   }
   drawCars(v, world, x0 - 5, x1);
+}
+
+const isOpen = (room: HiddenRoom, x: number) => room.shown > 0.5 && x >= room.from && x <= room.to;
+
+/** Drawn over objects, so that what is behind a false wall stays hidden. The scanner makes it see-through. */
+export function drawFalseWalls(v: View, world: World, room: HiddenRoom, scanning: boolean): void {
+  const { ctx } = v;
+  const tile = tileColors(world.theme);
+  const wall = (x: number, y: number) => isSolid(world, x, y) || isFalseWall(world, x, y);
+  const x0 = Math.max(0, Math.floor(v.cam) - 1);
+  ctx.save();
+  for (let x = x0; x <= x0 + W / TS + 3; x++) {
+    const shown = x >= room.from && x <= room.to ? room.shown : 0;
+    ctx.globalAlpha = (1 - shown) * (scanning ? 0.35 : 1);
+    if (ctx.globalAlpha === 0) continue;
+    for (let y = 0; y < ROWS; y++) {
+      if (!isFalseWall(world, x, y)) continue;
+      const px = Math.floor(sx(v, x));
+      const w = Math.floor(sx(v, x + 1)) - px;
+      const py = y * TS;
+      ctx.fillStyle = tile.fill;
+      ctx.fillRect(px, py, w, TS);
+      ctx.fillStyle = tile.seam;
+      ctx.fillRect(px, py + TS / 2, w, 2);
+      if ((x + y) % 2) ctx.fillRect(px + TS / 2, py + TS / 2, 2, TS / 2);
+      ctx.fillStyle = P.out;
+      if (!wall(x - 1, y)) ctx.fillRect(px, py, 3, TS);
+      if (!wall(x + 1, y)) ctx.fillRect(px + w - 3, py, 3, TS);
+    }
+  }
+  ctx.restore();
 }
 
 const CAR_COLORS = ['#7d5a4c', '#5a6f7d', '#7b7a5c', '#6d6470'];
@@ -156,7 +191,7 @@ export function drawWater(v: View, world: World): void {
       const surface = !isWater(world, x, y - 1);
       const px = Math.floor(sx(v, x));
       const py = y * TS + (surface ? drop : 0);
-      ctx.fillStyle = 'rgba(60,80,96,.78)';
+      ctx.fillStyle = world.theme === 'dam' ? 'rgba(72,112,136,.5)' : 'rgba(60,80,96,.78)';
       ctx.fillRect(px, py, TS + 1, (y + 1) * TS - py);
       if (!surface) continue;
       ctx.fillStyle = 'rgba(150,180,184,.75)';

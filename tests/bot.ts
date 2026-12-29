@@ -23,6 +23,7 @@ interface Hop {
 }
 const RIGHT_TIMES = [1.7, 1.2, 0.75, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1];
 const BOOST_START = 0.35;
+const MAX_DROP = 2.5; // deeper than this is a shaft, not a step
 const SILENT = { step() {}, hop() {}, land() {} };
 
 function holdFor(hop: Pick<Hop, 'right' | 'boost'>, t: number) {
@@ -39,13 +40,14 @@ function tryOut(game: Game, move: (t: number) => { right: boolean; jump: boolean
   const controls = new Controls();
   const rules = { canBoost: game.save.upgrades.thruster, drain: DRAIN.story };
   const start = kip.x;
+  const deepest = kip.y + MAX_DROP;
   for (let t = 0; t < 3; t += LOOP.step) {
     const { right, jump } = move(t);
     set(controls, 'right', right);
     set(controls, 'jump', jump);
     updateKip(kip, controls, game.world, rules, SILENT, LOOP.step);
     controls.endStep();
-    if (kip.y > 12) return null;
+    if (kip.y > 12 || kip.y > deepest) return null;
     const row = Math.floor(kip.y + kip.h - 0.21);
     const wet = [0.1, 0.9].some((dx) => isWater(game.world, Math.floor(kip.x + dx), row));
     if (wet) return null;
@@ -104,8 +106,11 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
     const charging =
       game.objs.some((o) => o.kind === 'charger' && !o.wet && o.wasNear) && k.charge < k.cap - 0.5;
     const cleaning = game.objs.some((o) => o.kind === 'panel' && !o.done && Math.abs(k.x - o.x) < 1);
-    const upgrade = game.objs.find((o) => o.kind === 'upgrade' && !o.done && Math.abs(k.x - o.x) < 1);
-    const wait = charging || cleaning || !!upgrade || !!game.visit.scene;
+    const upgrade = game.objs.find(
+      (o) => o.kind === 'upgrade' && !o.done && Math.abs(k.x - o.x) < 1 && Math.abs(k.y + k.h - o.floor) < 1,
+    );
+    const turning = k.prompt === 'gate' && choice === 'act';
+    const wait = charging || cleaning || turning || !!upgrade || !!game.visit.scene;
 
     if (hop && hopT > 0.2 && k.ground) hop = null;
     if (!hop && k.ground && !wait) {
@@ -126,7 +131,7 @@ export function playStory({ choice, save, limit = 300, stopAfter }: BotOptions):
     }
 
     const tap = steps % 20 === 0;
-    set(controls, 'act', cleaning || (tap && !!k.prompt && (choice === 'act' || !!upgrade)));
+    set(controls, 'act', cleaning || turning || (tap && !!k.prompt && (choice === 'act' || !!upgrade)));
     set(controls, 'alt', choice === 'alt' && tap && !!k.prompt);
     game.update(LOOP.step);
   }

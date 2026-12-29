@@ -65,7 +65,7 @@ export function drawDarkness(v: View, game: Game, amount: number): void {
   const radius =
     (LIGHT.base + LIGHT.perCharge * fraction(kip) + (game.spark ? LIGHT.spark : 0)) * LIGHT.softEdge;
   shine(v, kip.x + 0.5, kip.y + 0.6, radius * (1 - 0.6 * kip.slump), 1);
-  if (game.spark) shine(v, game.spark.x, game.spark.y, 1.6, 0.9);
+  if (game.spark && game.spark.away <= 0) shine(v, game.spark.x, game.spark.y, 1.6, 0.9);
   for (const o of game.objs) {
     if (o.wet) continue;
     if (o.kind === 'cell' && !o.done) shine(v, o.x + 0.5, o.floor - 0.5, 1.4, 0.9);

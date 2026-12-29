@@ -310,6 +310,6 @@ function createTouchButtons(controls: Controls): HTMLElement {
     'touch',
     make('pause'),
     el('div', '', make('left'), make('right')),
-    el('div', '', make('act'), make('alt'), make('jump')),
+    el('div', '', make('scan'), make('act'), make('alt'), make('jump')),
   );
 }

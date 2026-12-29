@@ -9,6 +9,7 @@ export const THEMES = [
   'roof',
   'downtown',
   'highway',
+  'dam',
   'endless',
 ] as const;
 export type Theme = (typeof THEMES)[number];
@@ -43,4 +44,9 @@ export function isSolid(world: World, x: number, y: number): boolean {
 
 export function isWater(world: World, x: number, y: number): boolean {
   return x >= 0 && y >= 0 && y < VIEW.rows && world.get(x, y) === '~';
+}
+
+/** A false wall: looks solid, but Kip can walk through it. */
+export function isFalseWall(world: World, x: number, y: number): boolean {
+  return x >= 0 && y >= 0 && y < VIEW.rows && world.get(x, y) === '%';
 }

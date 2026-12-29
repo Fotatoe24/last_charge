@@ -48,18 +48,11 @@ const sunX = level.grid[9].indexOf('s') + 2;
 
 describe('bot playthrough of Highway and suburbs', () => {
   it.each(['act', 'alt'] as const)('reaches the exit, answering with %s', (choice) => {
-    const r = playStory({ choice, save: start() });
-    expect(r.ending?.kind).toBe('act');
+    const r = playStory({ choice, save: start(), stopAfter: 'highway' });
+    expect(r.game.save.area).toBe('dam');
     expect(r.minCharge).toBeGreaterThan(20);
     expect(r.falls).toBe(0);
     expect(r.game.save.upgrades.solar).toBe(true);
-  });
-  it.each(['act', 'alt'] as const)('plays the whole story so far in one go with %s', (choice) => {
-    const r = playStory({ choice, limit: 600 });
-    expect(r.ending?.kind).toBe('act');
-    expect(r.areas.at(-1)).toBe('highway');
-    expect(r.minCharge).toBeGreaterThan(0);
-    expect(r.game.save.capacity).toBe(choice === 'act' ? 150 : 125);
   });
 });
 

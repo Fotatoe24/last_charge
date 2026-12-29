@@ -32,6 +32,8 @@ export const DRAIN = {
   voiceLog: 2,
   water: 10,
   shareSpark: 10,
+  scanner: 1.5,
+  gate: 30, // the whole job, spread over the time it takes
   fall: 3,
   story: { idle: 0.2, walk: 1.6 },
   endless: { idle: 0.8, walk: 1.4 },
@@ -72,6 +74,9 @@ export const STORY = {
   floorRow: 10,
   panelHold: 1.5,
   panelDecay: 2,
+  gateHold: 10,
+  fetchTime: 3.5, // how long Spark is gone in the vent
+  revealTime: 0.35, // how fast a hidden room opens up around Kip
   shutdownDelay: 0.9,
   hintDelay: 5.6,
   ledgeMargin: 0.5, // solid floor needed on both sides of a safe ledge
@@ -135,7 +140,7 @@ export const EFFECTS = {
   brushEvery: 0.24,
 } as const;
 
-export const AUDIO = { master: 0.7, hum: 0.09, jet: 0.22, lowBatteryEvery: 1.4 } as const;
+export const AUDIO = { master: 0.7, hum: 0.09, machines: 0.05, jet: 0.22, lowBatteryEvery: 1.4 } as const;
 
 export const VOICE = {
   subtitleOnly: 5, // seconds a line stays up when it has no recording
@@ -144,6 +149,7 @@ export const VOICE = {
   preloadReach: 10, // tiles from a terminal at which its recording starts loading
   duck: 0.4, // ambience volume while someone speaks
   static: 0.012,
+  heavyStatic: 0.05,
   cardGap: 1.5, // silence between the opening title cards
 } as const;
 

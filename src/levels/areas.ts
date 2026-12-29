@@ -21,7 +21,7 @@ export const FIRST_AREA: AreaId = AREA_ORDER[0];
 
 export type Upgrade = keyof SaveData['upgrades'];
 
-export type Look = 'hospital' | 'house' | 'drawing' | 'radio' | 'gasStation';
+export type Look = 'hospital' | 'house' | 'drawing' | 'radio' | 'gasStation' | 'signal';
 
 export interface AreaMeta {
   /** Shown a few seconds after the intro on the first visit. */
@@ -35,7 +35,7 @@ export interface AreaMeta {
   /** Objects that do not look like the usual one of their kind, by marker name. */
   looks?: Record<string, Look>;
   /** How the final exit looks. A fire escape if left out. */
-  exit?: 'road' | 'damRoad';
+  exit?: 'road' | 'damRoad' | 'passRoad';
   /** Shown instead of the usual message when Kip falls without this upgrade. */
   fallHint?: { without: Upgrade; text: TextId };
   /** Things that need an upgrade from a later area. The map marks them once Kip has it. */
@@ -60,6 +60,13 @@ export const AREA_META: Partial<Record<AreaId, AreaMeta>> = {
     looks: { N1: 'house', N2: 'drawing', T1: 'radio', C2: 'gasStation' },
     upgrades: { U1: 'solar' },
     exit: 'damRoad',
+  },
+  dam: {
+    texts: { N1: 'dam_note', L1: 'dam_warning' },
+    voices: { T1: 'VO_TOMAS_01', T2: 'VO_MAE_01', T3: 'VO_MAE_02', T4: 'VO_SIGNAL_01' },
+    looks: { T4: 'signal' },
+    upgrades: { U1: 'scanner', U2: 'syncLink' },
+    exit: 'passRoad',
   },
 };
 

@@ -12,14 +12,16 @@ export interface Spark {
   look: number; // -1 left, 1 right
   chirpT: number;
   excitedT: number;
+  away: number; // seconds until it comes back out of a vent
   noticed: Obj | null; // the secret it is excited about
 }
 
 export function createSpark(kip: Kip, x = kip.x - 1, y = kip.y): Spark {
-  return { x, y, vx: 0, vy: 0, look: 1, chirpT: SPARK.idleChirp / 2, excitedT: 0, noticed: null };
+  return { x, y, vx: 0, vy: 0, look: 1, chirpT: SPARK.idleChirp / 2, excitedT: 0, noticed: null, away: 0 };
 }
 
 export function updateSpark(game: Game, s: Spark, dt: number): void {
+  if (s.away > 0) return;
   const { kip } = game;
   let tx = kip.x + kip.w / 2 - kip.face * SPARK.behind;
   let ty = kip.y - SPARK.above + Math.sin(game.time * 2.6) * 0.12;
@@ -62,7 +64,10 @@ function nearestSecret({ objs, kip, save }: Game): Obj | null {
   let best: Obj | null = null;
   let bestD: number = SPARK.secretReach;
   for (const o of objs) {
-    const secret = o.kind === 'cell' || (o.kind === 'sealed' && save.upgrades.thruster);
+    const secret =
+      o.kind === 'cell' ||
+      (o.kind === 'vent' && !save.upgrades.syncLink) ||
+      (o.kind === 'sealed' && save.upgrades.thruster);
     if (!secret || o.done) continue;
     const d = Math.hypot(o.x - kip.x, o.floor - 1 - kip.y);
     if (d < bestD) {

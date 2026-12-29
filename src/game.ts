@@ -69,6 +69,7 @@ export class Game {
   spark: Spark | null = null; // the drone, once Kip has shared charge with it
   wet = false; // standing in deep water
   zapT = 0;
+  scanning = false;
   charging = false; // standing at a working charger
   readonly fx = new Effects();
   private beepT = 0;
@@ -155,6 +156,7 @@ export class Game {
     this.voice.stop();
     this.intro = null;
     this.spark = null;
+    this.scanning = false;
     this.wet = false;
     this.fx.clear();
     this.charging = false;

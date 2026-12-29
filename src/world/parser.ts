@@ -73,7 +73,9 @@ export function parseLevel(source: string): Level {
         fail(`"${char}" at ${x},${y} has nothing to stand on`);
       }
       found.push({ char, x, y });
-      return row[x - 1] === '~' || row[x + 1] === '~' ? '~' : '.'; // an object standing in water
+      // An object keeps the water or the false wall around it.
+      const around = [row[x - 1], row[x + 1]];
+      return around.includes('~') ? '~' : around.includes('%') ? '%' : '.';
     }).join('');
   });
 

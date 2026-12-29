@@ -1,6 +1,6 @@
 import type { SaveData } from '../core/save';
 import { AREA_META, AREA_ORDER } from '../levels/areas';
-import { AREA_NAMES, CHOICE_SUMMARY, choiceSentence, LOG_KINDS, SPEAKERS, TEXT } from '../story/dialogue';
+import { AREA_NAMES, CHOICE_SUMMARY, choiceSentence, LOG_KINDS, speakerOf, TEXT } from '../story/dialogue';
 import { voiceLine, type VoiceLine } from '../story/voice';
 
 export interface LogEntry {
@@ -27,7 +27,7 @@ export function collectLogs(save: SaveData): LogEntry[] {
     for (const id of Object.values(meta?.voices ?? {})) {
       if (!save.flags.logsHeard.includes(id)) continue;
       const line = voiceLine(id);
-      const title = `${LOG_KINDS.voice} · ${SPEAKERS[line.voice]} · ${place}`;
+      const title = `${LOG_KINDS.voice} · ${speakerOf(line)} · ${place}`;
       entries.push({ kind: 'voice', title, text: line.text, line });
     }
     for (const id of resolved) {

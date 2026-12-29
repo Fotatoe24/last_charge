@@ -1,5 +1,5 @@
-import { STORY } from '../core/tuning';
 import type { Obj } from '../entities/objects';
+import type { Upgrade } from '../levels/areas';
 import type { Game } from '../game';
 import { HUD, PROMPTS, subtitle, TASKS, type Prompt } from '../story/dialogue';
 import { blinkedOff, fraction, level } from '../systems/battery';
@@ -49,10 +49,13 @@ function drawStatus(v: View, game: Game): void {
     ctx.fillText(HUD.capacity(k.cap), 232, 80);
   }
   if (!run) {
+    const { upgrades } = game.save;
     let x = 40;
-    if (game.save.upgrades.thruster) drawThrusterIcon(ctx, x, 94);
-    if (game.save.upgrades.thruster) x += 40;
-    if (game.save.upgrades.solar) drawSolarIcon(ctx, x, 94);
+    for (const [name, draw] of UPGRADE_ICONS) {
+      if (!upgrades[name]) continue;
+      draw(ctx, x, 94, name === 'scanner' && game.scanning);
+      x += 40;
+    }
   }
   // task + area
   ctx.textAlign = 'right';
@@ -85,6 +88,36 @@ function drawSolarIcon(ctx: Ctx, x: number, y: number): void {
   ctx.fillStyle = '#6f9ec4';
   for (let i = 0; i < 6; i++) ctx.fillRect(x - 10 + (i % 3) * 8, y + 9 + (i > 2 ? 9 : 0), 6, 7);
 }
+
+function drawScannerIcon(ctx: Ctx, x: number, y: number, on: boolean): void {
+  rr(ctx, x - 16, y, 34, 34, 8, on ? '#1f6f68' : 'rgba(14,15,20,.78)', on ? P.teal : undefined, 2);
+  ctx.strokeStyle = P.teal;
+  ctx.lineWidth = 2.5;
+  for (const r of [4, 10]) {
+    ctx.beginPath();
+    ctx.arc(x + 1, y + 17, r, 0, 7);
+    ctx.stroke();
+  }
+}
+
+function drawSyncIcon(ctx: Ctx, x: number, y: number): void {
+  rr(ctx, x - 16, y, 34, 34, 8, 'rgba(14,15,20,.78)');
+  ctx.strokeStyle = P.amber;
+  ctx.lineWidth = 3;
+  for (const dx of [-4, 6]) {
+    ctx.beginPath();
+    ctx.arc(x + dx, y + 17, 7, 0, 7);
+    ctx.stroke();
+  }
+}
+
+type DrawIcon = (ctx: Ctx, x: number, y: number, on: boolean) => void;
+const UPGRADE_ICONS: readonly (readonly [Upgrade, DrawIcon])[] = [
+  ['thruster', drawThrusterIcon],
+  ['solar', drawSolarIcon],
+  ['scanner', drawScannerIcon],
+  ['syncLink', drawSyncIcon],
+];
 
 /** Story subtitles come first, then the game's own messages. System subtitles only fill an empty box. */
 function drawMessages(v: View, game: Game): void {
@@ -167,7 +200,7 @@ function drawPrompt(v: View, game: Game): void {
   const cy = top + titleH + 4 * s + row / 2;
   for (const o of prompt.options) {
     const cap = 27 * s;
-    const held = o.hold ? Math.min(1, kip.holdE / STORY.panelHold) : 0;
+    const held = o.hold ? Math.min(1, kip.holdE / game.visit.holdTime) : 0;
     rr(ctx, ox, cy - cap / 2, cap, cap, 6, '#2c2f37', '#8a909c', 2);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#eef0f3';
@@ -182,7 +215,7 @@ function drawPrompt(v: View, game: Game): void {
   }
 }
 /** Tiles from an object's column to the middle of its drawing. */
-const CARD_OFFSET: Partial<Record<Obj['kind'], number>> = { cleaner: 0.8, crew: 1.45, spark: 0.5 };
+const CARD_OFFSET: Partial<Record<Obj['kind'], number>> = { cleaner: 0.8, crew: 1.45, spark: 0.5, gate: 0.5 };
 
 const wrapped = new Map<string, string[]>();
 /** Wrapping measures every word, so each text is only wrapped once per font and width. */

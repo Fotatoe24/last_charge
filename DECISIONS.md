@@ -64,3 +64,14 @@ Choices made where the brief was unclear, or where code differs from it for now.
 - **The bigger battery** adds 25 capacity but no charge. The sunny patch right after it shows how to fill it.
 - **Two chargers in 156 tiles** (columns 30 and 106), with sunlight between them. The second is the gas station, the only one at night.
 - **Battery cells:** the first sits on an overhead sign that needs the thruster. The second is a hop from a car roof, in the dark.
+
+## M6
+
+- **Two levels in 12 rows:** the story runs along the upper hall. The service level below holds the flooded tunnel and the sealed turbine room.
+- **False walls hide everything behind them**, objects included. A hidden room opens up while Kip is inside. The scanner makes false walls see-through and outlines them, along with useful parts.
+- **The first false wall blocks the main hall** right after the scanner. It looks like a dead end, so the player learns what the scanner is for. Kip can also just walk through it.
+- **The signal terminal plays by itself** when Kip comes near, because the story turns on it. It still costs 2%, but never shuts Kip down. The subtitle names the speaker "Signal": the player has not met Vesper yet.
+- **Gate:** 30% is spread over the 10 seconds. Kip can let go and finish later, and the wheel does not move unless he has enough charge for the rest. Q is only possible before he starts.
+- **Tunnel to the Sync link:** the water is two tiles deep, so hopping does not get Kip out of it. A clean run costs about 79% (less 14% if Kip takes the battery cell halfway). The turbine room has a charger, so the way back is fair.
+- **Vent:** Spark needs 3.5 seconds. Without Spark the vent only hints at what is below.
+- **Spark's Sync link and Kip's own are the same chip**: once one route is done, the other closes.

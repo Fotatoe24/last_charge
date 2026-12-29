@@ -22,13 +22,18 @@ export type Sound =
   | 'zap'
   | 'chirp'
   | 'chirpHappy'
-  | 'upgrade';
+  | 'upgrade'
+  | 'scanOn'
+  | 'scanOff'
+  | 'wheel'
+  | 'gates';
 
 /** Sounds that keep going while something is true, set once per frame. */
 export interface Loops {
   charging: boolean;
   charge: number; // 0 to 1, raises the hum's pitch
   boosting: boolean;
+  machines: boolean; // the low hum of the dam
   speaking: boolean; // lowers the ambience
 }
 
@@ -48,6 +53,7 @@ export class GameAudio {
   private noise!: AudioBuffer;
   private hum!: { osc: OscillatorNode; gain: GainNode };
   private jet!: GainNode;
+  private machines!: GainNode;
   private ambience!: GainNode;
   private voice!: GainNode;
   private hissing!: GainNode;
@@ -88,6 +94,13 @@ export class GameAudio {
     osc.start();
     this.hum = { osc, gain };
 
+    const turbine = ctx.createOscillator();
+    turbine.frequency.value = 54;
+    this.machines = ctx.createGain();
+    this.machines.gain.value = 0;
+    turbine.connect(this.machines).connect(this.ambience);
+    turbine.start();
+
     const wind = ctx.createBufferSource();
     wind.buffer = this.noise;
     wind.loop = true;
@@ -127,9 +140,9 @@ export class GameAudio {
     return true;
   }
 
-  /** Faint radio static under a recording. */
-  setStatic(on: boolean): void {
-    if (this.ctx) this.hissing.gain.setTargetAtTime(on ? VOICE.static : 0, this.ctx.currentTime, 0.05);
+  /** Radio static under a recording. */
+  setStatic(level: number): void {
+    if (this.ctx) this.hissing.gain.setTargetAtTime(level, this.ctx.currentTime, 0.05);
   }
 
   setLoops(loops: Loops): void {
@@ -138,6 +151,7 @@ export class GameAudio {
     this.hum.gain.gain.setTargetAtTime(loops.charging ? AUDIO.hum : 0, now, 0.08);
     this.hum.osc.frequency.setTargetAtTime(95 + 85 * loops.charge, now, 0.1);
     this.ambience.gain.setTargetAtTime(loops.speaking ? VOICE.duck : 1, now, 0.15);
+    this.machines.gain.setTargetAtTime(loops.machines ? AUDIO.machines : 0, now, 0.4);
     this.jet.gain.setTargetAtTime(loops.boosting ? AUDIO.jet : 0, now, 0.04);
   }
 
@@ -202,6 +216,17 @@ export class GameAudio {
           this.tone({ from, length: 0.3, volume: 0.12, wave: 'triangle', delay: i * 0.11 }),
         );
         return;
+      case 'scanOn':
+        return this.tone({ from: 500, to: 1500, length: 0.18, volume: 0.07 });
+      case 'scanOff':
+        return this.tone({ from: 1200, to: 450, length: 0.15, volume: 0.06 });
+      case 'wheel':
+        this.hiss(0.1, 0.12, 900);
+        return this.tone({ from: 95, to: 70, length: 0.22, volume: 0.12, wave: 'sawtooth' });
+      case 'gates':
+        this.hiss(1.6, 0.4, 500);
+        this.tone({ from: 60, to: 40, length: 1.2, volume: 0.25, wave: 'triangle' });
+        return this.tone({ from: 110, to: 220, length: 1.6, volume: 0.12, wave: 'triangle', delay: 0.5 });
       case 'reboot':
         return this.tone({ from: 90, to: 360, length: 0.5, volume: 0.13, wave: 'triangle' });
     }

@@ -9,14 +9,16 @@ import { drawReflectors } from './highway';
 import { drawIntroCard } from './intro';
 import { drawKip } from './kip';
 import { drawEndlessObjects, drawObjects } from './objects';
+import { drawScan } from './scan';
 import { drawSpark, drawZaps } from './spark';
-import { drawTiles, drawWater } from './tiles';
+import { drawFalseWalls, drawTiles, drawWater } from './tiles';
 
 export interface RenderOptions {
   touch?: boolean;
   calm?: boolean;
 }
 
+const WATER_THEMES: ReadonlySet<string> = new Set(['downtown', 'dam']);
 const view: View = { ctx: null as unknown as Ctx, cam: 0, time: 0, calm: false, touch: false };
 
 export function render(ctx: Ctx, game: Game, { touch = false, calm = false }: RenderOptions = {}): void {
@@ -41,17 +43,19 @@ export function render(ctx: Ctx, game: Game, { touch = false, calm = false }: Re
   }
   const night = nightness(game.world, game.kip.x);
   drawBackground(view, game.world, night);
-  drawTiles(view, game.world);
+  drawTiles(view, game.world, game.visit.room);
   if (game.world.theme === 'endless') drawEndlessObjects(view, game.endless!);
   else drawObjects(view, game);
+  drawFalseWalls(view, game.world, game.visit.room, game.scanning);
   drawDust(view, game);
   drawKip(view, game.kip);
-  if (game.spark) drawSpark(view, game.spark);
-  if (game.world.theme === 'downtown') drawWater(view, game.world);
+  if (game.spark && game.spark.away <= 0) drawSpark(view, game.spark);
+  if (WATER_THEMES.has(game.world.theme)) drawWater(view, game.world);
   if (game.wet) drawZaps(view, game.kip.x + 0.5, game.kip.y + 1);
   const darkness = game.world.dark ? 1 : night;
   if (darkness > 0 && game.mode !== 'menu') drawDarkness(view, game, darkness);
   if (night > 0) drawReflectors(view, game.world, night);
+  if (game.scanning) drawScan(view, game);
   ctx.restore();
 
   if (game.mode !== 'menu') drawHUD(view, game);
